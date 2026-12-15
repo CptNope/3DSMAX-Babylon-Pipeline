@@ -1,0 +1,168 @@
+"""A read-only HTTP preview and a local, single-writer GLB importer. Python 3.11+."""
+from pathlib import Path
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from functools import partial
+import argparse, datetime, hashlib, json, os, shutil, struct, tempfile, threading, time, webbrowser
+
+BASE = Path(__file__).resolve().parent
+INBOX = BASE / "incoming"
+SITE = BASE / "site"
+STATE = BASE / "state"
+PORT = 8765
+
+def inspect_model(file):
+    size = file.stat().st_size
+    with file.open("rb") as f:
+        magic, version, length, count, kind = struct.unpack("<4sIII4s", f.read(20))
+        if (magic, version, length, kind) != (b"glTF",2,size,b"JSON") or count > size-28 or count%4:
+            raise ValueError("Expected a complete GLB 2.0 file.")
+        d = json.loads(f.read(count))
+        length, kind = struct.unpack("<I4s",f.read(8))
+        if kind!=b"BIN\0" or length%4 or f.tell()+length!=size:
+            raise ValueError("Missing or incomplete GLB binary data.")
+        if len(d.get("buffers",[]))!=1 or not 0 <= length-d["buffers"][0]["byteLength"]<=3:
+            raise ValueError("Invalid embedded buffer length.")
+        if d["asset"]["version"]!="2.0" or not d.get("meshes") or not d.get("nodes"):
+            raise ValueError("The file has no usable glTF 2.0 geometry.")
+        if any("uri" in obj for key in ("images","buffers") for obj in d.get(key,[])):
+            raise ValueError("Embed all textures and buffers in one GLB.")
+        if set(d.get("extensionsUsed",[])) & {"KHR_draco_mesh_compression","EXT_meshopt_compression","KHR_texture_basisu","KHR_meshopt_compression"}:
+            raise ValueError("Use uncompressed geometry and PNG or JPEG images in this offline build.")
+        for view in d.get("bufferViews",[]):
+            start=view.get("byteOffset",0)
+            if start<0 or view["byteLength"]<1 or start+view["byteLength"]>length:
+                raise ValueError("Invalid buffer view.")
+        binary=hashlib.sha256()
+        for block in iter(lambda:f.read(1048576),b""): binary.update(block)
+        digest=binary.hexdigest()
+    triangles=0
+    for mesh in d["meshes"]:
+        for prim in mesh["primitives"]:
+            a=prim["indices"] if "indices" in prim else prim["attributes"]["POSITION"]
+            n=d["accessors"][a]["count"]
+            mode=prim.get("mode",4)
+            triangles+= n//3 if mode==4 else max(n-2,0) if mode in (5,6) else 0
+    if not triangles: raise ValueError("No triangles exported.")
+    info=dict(meshes=len(d["meshes"]),materials=len(d.get("materials",[])),images=len(d.get("images",[])),
+              triangles=triangles,bytes=size,animations=len(d.get("animations",[])))
+    # Diff only translation, rotation and scale. Changes to hierarchy, order, material,
+    # vertex data or any texture force a full asset swap.
+    transforms={}
+    simple=not d.get("animations") and not d.get("skins") and not d.get("extensionsUsed")
+    for i,node in enumerate(d["nodes"]):
+        if "matrix" in node or "extensions" in node: simple=False
+        t=[node.pop("translation",[0,0,0]),node.pop("rotation",[0,0,0,1]),node.pop("scale",[1,1,1])]
+        transforms[str(i)]=t
+    signature=hashlib.sha256((digest+json.dumps(d,sort_keys=True)).encode()).hexdigest() if simple else None
+    return info,signature,transforms
+
+def put_json(path,data):
+    temp=path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data,allow_nan=False,ensure_ascii=False),encoding="utf-8")
+    os.replace(temp,path)
+
+def read_json(path):
+    try: return json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError,OSError): return {}
+
+def publish(source,site=SITE,state=STATE):
+    site.mkdir(exist_ok=True,parents=True)
+    state.mkdir(exist_ok=True,parents=True)
+    with tempfile.TemporaryDirectory(dir=state) as tmp:
+        copy=Path(tmp)/"input.glb"
+        shutil.copyfile(source,copy)
+        with copy.open("rb") as f: key=hashlib.file_digest(f,"sha256").hexdigest()
+        info,sig,transforms=inspect_model(copy)
+        report=read_json(source.with_suffix(".json"))
+        if report.get("sha256")!=key: report={}
+        name=report.get("title") or source.stem
+        old=read_json(site/"model.json")
+        cached=read_json(state/"cache.json")
+        meta=dict(hash=key,file=key+".glb",title=name,info=info,warnings=report.get("warnings",[])[:80],
+                  origin=report.get("origin","GLB folder"),scope=report.get("scope","File"))
+        target=site/meta["file"]
+        if all(old.get(k)==v for k,v in meta.items()) and target.exists():
+            return old
+        meta.update(revision=old.get("revision",0)+1,updated=datetime.datetime.now(datetime.timezone.utc).isoformat())
+        if sig and sig==cached.get("signature") and old.get("hash")==cached.get("hash") and old.get("title")==name:
+            changes={i:t for i,t in transforms.items() if cached["trs"].get(i)!=t}
+            if 0<len(changes)<=500: meta["patch"]=dict(base=old["hash"],nodes=changes)
+        os.replace(copy,target)
+        put_json(state/"cache.json",dict(hash=key,signature=sig,trs=transforms if sig else {}))
+        put_json(site/"model.json",meta)
+        for path in site.glob("*.glb"):
+            if len(path.stem)==64 and all(c in '0123456789abcdef' for c in path.stem) and path.name not in (target.name,old.get("file")):
+                try: path.unlink()
+                except OSError: pass
+        print(f"Preview {meta['revision']} | {name} | {info['triangles']:,} triangles",flush=True)
+        return meta
+
+def watch():
+    INBOX.mkdir(exist_ok=True)
+    previous=processed=None
+    while True:
+        try:
+            entries=[(p.stat().st_mtime_ns,p.stat().st_size,p) for p in INBOX.glob("*.glb") if p.is_file()]
+            latest=max(entries,default=None)
+            if latest and latest==previous and latest!=processed:
+                try:
+                    publish(latest[2])
+                    put_json(SITE/"status.json",{})
+                except Exception as err:
+                    print(f"Skipped {latest[2].name}: {err}",flush=True)
+                    put_json(SITE/"status.json",dict(error="Export skipped. "+str(err)[:240]))
+                processed=latest
+            previous=latest
+        except OSError as err: print(err,flush=True)
+        time.sleep(0.8)
+
+class Viewer(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def list_directory(self,path): self.send_error(403)
+    def end_headers(self):
+        self.send_header("Cache-Control","no-cache" if "/vendor/" in self.path else "no-store")
+        self.send_header("Cross-Origin-Resource-Policy","same-origin")
+        self.send_header("Content-Security-Policy","default-src 'self'; img-src 'self' data: blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval'; worker-src 'self' blob:; frame-ancestors 'none'")
+        super().end_headers()
+    def send_head(self):
+        port=self.server.server_port
+        if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):
+            self.send_error(403)
+            return
+        return super().send_head()
+
+def snapshot(folder):
+    current=read_json(SITE/"model.json")
+    source=SITE/(current["hash"]+".glb")
+    if source.parent!=SITE or source.name!=current["file"]: raise ValueError("Invalid model path")
+    folder.mkdir(parents=True,exist_ok=False)
+    shutil.copytree(SITE/"vendor",folder/"vendor")
+    for f in ["index.html","viewer.js","immersive.js","style.css"]: shutil.copy2(SITE/f,folder)
+    shutil.copy2(source,folder/"scene.glb")
+    public={k:current[k] for k in ("title","hash","info","updated","revision")}
+    put_json(folder/"model.json",dict(public,file="scene.glb",static=True,origin="Snapshot",warnings=[]))
+    put_json(folder/"status.json",{})
+    print("Created static website in",folder)
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--snapshot",type=Path)
+    parser.add_argument("--no-browser",action="store_true")
+    parser.add_argument("--port",type=int,default=PORT)
+    args=parser.parse_args()
+    if args.snapshot: snapshot(args.snapshot)
+    else:
+        if not (SITE/"model.json").is_file():
+            from example import make
+            STATE.mkdir(exist_ok=True)
+            demo=STATE/"Courtyard House.glb"
+            make(demo)
+            publish(demo)
+            put_json(SITE/"status.json",{})
+        with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Viewer,directory=str(SITE))) as http:
+            url=f"http://127.0.0.1:{http.server_port}/"
+            print("MaxLink",url,"\nWatching",INBOX,"\nCtrl+C to stop.",flush=True)
+            threading.Thread(target=watch,daemon=True).start()
+            if not args.no_browser: webbrowser.open(url)
+            try: http.serve_forever()
+            except KeyboardInterrupt: pass

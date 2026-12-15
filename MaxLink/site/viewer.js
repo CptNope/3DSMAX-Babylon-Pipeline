@@ -1,0 +1,175 @@
+"use strict";
+const B = BABYLON, $ = id => document.getElementById(id), V = B.Vector3;
+const canvas=$("view"), alertBox=$("alert");
+function note(message=""){ alertBox.hidden=!message; alertBox.textContent=message; }
+window.addEventListener("error", e=>note(e.message || "Could not initialize the viewer."));
+const engine=new B.Engine(canvas,true,{stencil:true},true);
+const scene=new B.Scene(engine);
+scene.useRightHandedSystem=true;
+scene.clearColor=new B.Color4(.88,.9,.9,1);
+const sky=new B.HemisphericLight("Sky",new V(.1,1,0),scene);
+sky.intensity=1.04;
+sky.groundColor=new B.Color3(.55,.48,.4);
+const sun=new B.DirectionalLight("Sun",new V(.7,-1,-.42),scene);
+sun.intensity=Number($("sun").value);
+sun.diffuse=new B.Color3(1,.94,.85);
+const orbit=new B.ArcRotateCamera("Orbit",1.02,1.21,21,V.Zero(),scene);
+orbit.minZ=.025; orbit.wheelDeltaPercentage=.012; orbit.lowerRadiusLimit=.12;
+const walk=new B.UniversalCamera("Walk",V.Zero(),scene);
+walk.minZ=.035; walk.speed=.16; walk.inertia=.65; walk.angularSensibility=2700;
+walk.keysUp=[87,38];walk.keysDown=[83,40];walk.keysLeft=[65,37];walk.keysRight=[68,39];
+walk.checkCollisions=true;walk.ellipsoid=new V(.19,.66,.19);walk.ellipsoidOffset=new V(0,-.61,0);
+scene.collisionsEnabled=true;
+let active=null, current=null, follow=true, navigating=false, shadows=null, xr=null, busy=false;
+let center=V.Zero(), extent=new V(10,4,10), bottom=0, floors=[];
+scene.activeCamera=orbit;orbit.attachControl(canvas,true);
+function measure(){
+    let lo=new V(Infinity,Infinity,Infinity),hi=lo.negate();
+    for(const m of active.meshes){
+        if(!m.getTotalVertices())continue;
+        m.computeWorldMatrix(true);
+        const box=m.getBoundingInfo().boundingBox;
+        lo=V.Minimize(lo,box.minimumWorld);hi=V.Maximize(hi,box.maximumWorld);
+    }
+    center=lo.add(hi).scale(.5); extent=hi.subtract(lo);bottom=lo.y;
+    const span=Math.max(1,extent.length());
+    orbit.maxZ=walk.maxZ=Math.max(5000,span*15);
+    sun.position=center.subtract(sun.direction.scale(span));
+    sun.shadowMinZ=.01;sun.shadowMaxZ=span*3;
+}
+function reset(){
+    if(!active)return;
+    if(scene.activeCamera===orbit){
+        const span=extent.length();
+        orbit.setTarget(center.subtract(new V(0,.064*span,0)));orbit.alpha=1.05;orbit.beta=1.18;
+        orbit.radius=Math.max(1,span*Math.max(1.06,1.21/engine.getAspectRatio(orbit)));
+        orbit.panningSensibility=1800/Math.max(extent.length(),1);
+    } else if(scene.activeCamera===walk){
+        const y=bottom+1.65;
+        walk.position.set(center.x,y,center.z+extent.z*.57);
+        walk.setTarget(new V(center.x,y,center.z));
+    }
+}
+function mode(cam){
+    if(navigating || !active || scene.activeCamera===cam)return;
+    const from=scene.activeCamera;
+    from.detachControl();scene.activeCamera=cam;cam.attachControl(canvas,true);
+    if(cam===walk){
+        const pos=orbit.position.clone();
+        walk.position.copyFrom(pos);
+        walk.position.y=bottom+1.65;
+        walk.setTarget(new V(orbit.target.x,walk.position.y,orbit.target.z));
+    }
+    $("walk").setAttribute("aria-pressed",String(cam===walk));
+    $("orbit").setAttribute("aria-pressed",String(cam===orbit));
+    const touch=matchMedia("(pointer: coarse)").matches;
+    $("pad").hidden=cam!==walk || !touch;
+    $("guide").textContent=cam===walk && touch?"Drag to look · Hold arrows to move":cam===walk?"WASD to move · Drag to look · Double-click a floor to relocate":guide();
+    canvas.focus();
+}
+canvas.ondblclick=()=>{
+    if(navigating||scene.activeCamera!==walk)return;
+    const hit=scene.pick(scene.pointerX,scene.pointerY);
+    if(hit?.pickedPoint && Math.abs(hit.getNormal(true)?.y)>.8)
+        walk.position.copyFrom(hit.pickedPoint.add(new V(0,1.65,0)));
+};
+$("orbit").onclick=()=>mode(orbit);$("walk").onclick=()=>mode(walk);$("reset").onclick=reset;
+$("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classList.toggle("show"));
+$("sun").oninput=()=>sun.intensity=Number($("sun").value);
+$("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
+function lighting(){
+    shadows?.dispose();shadows=null;
+    if(!$("shade").checked || !active || navigating)return;
+    shadows=new B.ShadowGenerator(1536,sun);
+    shadows.usePercentageCloserFiltering=true;
+    shadows.bias=.00035;shadows.normalBias=.012;
+    for(const m of active.meshes)if(m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+}
+$("shade").onchange=lighting;
+$("follow").onclick=()=>{
+    follow=!follow;$("follow").textContent=follow?"Pause sync":"Resume sync";
+    $("sync").textContent=follow?"Checking…":"Paused";
+    if(follow)poll();
+};
+function paint(data,action){
+    const info=data.info;
+    $("title").textContent=data.title;
+    $("origin").textContent=data.origin+" / Scene review";
+    $("revision").textContent="Rev "+data.revision+" · "+action+" · "+new Date(data.updated).toLocaleTimeString();
+    $("details").replaceChildren();
+    const stats={"Meshes":info.meshes,"Source triangles":info.triangles,Materials:info.materials,Textures:info.images,
+        "GLB size":(info.bytes/1048576).toFixed(2)+" MB","VR floors":floors.length};
+    for(const [label,value] of Object.entries(stats)){
+        const term=document.createElement("dt"),val=document.createElement("dd");
+        term.textContent=label;val.textContent=value.toLocaleString();$("details").append(term,val);
+    }
+    $("notes").replaceChildren();
+    const issues=[...data.warnings];
+    if(data.title==="Courtyard House"&&data.origin==="GLB folder")issues.unshift("Sample model. Drop your GLB into incoming to see your project.");
+    if(!floors.length)issues.push("Name walkable meshes Floor… or Walkable… in Max to enable VR teleportation.");
+    if(!issues.length)issues.push(data.origin==="3ds Max"?"No material flags from the Max scan.":"GLB loaded. Materials have not been scanned in Max.");
+    for(const s of issues){const p=document.createElement("p");p.textContent=s;$("notes").append(p);}
+    $("follow").hidden=$("help").hidden=!!data.static;
+}
+function tryPatch(data){
+    if(!current || !data.patch || current.hash!==data.patch.base || !active)return false;
+    const nodes=[...active.transformNodes,...active.meshes];
+    const updates=[];
+    for(const [i,trs] of Object.entries(data.patch.nodes)){
+        // 9.40 stores node pointers internally. Missing or ambiguous mappings
+        // always fall back to loading the new GLB before retiring the old one.
+        const hits=nodes.filter(n=>(n._internalMetadata?.gltf??n.metadata?.gltf)?.pointers?.includes("/nodes/"+i));
+        if(hits.length!==1 || !hits[0].rotationQuaternion)return false;
+        updates.push([hits[0],trs]);
+    }
+    for(const [node,[t,r,s]] of updates){
+        node.position.copyFromFloats(...t);node.rotationQuaternion.copyFromFloats(...r);
+        node.scaling.copyFromFloats(...s);node.computeWorldMatrix(true);
+    }
+    return true;
+}
+async function load(data){
+    if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
+    const first=!current || data.title!==current.title;
+    let action="Loaded";
+    if(tryPatch(data))action="Transforms updated";
+    else{
+        const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
+        if(navigating || !follow){staged.dispose();return;}
+        if(!staged.meshes.some(m=>m.getTotalVertices()>0)){staged.dispose();throw Error("Empty scene.");}
+        const previous=active, camera=scene.activeCamera;
+        for(const m of staged.meshes){m.checkCollisions=true;m.receiveShadows=true;}
+        for(const l of staged.lights)l.setEnabled(false);
+        staged.addAllToScene();scene.activeCamera=camera;
+        active=staged; previous?.dispose();
+        floors=active.meshes.filter(m=>m.getTotalVertices() && /^(floor|walkable)/i.test(m.name));
+        if(xr){xr.dispose();xr=null;}
+        if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
+    }
+    current=data;measure();if(first)reset();lighting();paint(data,action);
+    $("vr").disabled=false;
+}
+function guide(){return matchMedia("(pointer: coarse)").matches?"Drag to rotate · Pinch to zoom":"Drag to rotate · Scroll to zoom · Right drag to pan";}
+$("guide").textContent=guide();
+async function read(name){
+    const r=await fetch(name,{cache:"no-store"});
+    if(!r.ok)throw Error("Preview server returned "+r.status);
+    return r.json();
+}
+async function poll(){
+    if(busy||!follow||navigating||current?.static||$("devices").open)return;
+    busy=true;
+    try{
+        const [data,status]=await Promise.all([read("model.json"),read("status.json")]);
+        if(!follow||navigating)return;
+        if(data.hash!==current?.hash||data.revision!==current?.revision)await load(data);
+        if(!follow||navigating)return;
+        $("sync").textContent=data.static?"Snapshot":status.error?"Check export":"Watching folder";
+        note(status.error||"");
+    }catch(e){$("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
+    finally{busy=false;}
+}
+window.addEventListener("resize",()=>engine.resize());
+new ResizeObserver(()=>engine.resize()).observe(canvas);
+engine.runRenderLoop(()=>{window.updateImmersive?.();scene.render();});
+poll();setInterval(poll,1500);

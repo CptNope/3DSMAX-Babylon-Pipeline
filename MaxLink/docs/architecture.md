@@ -1,0 +1,63 @@
+# Sync architecture
+
+[Quick start](../QUICKSTART.md) · [Max integration](max-vray.md) · [Troubleshooting](troubleshooting.md)
+
+MaxLink is a single-writer, file-based preview. The authoring application sends complete scenes. The Python bridge owns revision history. Each browser independently decides whether it can reuse its existing scene. There is no remote command channel into Max.
+
+## File ownership
+
+All paths start in `MaxLink/`.
+
+| File | Writer | Purpose |
+| --- | --- | --- |
+| `incoming/*.glb` | Artist, exporter or Max panel | Complete self-contained model. The newest file by modification time is considered. |
+| `incoming/MaxLink.json` | Max panel | Optional report matched to `MaxLink.glb` by SHA-256. |
+| `state/cache.json` | Python bridge | Previous hash, structure signature and eligible node transforms. |
+| `state/Courtyard House.glb` | Sample generator | Synthetic first-run source. |
+| `site/<sha256>.glb` | Python bridge | Full model available for a first visit, a missed update or an incompatible patch. |
+| `site/model.json` | Python bridge | Latest accepted revision, metadata and optional transform patch. |
+| `site/status.json` | Python bridge | Empty object on success or an error message for a skipped input. |
+| `site/vendor/` | npm vendor script | Local Babylon.js runtime, loader, font files and notices. |
+| `Website-…/` | Snapshot command | Independent copy for a static host. |
+
+Do not place source code or irreplaceable assets inside generated directories. The bridge prunes older hash-named GLBs in `site/` and normally keeps the current and preceding models. This is a preview cache. Back up the original project separately.
+
+## Revision lifecycle
+
+1. The [Max panel](../max/MaxLink.py) can scan source material slots and export to a temporary folder. It replaces the report before the GLB. The report contains title, scope, origin, digest and warnings. It is optional. A manual exporter can deliver just a GLB.
+2. The [bridge](../bridge.py) samples the incoming directory every 0.8 seconds. The newest candidate must have the same modification time, byte size and path on two successive scans. A changed file is copied to temporary storage before inspection. An unchanged rejected file is not retried on every poll.
+3. The bridge checks the GLB header, JSON and binary lengths, one embedded buffer, buffer views, basic mesh data and triangle count. It rejects external buffer or image URIs and the unsupported compressed formats in the [export settings](max-vray.md#manual-export). This is a structural check. It does not replace a complete glTF validator or a rendering test.
+4. The SHA-256 of the complete file identifies the model. A same-stem JSON report is used only if its digest matches. The visible manifest includes up to 80 warnings. Matching model, metadata and an existing target file produce no new revision. A metadata change can advance the revision without changing geometry.
+5. The bridge installs the hash-named GLB and writes the cache and manifest by replacing temporary files. A rejected input leaves the last accepted manifest intact. Error status is written separately.
+6. The [viewer](../site/viewer.js) polls the manifest and status every 1.5 seconds when live. It stages full loads in a Babylon asset container before retiring the old one. A change of title reframes the camera. With the same title, the viewer retains its camera even if the scene layout changes.
+
+The polling intervals are separate from Max export time, browser loading and GPU setup. Sync on save adds a 750 ms delay in Max. A browser can miss intermediate revisions and still load the latest full file.
+
+## When a patch is safe
+
+The bridge computes a signature from the binary chunk and the glTF structure after removing node translations, rotations and scales. A patch requires the same title, a cache matching the previous revision, an unchanged signature and 1–500 changed nodes. Animations, skins, declared extensions, node extensions and node matrices disqualify this path.
+
+A live patch contains the previous file hash as `base` and a dictionary keyed by glTF node index. Each value contains translation, quaternion rotation in x/y/z/w order and scale. The following is a shape example with an abbreviated hash.
+
+```json
+{
+  "base": "previous-sha256",
+  "nodes": {
+    "12": [[1.25, 0, 2], [0, 0, 0, 1], [1, 1, 1]]
+  }
+}
+```
+
+The browser applies a patch only when the base matches its current model and every target resolves to one Babylon node with a quaternion. It checks all targets before mutating any. Babylon 9.40 exposes these pointers through loader metadata, including an internal field. If this mapping changes, the full load path remains available. Retest this behavior when updating Babylon.
+
+A material edit, new texture, vertex change, reordered node graph or missed patch generally needs a replacement. The patch reduces browser transfers and reconstruction. Max still exports the full scene and the bridge still reads the full file. There is no partial mesh merge or persistent Max object ID mapping.
+
+## Live preview versus a hosted review
+
+The built-in server binds to loopback and serves only `site/`. It accepts local host names with the current port. A live browser pauses polling while the device dialog is open, while navigating in immersive modes, or when **Pause sync** is selected. The bridge continues watching files.
+
+A [website snapshot](devices.md) contains one model named `scene.glb`. Its manifest marks the site static and omits the patch and scan warnings. The browser reads this manifest without subsequent polling. The sample generator, Max panel, Python server and IWER test runtime are absent.
+
+## Failure boundaries
+
+A failed structural check preserves the last accepted manifest. A browser can still reject a structurally acceptable model. An already open tab may keep displaying an older scene while a fresh tab fails. Check the console, correct the GLB, export it again and verify the revision in a fresh tab before making a snapshot. See [recovery steps](troubleshooting.md).

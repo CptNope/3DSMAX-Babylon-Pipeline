@@ -1,0 +1,58 @@
+# Contributing to MaxLink
+
+[Project overview](README.md) · [Architecture](MaxLink/docs/architecture.md) · [Troubleshooting](MaxLink/docs/troubleshooting.md)
+
+## Set up a development checkout
+
+Use Python 3.11+, Node.js 20+, npm and Chrome. The Python bridge uses the standard library. Only the optional Max panel requires Autodesk's embedded Python modules. Use a disposable working copy for tests involving real models.
+
+From the repository root in PowerShell, run
+
+```powershell
+Set-Location MaxLink
+npm.cmd ci --ignore-scripts
+npm.cmd run vendor
+npm.cmd test
+npm.cmd run test:browser
+```
+
+The Windows launcher installs production dependencies only. Run the full installation above before browser tests. The suite uses the installed Chrome executable at `C:/Program Files/Google/Chrome/Application/chrome.exe` by default. Set `CHROME_PATH` to the browser executable when needed. Playwright Core does not install a browser here.
+
+For interactive testing, run `python -B bridge.py --no-browser --port 8765` and open [the local viewer](http://127.0.0.1:8765/). Stop with **Ctrl+C**. Leave source files in place while running the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel).
+
+## Where to change things
+
+| Area | Entry points |
+| --- | --- |
+| Max UI, file handoff and callbacks | [MaxLink.py](MaxLink/max/MaxLink.py) |
+| Material graph checks and GLB comparison | [material_review.py](MaxLink/max/material_review.py) |
+| GLB inspection, patch rules, HTTP preview and snapshot creation | [bridge.py](MaxLink/bridge.py) |
+| Synthetic Courtyard House fixture | [example.py](MaxLink/example.py) |
+| Viewer, loading, camera and revision controls | [viewer.js](MaxLink/site/viewer.js), [index.html](MaxLink/site/index.html), [style.css](MaxLink/site/style.css) |
+| Quest, touch, orientation and stereo cameras | [immersive.js](MaxLink/site/immersive.js) |
+| Dependency copies, font files and notices | [vendor.cjs](MaxLink/vendor.cjs), [package.json](MaxLink/package.json) |
+
+When adding a runtime file, include it in the website snapshot and the isolated browser fixture. Update the snapshot test and test serving under a URL subdirectory. Keep runtime dependencies local and preserve their notices. Pin dependency changes in both package files. Recheck transform patch behavior after Babylon upgrades.
+
+## What the tests establish
+
+| Test | Coverage |
+| --- | --- |
+| [Bridge unit tests](MaxLink/tests/test_bridge.py) | Duplicate revisions, transform changes, binary replacement, failed input, stale reports, cache retention and snapshots |
+| [Material unit tests](MaxLink/tests/test_material_review.py) | Fake Max material trees, duplicate names, bitmap loss, UV overrides, texture indices and synthetic GLB parsing |
+| [Browser integration](MaxLink/tests/browser.cjs) | Isolated server and inbox, GLB validation, controls, pause and resume, patch reuse, full replacement, invalid input and camera continuity |
+| [Device integration](MaxLink/tests/devices.cjs) | Emulated touch, motion access, stereo spacing, Quest 3 WebXR entry and exit, controller detection and teleport feature initialization |
+
+The tests use synthetic assets. The device tests use IWER in the test browser only. The suite does not verify that a controller can reach a particular floor on hardware, optical comfort, physical frame rate, V-Ray shading or a live Max save callback.
+
+## Before proposing a change
+
+- Run the relevant tests and state which tests you ran. For viewer work, check at least one narrow layout and one desktop layout.
+- For exporter changes, report the exact Max, V-Ray and exporter builds. Try manual export, silent sync, a save, Save As and closing the panel on a disposable scene. Verify no unrelated scene is exported.
+- For a device change, state which checks used emulation and which ran on hardware. Test the deployed snapshot, including entry, exit and a second session.
+- Keep examples reproducible with generated, shareable geometry. Remove client identifiers from screenshots and logs. Do not commit Max projects, GLBs, texture libraries, vendor bundles, credentials or generated websites.
+- Inspect `git status --short`, `git diff --cached --stat` and `git diff --cached --check` before publishing. Ignore rules cover common formats and cannot catch every asset or embedded identifier.
+
+## Issue and pull request notes
+
+State the expected result and observed behavior. Give concise reproduction steps, the smallest synthetic fixture, software versions and the affected revision. For a pull request, summarize the change, test evidence, known gaps and any impact on snapshot compatibility. Do not attach confidential files to public discussions.

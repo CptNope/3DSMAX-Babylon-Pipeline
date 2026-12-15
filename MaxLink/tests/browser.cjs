@@ -1,0 +1,60 @@
+/* End-to-end test with its own site, inbox, server and port. No active Max session needed. */
+const fs=require("node:fs"),os=require("node:os"),path=require("node:path");
+const {spawn,execFileSync}=require("node:child_process");
+const assert=require("node:assert/strict");
+const {chromium}=require("playwright-core");
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
+const file=(name)=>path.join(dir,name);
+const src=path.resolve(__dirname,"..");
+for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/style.css","site/vendor"])
+  fs.cpSync(path.join(src,item),file(item),{recursive:true});
+const py=process.env.PYTHON||"python";
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const server=spawn(py,["-B","-u","bridge.py","--no-browser","--port","0"],{cwd:dir});
+let output="",browser;
+server.stdout.on("data",b=>output+=b);server.stderr.on("data",b=>output+=b);
+function send(shift){
+  execFileSync(py,["-B","-c","from example import make;make('incoming/Room.glb',"+shift+")"],{cwd:dir});
+}
+async function run(){
+  for(let i=0;i<100&&!output.includes("Watching");i++)await sleep(100);
+  assert.match(output,/Watching/);
+  const url=output.match(/http:\/\/127.0.0.1:\d+\//)[0];
+  const report=await require("gltf-validator").validateBytes(new Uint8Array(fs.readFileSync(file("state/Courtyard House.glb"))));
+  assert.equal(report.issues.numErrors,0);
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe",
+    args:["--enable-unsafe-swiftshader"]});
+  const p=await browser.newPage({viewport:{width:1050,height:720}});
+  const errors=[];p.on("pageerror",e=>errors.push(e.message));
+  p.on("console",m=>{if(m.type()==="error")console.log(m.text().slice(0,220))});
+  await p.goto(url);
+  const rev=n=>p.waitForFunction(n=>current?.revision===n,n,{timeout:14000});
+  await rev(1);
+  await p.click("#walk");assert(await p.evaluate(()=>scene.activeCamera===walk));
+  await p.click("#orbit");await p.click("#wire");assert(await p.evaluate(()=>scene.forceWireframe));
+  await p.click("#follow");send(0);
+  await sleep(3100);assert.equal(await p.evaluate(()=>current.revision),1);
+  await p.click("#follow");await rev(2);
+  await p.evaluate(()=>{orbit.alpha=2.45;window.originalContainer=active;});
+  send(.4);await rev(3);
+  const [same,x,angle]=await p.evaluate(()=>[active===window.originalContainer,active.meshes.find(m=>m.name.startsWith("Book ")).position.x,orbit.alpha]);
+  assert(same,"Transform update must reuse the same Babylon container");
+  assert(Math.abs(x+1.18)<1e-5);assert.equal(angle,2.45);
+  fs.writeFileSync(file("incoming/Room.glb"),"incomplete");
+  await p.waitForFunction(()=>document.querySelector("#sync").textContent==="Check export");
+  assert.equal(await p.evaluate(()=>current.revision),3);
+  send(0);
+  const room=file("incoming/Room.glb");
+  const bytes=fs.readFileSync(room);
+  bytes.write("Panel",bytes.indexOf("Crown"));fs.writeFileSync(room,bytes);
+  await rev(4);
+  assert(await p.evaluate(()=>active!==window.originalContainer && orbit.alpha===2.45));
+  assert.deepEqual(errors,[]);
+  console.log("PASS • GLB validation, walk, wireframe, pause, folder sync, node patch, rejected input, full replacement and camera continuity");
+  await p.close();
+  await require("./devices.cjs")(browser,url);
+}
+run().catch(e=>{console.error(e,output);process.exitCode=1}).finally(async()=>{
+  await browser?.close();server.kill();await sleep(400);
+  fs.rmSync(dir,{force:true,recursive:true,maxRetries:4});
+});

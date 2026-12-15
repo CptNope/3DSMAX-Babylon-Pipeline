@@ -1,0 +1,81 @@
+# Publish a walkthrough for Quest and phones
+
+[Quick start](../QUICKSTART.md) · [Floor naming](max-vray.md#name-walking-surfaces) · [Troubleshooting](troubleshooting.md)
+
+One exported folder serves desktop, handheld and headset modes. Your workstation can go offline after you upload that folder to a suitable host. The hosted experience stays at the exported revision until you replace it.
+
+## Build a clean snapshot
+
+1. Resume sync. Confirm the project title, revision and visible geometry. Resolve **Check export** or **Retrying** before proceeding.
+2. Run **Create Website.cmd** from the MaxLink directory. It creates a new folder named `Website-…`. To choose a path instead, run the following from the same folder with a destination that does not exist.
+
+   ```powershell
+   python -B bridge.py --snapshot ".\Website-lobby-r01"
+   ```
+
+3. Check the output. The folder should contain the following files.
+
+   ```text
+   Website-lobby-r01/
+     index.html
+     viewer.js
+     immersive.js
+     style.css
+     model.json
+     status.json
+     scene.glb
+     vendor/
+   ```
+
+4. Test the exact folder on your PC before uploading it.
+
+   ```powershell
+   python -m http.server 8090 --bind 127.0.0.1 --directory ".\Website-lobby-r01"
+   ```
+
+   Visit [the snapshot on this PC](http://127.0.0.1:8090/). Confirm **Snapshot** appears and the expected room opens. Stop the test server with **Ctrl+C**. Double-clicking the HTML file will not reliably load the model.
+
+**Which revision is included?** The export uses the bridge's latest accepted manifest. Pausing the browser or turning off shadows does not freeze the bridge or change the export. Camera position and preview controls do not carry over. The output excludes earlier GLBs, live monitoring and scan notes. It retains the project title, revision, timestamp, asset hash, counts and full model.
+
+## Host only the snapshot
+
+Upload the **contents of the snapshot folder** to a static HTTPS host. Keep all filenames, relative paths and the vendor directory intact. A subfolder such as `/reviews/lobby-r01/` works when the URL resolves to its index document. Check that the host returns the GLB and JSON files instead of an HTML fallback. Use a fresh path per revision or refresh cached files together.
+
+**Protect client work.** A visitor can download the GLB, including embedded textures, object names and metadata. Check rights for all included assets. Use access control covering the entire snapshot, including direct asset requests. Test signed-out access to both the page and `scene.glb`. A private-looking URL does not restrict access. Never upload the repository root, `site/`, `incoming/`, `state/`, a Max file or a client report to a public host.
+
+The local address `127.0.0.1` always points to the device opening the link. Use the deployed HTTPS URL on a phone or Quest. The preview server intentionally listens only on your PC. No port forwarding or workstation access is needed for a hosted snapshot.
+
+## Quest
+
+Open the URL directly in Quest Browser. Select **VR & phone**, choose a starting view and wait for the WebXR capability check. **Enter VR** becomes available when the browser reports immersive VR support and Babylon finishes initializing. Accept the browser's prompt.
+
+Use the controllers for teleportation. Only meshes with names starting with `Floor` or `Walkable` are destinations. Without those meshes you can enter from a starting view without controller teleportation. Exit through the headset's session controls to return to Walk. The viewer uses controller inputs without loading remote hand or controller models. Hand tracking is disabled.
+
+If a browser cannot start the session, check the HTTPS connection, browser support and permissions. Test a direct top-level page before embedding a viewer. See [Meta's browser overview](https://developers.meta.com/vr/documentation/web/) and [WebXR session permissions](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Permissions_and_security).
+
+## Handheld phone
+
+1. Open **VR & phone** and select a starting position.
+2. Enable **Use phone motion to look around** if available. Choose **Explore** and grant motion access if prompted. To use drag controls, leave motion off.
+3. Hold an arrow to move or strafe. Look around by rotating your phone or dragging. If orientation readings do not arrive, drag controls take over.
+4. Select **Recenter** to align the view with the starting heading. **Exit** returns to Walk.
+
+Some browsers require a secure context and an explicit user gesture for [orientation permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static). Fullscreen behavior varies. The viewer fills the available page when native fullscreen is unavailable.
+
+## Phone headset preview
+
+![Left and right eye views of the generated sample in a landscape mobile browser](images/stereo.jpg)
+
+Rotate the phone to landscape, choose the viewing position, and select **Split view**. Use motion for looking around. Tap to reveal the controls after they hide. Rotating back to portrait exits this mode.
+
+This is a seated stereo preview with a fixed 64 mm separation, parallel views and no lens-specific distortion correction. It supports rotational input only. It has no spatial tracking, movement pad or controller teleportation. Use handheld mode if the images do not align comfortably in your viewer.
+
+## Before a client review
+
+- Load the hosted URL on the target device from a fresh tab and check download time.
+- Verify that the entrance is clear, the floor height feels correct and the model is at real-world scale.
+- In Quest, check controller aiming, several teleport destinations, exit and re-entry. On a phone, test both permission outcomes and landscape rotation.
+- Check glass, fine railings, lighting and frame pacing in the busiest room. Reduce repeated high-detail geometry or texture sizes if needed.
+- Test the fallback desktop walkthrough. Keep the previous reviewed snapshot available for rollback.
+
+The automated suites simulate mobile input and WebXR sessions. Physical hardware checks remain necessary for optical alignment, tracking quality, navigation comfort and performance.

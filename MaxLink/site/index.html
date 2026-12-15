@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/babylon.js"></script><script defer src="vendor/babylon.glTF2FileLoader.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+</head>
+<body>
+<header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
+<button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span></header>
+<aside id="panel">
+<h2>Scene details</h2>
+<dl id="details"></dl>
+<h2>Preview</h2>
+<label>Sunlight <input type="range" min="0" max="4" value="1.55" step=".1" id="sun"></label>
+<label><input type="checkbox" id="shade"> Cast shadows</label>
+<label><input type="checkbox" id="wire"> Wireframe</label>
+<h2>Export review</h2>
+<div id="notes">Reading the model…</div>
+<details id="help"><summary>Connect 3ds Max</summary>
+<p>Save a binary GLB in the incoming folder. Use embedded images and turn off Draco. The newest export appears here.</p>
+<p>For sync on save, run max/MaxLink.py in Max and enable the save option.</p></details>
+</aside>
+<main>
+<div class="bar"><h1 id="title">Scene review</h1>
+<button id="more" aria-controls="panel" aria-expanded="false">Details</button>
+<button id="orbit" aria-pressed="true">Orbit</button><button id="walk" aria-pressed="false">Walk</button>
+<button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button id="vr" disabled>VR &amp; phone</button></div>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="Interactive 3D scene"></canvas>
+<div id="pad" hidden aria-label="Movement controls">
+<button data-dz="1" aria-label="Move forward">↑</button><button data-dx="-1" aria-label="Strafe left">←</button>
+<button data-dz="-1" aria-label="Move backward">↓</button><button data-dx="1" aria-label="Strafe right">→</button>
+</div>
+<div id="inset" hidden>
+<button id="recenter">Recenter</button><button id="leave">Exit</button>
+</div>
+<div id="hint" hidden role="status"></div>
+<div id="alert" role="alert" hidden></div></div>
+<footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
+</main>
+<dialog id="devices" aria-labelledby="device-title">
+<div class="dialogTitle"><h2 id="device-title">VR &amp; phone</h2><button id="dismiss">Close</button></div>
+<p id="network"></p>
+<label for="landing">Starting view</label>
+<select id="landing"></select>
+<div class="choice"><div><b>Quest / WebXR</b><p id="xrStatus" role="status"></p></div><button id="quest" disabled>Enter VR</button></div>
+<div class="choice"><div><b>Handheld</b><p>Drag to look. Hold an arrow to move.</p></div><button id="hand">Explore</button></div>
+<label id="sensorLabel"><input type="checkbox" id="sensor"> Use phone motion to look around</label>
+<div class="choice"><div><b>Phone headset</b><p>Split view with two eye positions. Start in landscape. Stay seated.</p></div><button id="split">Split view</button></div>
+<p id="sessionNote" role="status"></p>
+</dialog>
+</body></html>

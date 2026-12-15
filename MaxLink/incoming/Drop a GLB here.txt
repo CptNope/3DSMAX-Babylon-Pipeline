@@ -1,0 +1,2 @@
+Save a self-contained GLB here. Start Preview.cmd watches the newest file in this folder.
+Use the Khronos exporter in 3ds Max. Disable Draco and embed textures. Any GLB supplied here can become the live preview. Keep different clients in separate copies of MaxLink.
