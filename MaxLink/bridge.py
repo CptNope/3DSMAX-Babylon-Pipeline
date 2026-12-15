@@ -131,13 +131,14 @@ class Viewer(SimpleHTTPRequestHandler):
             return
         return super().send_head()
 
-def snapshot(folder):
-    current=read_json(SITE/"model.json")
-    source=SITE/(current["hash"]+".glb")
-    if source.parent!=SITE or source.name!=current["file"]: raise ValueError("Invalid model path")
+def snapshot(folder,site=None):
+    site=SITE if site is None else site
+    current=read_json(site/"model.json")
+    source=site/(current["hash"]+".glb")
+    if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(SITE/"vendor",folder/"vendor")
-    for f in ["index.html","viewer.js","immersive.js","style.css"]: shutil.copy2(SITE/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor")
+    for f in ["index.html","viewer.js","immersive.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
     put_json(folder/"model.json",dict(public,file="scene.glb",static=True,origin="Snapshot",warnings=[]))
