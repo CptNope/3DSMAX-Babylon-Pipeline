@@ -22,7 +22,7 @@ def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None,reuse=True,quest=False):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None,reuse=True,quest=False,lod=False):
     started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
@@ -57,9 +57,9 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         if cache.stale:
             issues=[name+" • cached finish changed or unavailable. Plan surface bakes again." for name in cache.stale]+issues
         stats=None
-        if optimize or convert or sky or bakes or surface or quest or cache.stale:
+        if optimize or convert or sky or bakes or surface or quest or lod or cache.stale:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest,lod)
             if surface or cache.stale: stats["bakeCache"]=cache.report()
             issues=stats["warnings"]+issues
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
@@ -83,6 +83,9 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+        if stats and stats.get("geometry"):
+            geo=stats["geometry"]
+            message+=f"\nPlaced triangles {geo['original']:,} → {geo['near']:,} near / {geo['far']:,} far. {geo['levels']} adaptive objects."
         if stats and stats.get("gpu"):
             mem=stats["gpu"]
             message+=f"\nEstimated textures {mem['textures']/1048576:.1f} MiB. Geometry {mem['geometry']/1048576:.1f} MiB. Reduced {mem['resized']} images."
@@ -126,6 +129,9 @@ class Panel(W.QDialog):
             self.convert.toggled.connect(setting.setEnabled)
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
         for check in (self.optimize,self.convert,self.recover,self.transmission,self.sky): layout.addWidget(check)
+        self.lod=W.QCheckBox("Adaptive geometry for furniture and planting")
+        self.lod.setToolTip("Use LOD_ for custom objects and Detail_ for small decorations. Quest also simplifies eligible close geometry.")
+        layout.addWidget(self.lod)
         self.quest=W.QCheckBox("Optimize textures for Quest (1K, 96 MiB target)")
         self.reuse=W.QCheckBox("Reuse verified surface bakes on sync")
         self.reuse.setChecked(True)
@@ -207,7 +213,7 @@ class Panel(W.QDialog):
                 if dialog.exec()!=W.QMessageBox.Yes: return False
                 if not missing: return None
                 return surface_tools["render"](rt,ROOT,source,nodes,dict(checked,ready=missing))
-            result=send(convert=True,plan=confirm,sky=self.sky.isChecked(),quest=self.quest.isChecked(),
+            result=send(convert=True,plan=confirm,sky=self.sky.isChecked(),quest=self.quest.isChecked(),lod=self.lod.isChecked(),
                         recover=self.convert.isChecked() and self.recover.isChecked(),
                         transmission=self.convert.isChecked() and self.transmission.isChecked())
             if result: self.note.setPlainText(result+"\n"+self.note.toPlainText())
@@ -228,7 +234,7 @@ class Panel(W.QDialog):
         manifest=None
         try:
             manifest=production["bake_selection"](rt,ROOT)
-            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest,quest=self.quest.isChecked(),
+            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest,quest=self.quest.isChecked(),lod=self.lod.isChecked(),
                         recover=self.recover.isChecked(),transmission=self.transmission.isChecked())
             self.note.setPlainText(result+"\n"+str(manifest))
         except Exception as e:
@@ -296,7 +302,7 @@ class Panel(W.QDialog):
         try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
                                          self.convert.isChecked(),self.sky.isChecked(),recover=self.recover.isChecked(),
                                          transmission=self.transmission.isChecked(),reuse=self.reuse.isChecked(),
-                                         quest=self.quest.isChecked()))
+                                         quest=self.quest.isChecked(),lod=self.lod.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))

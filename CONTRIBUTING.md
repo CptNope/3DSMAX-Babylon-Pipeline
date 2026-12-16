@@ -27,6 +27,7 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | --- | --- |
 | Max UI, file handoff and callbacks | [MaxLink.py](MaxLink/max/MaxLink.py) |
 | Material graph checks and GLB comparison | [material_review.py](MaxLink/max/material_review.py) |
+| Adaptive geometry and paired websites | [Geometry processor](MaxLink/geometry.mjs), [Runtime and dashboard](MaxLink/site/geometry.js), [Guide](MaxLink/docs/geometry.md) |
 | Bake reuse and Quest memory | [Cache](MaxLink/max/bake_cache.py), [Texture sizing](MaxLink/texture-budget.mjs), [Guide](MaxLink/docs/sync-and-memory.md) |
 | Procedural surface baking | [Planner and queue](MaxLink/max/surface_bake.py), [UV checks and bindings](MaxLink/surface-bakes.mjs), [Guide](MaxLink/docs/surface-baking.md) |
 | Material translation and bitmap recovery | [Material logic](MaxLink/materials.mjs), [Image processing](MaxLink/material-maps.mjs), [Generated profiles](MaxLink/sample_finishes.py) |
@@ -55,6 +56,7 @@ When adding a runtime file, include it in the website snapshot and the isolated 
 | [Visual styles and recording](MaxLink/tests/visual.cjs) | Opaque surfaces, HDR loading, restoration, linework, shot editing, cancelling and decoding recorded frames |
 | [Client delivery](MaxLink/tests/client.cjs) | Vertical alignment and depth, automatic fill, saved finishes, branded snapshot, independent QR decoding with jsQR and reopening the encoded URL |
 | [Sun calculations](MaxLink/tests/solar.test.mjs) and [design review](MaxLink/tests/study.cjs) | Seasonal direction, north rotation, leap dates, alternatives, shadow casters, finish restoration and separate note imports |
+| [Geometry tests](MaxLink/tests/geometry.test.mjs), [paired site checks](MaxLink/tests/test_variants.py) and [browser check](MaxLink/tests/geometry.cjs) | Validate both models, protected geometry and handoffs. Run `node tests/geometry.cjs http://127.0.0.1:8899/` from MaxLink against the generated paired sample served at that address. |
 | [Cache tests](MaxLink/tests/test_bake_cache.py) and [memory tests](MaxLink/tests/budget.test.mjs) | Object and world placement, invalidation, mixed plans, real image rebinding, mip estimates and Quest sizing |
 | [Processor tests](MaxLink/tests/processor.test.mjs) and [adapter tests](MaxLink/tests/test_production.py) | Static optimization, GLB validation, material mapping, UV binding, per-instance shading and simulated bake queue cleanup |
 | [Material unit tests](MaxLink/tests/test_material_review.py) | Fake Max material trees, duplicate names, bitmap loss, UV overrides, texture indices and synthetic GLB parsing |

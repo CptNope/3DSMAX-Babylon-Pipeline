@@ -38,7 +38,7 @@ The second command uses a 512 px cap and a 48 MiB target. The CLI accepts intege
 
 ## Read the estimate
 
-Open **Scene details** for estimated GPU memory and **Export review → Quest texture budget** for the breakdown. On a phone open **Options** first. Desktop processing reports the same estimate without applying the Quest profile. The [live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) already fits at about **4.7 MiB** of combined textures and mesh data.
+Open **Scene details** for estimated GPU memory and **Export review → Quest texture budget** for the breakdown. On a phone open **Options** first. Desktop processing reports the same estimate without applying the Quest profile. The [Quest demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#view=3&style=hdr) already fits at about **4.8 MiB** of combined textures and mesh data.
 
 The estimate counts one RGBA8 allocation with a complete mip chain per embedded image, plus unique mesh vertex and index buffers. The budget applies to textures only. Disk compression and decoded memory are different. In a [controlled test](../tests/budget.test.mjs), a 2048 × 1024 color image and 1024 × 1024 normal map occupy 16 MiB by this calculation. A 1 MiB test target reduces them to 512 × 256 and 256 × 256.
 

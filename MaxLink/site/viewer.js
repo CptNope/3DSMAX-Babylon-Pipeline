@@ -224,7 +224,7 @@ async function load(data){
         for(const m of staged.meshes){m.checkCollisions=true;m.receiveShadows=true;}
         for(const l of staged.lights)l.setEnabled(false);
         staged.addAllToScene();scene.activeCamera=camera;
-        active=staged; previous?.dispose();
+        geometryReview.dispose();active=staged; previous?.dispose();
         if(xr){xr.dispose();xr=null;}
         if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
@@ -235,6 +235,7 @@ async function load(data){
     presentation.load(data,first);
     inspection.loaded();
     visual.loaded(first);
+    geometryReview.bind(first);
     film.load(data,first);
     client.load(first);
     $("loading").hidden=true;
@@ -283,4 +284,5 @@ visual.init();
 film.init();
 client.init();
 audit.init();
+geometryReview.init();
 poll();setInterval(poll,1500);

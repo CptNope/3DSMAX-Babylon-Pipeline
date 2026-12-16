@@ -8,6 +8,7 @@ import {ALL_EXTENSIONS, KHRMaterialsUnlit} from '@gltf-transform/extensions';
 import {weld, prune, dedup} from '@gltf-transform/functions';
 import {skyBake, localMesh} from './sky-bake.mjs';
 
+import {geometryPlan} from './geometry.mjs';
 import {textureBudget} from './texture-budget.mjs';
 import {checkBakes,applySurfaceBakes} from './surface-bakes.mjs';
 import {translate} from './materials.mjs';
@@ -82,10 +83,19 @@ export async function processScene(source,destination,opts={}){
     await doc.transform(compact(),weld(),dedup({propertyTypes:[T.ACCESSOR,T.MESH]}));
     if(opts.sky)report.skyVertices=skyBake(doc);
     await doc.transform(compact(),dedup({propertyTypes:[T.ACCESSOR,T.MESH]}));
+    if(opts.lod){
+        report.geometry=await geometryPlan(doc,!!opts.quest);
+        await doc.transform(compact(),dedup({propertyTypes:[T.ACCESSOR]}));
+    }
     await textureBudget(root,opts,report);
+    if(report.geometry){
+        report.gpu.geometry+=report.geometry.lodBytes;
+        report.gpu.total+=report.geometry.lodBytes;
+    }
     const out=await io.writeBinary(doc);
     const after=metrics(root,out.length);
-    if(before.nodes!==after.nodes||before.triangles!==after.triangles)throw Error('Unexpected topology change. Inspect degenerate triangles.');
+    if(before.nodes!==after.nodes||before.triangles!==(report.geometry?.original??after.triangles)||
+        (report.geometry&&after.triangles!==report.geometry.near))throw Error('Unexpected topology change. Inspect degenerate triangles.');
     report.after=after;
     fs.writeFileSync(destination,out,{flag:'wx'});
     return report;
@@ -93,12 +103,12 @@ export async function processScene(source,destination,opts={}){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     try{
         const {positionals,values}=parseArgs({allowPositionals:true,options:{
-            quest:{type:'boolean'},'texture-budget':{type:'string'},
+            lod:{type:'boolean'},quest:{type:'boolean'},'texture-budget':{type:'string'},
             'check-bakes':{type:'string'},'surface-bakes':{type:'string'},
             glass:{type:'string'},'texture-size':{type:'string'},sky:{type:'boolean'},materials:{type:'string'},bakes:{type:'string'}}});
         values.checkBakes=values['check-bakes'];
         values.surfaceBakes=values['surface-bakes'];
-        if(positionals.length!==(values.checkBakes?1:2))throw Error('node process.mjs input.glb new.glb [--sky] [--quest] [--texture-budget 96] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json | --surface-bakes plan.json] or node process.mjs input.glb --check-bakes plan.json');
+        if(positionals.length!==(values.checkBakes?1:2))throw Error('node process.mjs input.glb new.glb [--sky] [--lod] [--quest] [--texture-budget 96] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json | --surface-bakes plan.json] or node process.mjs input.glb --check-bakes plan.json');
         if(values['texture-budget']!=null)values.textureBudget=Number(values['texture-budget']);
         if(values['texture-size']!=null)values.textureSize=Number(values['texture-size']);
         const report=await processScene(positionals[0],positionals[1],values);

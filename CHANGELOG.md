@@ -1,5 +1,14 @@
 # MaxLink changes
 
+## 0.13.0
+
+[Geometry guide](MaxLink/docs/geometry.md) · [Desktop](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1)
+
+- Added opt-in distance levels for furniture and planting, plus a Detail_ prefix for small objects that can disappear at a distance.
+- Added repeated-shape detection, active triangle counts, browser frame rate, and a ranked list with camera framing.
+- Added desktop and Quest website generation from a single preview. The public site includes both builds and their generated previous revisions.
+- Run **Enable Processing.cmd** on an existing install to add the pinned meshoptimizer dependency.
+
 ## 0.12.0
 
 [Reuse and memory guide](MaxLink/docs/sync-and-memory.md) · [Live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)

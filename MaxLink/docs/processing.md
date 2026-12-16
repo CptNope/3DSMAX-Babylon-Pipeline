@@ -40,7 +40,7 @@ Use [Quest texture optimization](sync-and-memory.md#quest-texture-profile) to li
 
 ## Geometry
 
-The processor uses glTF Transform to index identical vertex data, share duplicate accessors and meshes, and remove unused mesh resources. It retains distinct UV seams, material boundaries, node identities and different vertex normals. It checks that the number of nodes and placed triangles stays constant. It stops if those counts change. It does not decimate geometry or generate LODs.
+The processor uses glTF Transform to index identical vertex data, share duplicate accessors and meshes, and remove unused mesh resources. It retains distinct UV seams, material boundaries, node identities and different vertex normals. The default checks keep the node and placed triangle counts constant. [Adaptive geometry](geometry.md) adds distance levels with `--lod`. Combine it with `--quest` to reduce eligible near meshes as well. The processor checks the resulting counts against its simplification plan.
 
 Use a single static scene of triangle meshes. Skins, animations, morph targets, external resources, GPU instancing extensions, compression, material variants and unknown declared extensions are rejected. Ordinary mesh sharing between nodes is supported. Export a simpler GLB or use the original preview path when a feature is unsupported.
 

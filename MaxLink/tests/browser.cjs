@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","revisions.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","revisions.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/geometry.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));

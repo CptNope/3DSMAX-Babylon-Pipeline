@@ -5,7 +5,7 @@
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/engine-09.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
-<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
@@ -22,6 +22,20 @@
 <details id="performance"><summary>Export diagnostics</summary><p id="timings"></p></details>
 <p id="auditStatus" role="status"></p>
 </section>
+<details id="geoPanel">
+<summary>Scene performance</summary>
+<div class="geoHead"><span id="profileName"></span><a id="otherDevice" hidden></a></div>
+<div class="geoNumbers"><b id="activeCost">–</b><span id="speed"></span></div>
+<div class="geoLabels"><span>Active triangles</span><span id="farCount"></span></div>
+<progress id="detailMeter" max="1" value="1" aria-label="Active triangle share of near detail"></progress>
+<small id="saving"></small>
+<label id="adaptiveRow" hidden><input type="checkbox" checked id="adaptive"> Adaptive detail</label>
+<dl><dt>Near triangles</dt><dd id="placedCost"></dd><dt>Repeated uses</dt><dd id="repeatCount"></dd></dl>
+<select id="costOrder" aria-label="Rank geometry by"><option value="objects">Largest objects</option><option value="shared">Repeated shapes</option></select>
+<div id="costList"></div>
+<small>Near triangles · Select to frame</small>
+<p id="geometryNote" role="status"></p>
+</details>
 <section id="design" hidden>
 <h2>Design study</h2>
 <select id="scheme" aria-label="Design alternative" hidden></select>

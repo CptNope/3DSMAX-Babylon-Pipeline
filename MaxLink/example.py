@@ -2,7 +2,7 @@
 import json, math, random, struct
 from pathlib import Path
 
-def make(path,shift=0,earlier=False,bake_table=False):
+def make(path,shift=0,earlier=False,bake_table=False,dense=False):
     rng=random.Random(34)
     doc={"asset":{"version":"2.0","generator":"MaxLink sample"},"scene":0,"scenes":[{"nodes":[]}],
          "nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[]}
@@ -25,14 +25,20 @@ def make(path,shift=0,earlier=False,bake_table=False):
                 normals.append(normal[-axis:]+normal[:-axis])
                 uv.append(((a+1)/2,(b+1)/2) if axis==2 else ((b+1)/2,(a+1)/2))
     cube=dict(POSITION=stream(box),NORMAL=stream(normals),TEXCOORD_0=stream(uv))
+    slices,rings=(24,12) if dense else (8,5)
     def pt(i,j):
-        a=i*math.pi/4
-        b=(j/5-.5)*math.pi
-        return (.5*math.cos(a)*math.cos(b),.5*math.sin(b),.5*math.sin(a)*math.cos(b))
+        a=i*2*math.pi/slices
+        b=(j/rings-.5)*math.pi
+        point=(.5*math.cos(a)*math.cos(b),.5*math.sin(b),.5*math.sin(a)*math.cos(b))
+        if not dense:return point
+        return tuple(round(x,8) or 0. for x in point)
     sphere=[]
-    for i in range(8):
-        for j in range(5):
-            for u,v in [(0,0),(0,1),(1,1),(0,0),(1,1),(1,0)]: sphere.append(pt(i+u,j+v))
+    for i in range(slices):
+        for j in range(rings):
+            if not dense or j>0:
+                for u,v in [(0,0),(0,1),(1,0)]: sphere.append(pt(i+u,j+v))
+            if not dense or j<rings-1:
+                for u,v in [(1,1),(1,0),(0,1)]: sphere.append(pt(i+u,j+v))
     leaf=dict(POSITION=stream(sphere),NORMAL=stream([tuple(x*2 for x in v) for v in sphere]))
     palette={"limestone":"e3ddd1","plaster":"fff9ed","charcoal":"292c2b","oak":"b37546","cedar":"905632",
         "glass":"78a4a5","pool":"48999b","linen":"dbd3bf","clay":"bd5333","stone":"ada592","earth":"514d39",
@@ -86,7 +92,7 @@ def make(path,shift=0,earlier=False,bake_table=False):
         doc["nodes"][-1]["mesh"]=len(doc["meshes"])
         doc["meshes"].append(dict(name="Table atlas",primitives=[
             dict(attributes=dict(cube,TEXCOORD_0=stream(atlas)),material=list(palette).index("stone"))]))
-    block("Book","clay",-1.58+shift,.64,-.74,.47,.07,.32)
+    block("Detail_Book" if dense else "Book","clay",-1.58+shift,.64,-.74,.47,.07,.32)
     for x,z,r in [(-6.67,2.25,1.0),(6.8,-3.9,1.13),(6.98,-1.9,.67),(-6.94,-4.7,.7)]:
         block("Trunk","earth",x,1.24*r,z,.135,2.6*r,.135)
         for i in range(15):

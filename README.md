@@ -22,9 +22,13 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.12.0
+## What you can do in 0.13.0
 
-[Keep a baked finish when furniture moves](MaxLink/docs/sync-and-memory.md). Reuse verified surface maps, render changed finishes on request and check estimated GPU memory before a Quest review. Open **Export review → Quest texture budget** in the [live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr).
+[Inspect desktop geometry](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Try the Quest version](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Create both websites](MaxLink/docs/geometry.md)
+
+Toggle **Adaptive detail** from the same camera. Choose **Largest objects** and select a row to frame that mesh. The paired pavilion includes 60 tree crowns with two levels of detail. Desktop preserves the source up close. The Quest version also simplifies eligible close geometry.
+
+[Keep a baked finish when furniture moves](MaxLink/docs/sync-and-memory.md). Reuse verified surface maps, render changed finishes on request and check estimated GPU memory before a Quest review. Open **Export review → Quest texture budget** in the [Quest demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#view=3&style=hdr).
 
 [Inspect the new marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr). Rotate the environment and watch the highlights. [Plan surface bakes](MaxLink/docs/surface-baking.md) to turn procedural V-Ray finishes into per-object textures that still respond to the browser lights.
 
@@ -47,6 +51,8 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
 | Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
 | Keep a material palette | Enable **Keep finishes** | Reapply several finishes across same-title revisions by matching unique material names. |
+| Inspect model cost | [Scene performance](MaxLink/docs/geometry.md#read-the-performance-panel) | Rank objects and repeated shapes, frame a placement and compare active triangle counts. |
+| Publish two device versions | [Create Device Websites.cmd](MaxLink/docs/geometry.md#publish-both-versions) | Export a desktop site and a lighter Quest site from the same preview. |
 | Tune Quest rendering | Choose a profile under **VR & phone** | Request 70%, 85% or 100% of the headset runtime's normal framebuffer dimensions. |
 | Review a concept | [Switch visual styles](MaxLink/docs/visuals.md) | Change the model finish or inspect sharp edges without editing the GLB. |
 | Light a material | Choose HDR studio | Rotate a generated environment or open a local RGBE panorama to preview reflections. |

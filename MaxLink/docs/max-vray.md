@@ -52,7 +52,8 @@ Leave processing off for the first export. To use them, follow the [geometry, ma
 | Control | Result |
 | --- | --- |
 | Reuse verified surface bakes on sync | [Keep valid maps](sync-and-memory.md) across edits. Clear this option to bypass reuse. |
-| Optimize textures for Quest | Limit output texture sizes and estimate GPU memory. |
+| Adaptive geometry for furniture and planting | Generate [distance levels](geometry.md) for eligible objects. |
+| Optimize textures for Quest | Limit output texture sizes and estimate GPU memory. With adaptive geometry enabled, simplify eligible near meshes too. |
 | Plan surface bakes | [Check UVs and plan rendering](surface-baking.md) for the selection or, when empty, the scene. Confirm before rendering and syncing the full model. |
 | Translate V-Ray materials + optimize | Apply [PBR translation](materials.md) during a staged export. |
 | Recover missing maps from local PNG/JPEG files | Read referenced files from a trusted scene and fill supported texture slots. |

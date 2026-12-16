@@ -311,6 +311,27 @@ body.fixedFilm #view{object-fit:contain;background:#15191a}
 @media(max-width:350px){#sync{display:none}#tour #play{padding:0 5px}}
 
 #revisionPanel{font-size:13px}
+#geoPanel{font-size:13px;margin-top:14px}
+#geoPanel[open]{border-bottom:1px solid var(--line);padding-bottom:15px}
+#detailMeter{display:block;width:100%;height:5px;border:0;margin:9px 0 4px;background:#d9e6e9;accent-color:var(--teal)}
+#detailMeter::-webkit-progress-bar{background:#d9e6e9}
+#detailMeter::-webkit-progress-value{background:var(--teal)}
+#saving{font-size:12px}
+#geoPanel a{color:var(--teal);font-weight:600}
+.geoHead,.geoNumbers,.geoLabels{display:flex;justify-content:space-between;align-items:baseline;gap:5px}
+.geoHead{margin-top:14px;color:var(--ink);font-weight:600}
+#activeCost{color:var(--teal);font-size:27px;letter-spacing:-.7px;line-height:1.25}
+#speed{font-weight:600;color:var(--ink)}
+#geoPanel dl{gap:4px;margin:8px 0 12px}
+#geoPanel dd,#adaptiveRow{color:var(--ink)}
+#costList{margin:6px 0 8px}
+#costList button{padding:7px 0;width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;gap:10px;justify-content:space-between;font-size:13px;font-weight:400;color:var(--ink);min-height:34px}
+#costList button:hover,#costList button:focus-visible{color:var(--teal);background:#eaf3f5}
+#costList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#costList b{font-weight:600}
+#geometryNote{overflow-wrap:anywhere;margin:5px 0 0;color:var(--teal)}
+#geometryNote:empty{display:none}
+@media(pointer:coarse){#costList button{min-height:44px}}
 #revisionHeading,#counts,#compareModes,#legend{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #revisionHeading h2{margin:0}
 #compareRevs,#reviewDone{background:var(--teal);color:white;font-weight:600}

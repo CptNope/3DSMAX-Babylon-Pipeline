@@ -3,6 +3,7 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 import revisions
+import subprocess
 import argparse, datetime, hashlib, json, math, os, shutil, struct, tempfile, threading, time, webbrowser
 
 BASE = Path(__file__).resolve().parent
@@ -11,7 +12,7 @@ SITE = BASE / "site"
 STATE = BASE / "state"
 PORT = 8765
 RUNTIME=("index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js",
-         "pins.js","textures.js","visual.js","film.js","client.js","audit.js","style.css")
+         "pins.js","textures.js","visual.js","film.js","client.js","audit.js","geometry.js","style.css")
 
 def inspect_model(file,report=None):
     size = file.stat().st_size
@@ -252,15 +253,51 @@ def snapshot(folder,site=None,review=None):
     put_json(folder/"status.json",{})
     print("Created static website in",folder)
 
+def variants(destination,site=None,review=None):
+    """Stage both builds from the same immutable snapshot and publish the folder together."""
+    if destination.exists(): raise FileExistsError("Choose a new website folder.")
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        root=Path(tmp)
+        original=root/"original"
+        snapshot(original,site,review)
+        source=original/"scene.glb"
+        raw=read_json(original/"model.json")
+        with source.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()!=raw["hash"]:
+                raise ValueError("The preview changed. Retry with a stable source.")
+        out=root/"pair"
+        for device,target in (("Desktop",out),("Quest",out/"quest")):
+            shutil.copytree(original,target,ignore=shutil.ignore_patterns("scene.glb"))
+            model=target/"scene.glb"
+            args=["node",str(BASE/"process.mjs"),str(source.resolve()),str(model.resolve()),"--lod"]
+            if device=="Quest": args.append("--quest")
+            proc=subprocess.run(args,cwd=BASE,capture_output=True,encoding="utf8",errors="replace")
+            if proc.returncode: raise RuntimeError(device+" export failed. "+proc.stderr[-600:])
+            job=json.loads(proc.stdout)
+            info=inspect_model(model)[0]
+            with model.open("rb") as f: key=hashlib.file_digest(f,"sha256").hexdigest()
+            # Exclude authoring metadata, inventories, warnings, file paths and history.
+            stats={k:job[k] for k in ("before","after","gpu")}
+            stats["geometry"]={k:v for k,v in job["geometry"].items() if k!="top"}
+            put_json(target/"model.json",dict(raw,device=device,paired=True,hash=key,info=info,processing=stats))
+            print(device,job["geometry"]["near"],"near triangles /",job["geometry"]["far"],"far")
+        out.rename(destination)
+    print("Created device websites in",destination)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--snapshot",type=Path)
+    output=parser.add_mutually_exclusive_group()
+    output.add_argument("--snapshot",type=Path)
+    output.add_argument("--variants",type=Path,help="Make desktop and Quest sites from one static GLB")
     parser.add_argument("--review",type=Path,help="Include settings exported from this GLB in the snapshot")
     parser.add_argument("--no-browser",action="store_true")
     parser.add_argument("--port",type=int,default=PORT)
     args=parser.parse_args()
-    if args.review and not args.snapshot: parser.error("--review requires --snapshot")
-    if args.snapshot: snapshot(args.snapshot,review=args.review)
+    if args.review and not (args.snapshot or args.variants): parser.error("--review requires --snapshot or --variants")
+    if args.variants: variants(args.variants,review=args.review)
+    elif args.snapshot: snapshot(args.snapshot,review=args.review)
     else:
         previous=read_json(SITE/"model.json")
         if not (SITE/"model.json").is_file() or (previous.get("sample") and previous.get("sampleVersion")!=9):

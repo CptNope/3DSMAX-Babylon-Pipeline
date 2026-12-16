@@ -18,6 +18,11 @@ VENDOR = ("engine-09.js", "Babylon-LICENSE.md", "NOTICE.md",
 
 
 def build(destination):
+    profile_site(destination,False)
+    profile_site(destination/"quest",True)
+
+
+def profile_site(destination,quest):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         out = root / "preview"
@@ -31,20 +36,23 @@ def build(destination):
         model = root / "Courtyard House.glb"
         profile=finishes(root)
         for earlier in (True,False):
-            example.make(source,shift=-.9 if earlier else 0,earlier=earlier,bake_table=True)
+            example.make(source,shift=-.9 if earlier else 0,earlier=earlier,bake_table=True,dense=True)
             surface=table_maps(root,source)
             processed=root/("before.glb" if earlier else "after.glb")
-            result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(processed), "--sky", "--quest",
+            result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(processed), "--sky", "--lod", *(["--quest"] if quest else []),
                                      "--materials",str(profile),"--surface-bakes",str(surface)],
                                     capture_output=True, text=True)
             if result.returncode: raise RuntimeError(result.stderr)
             report = json.loads(result.stdout)
             if report["warnings"] or report["mapsAdded"]!=7 or report["converted"]!=5 or len(report["surfaceBakes"])!=1:
                 raise ValueError("Check the generated finishes "+str(report["warnings"]))
+            geo=report["geometry"]
+            if geo["levels"]!=60 or not geo["far"]<geo["near"] or geo["cullable"]!=1:
+                raise ValueError("Check adaptive geometry and small-object visibility.")
             shutil.copyfile(processed,model)
             payload=model.read_bytes()
             doc=json.loads(payload[20:20+struct.unpack_from("<I",payload,12)[0]])
-            groups={"Landscape":("Crown","Trunk"),"Furniture":("Table","Sofa","Book","Cushion","Rug","Cabinet","Artwork","Pool bench"),
+            groups={"Landscape":("Crown","Trunk"),"Furniture":("Table","Sofa","Book","Detail_Book","Cushion","Rug","Cabinet","Artwork","Pool bench"),
                     "Roof":("Roof","Canopy","Shadow gap"),"Facade":("Window","Mullion","Scheme_","Post"),"Site":("Plinth","Pool","Floor","Walkable")}
             objects={n["name"]:dict(layer=next((k for k,v in groups.items() if n["name"].startswith(v)),"Walls"))
                      for n in doc["nodes"] if "mesh" in n}
@@ -54,8 +62,8 @@ def build(destination):
         bridge.snapshot(destination, site=out)
         manifest = bridge.read_json(destination / "model.json")
         shutil.copyfile(root/"before.glb",destination/"previous.glb")
-        manifest.update(origin="MaxLink demo", demo=True,audit=dict(live["audit"],previous="previous.glb"),
-                        processing={key: report[key] for key in ("before","after","skyVertices","materials","mapsAdded","converted","surfaceBakes","gpu")})
+        manifest.update(origin="MaxLink demo",paired=True,device="Quest" if quest else "Desktop", demo=True,audit=dict(live["audit"],previous="previous.glb"),
+                        processing={key: report[key] for key in ("before","after","skyVertices","materials","mapsAdded","converted","surfaceBakes","gpu","geometry")})
         bridge.put_json(destination / "model.json", manifest)
         expected = {*ASSETS, *("vendor/" + name for name in VENDOR),
                     "scene.glb", "previous.glb", "model.json", "status.json"}
