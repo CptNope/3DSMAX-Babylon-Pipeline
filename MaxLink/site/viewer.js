@@ -78,6 +78,7 @@ $("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classLi
 $("sun").oninput=()=>{if(study.visible())study.render();else sun.intensity=Number($("sun").value);};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
+    visual.edges();
     shadows?.dispose();shadows=null;
     if(!$("shade").checked || !active || navigating)return;
     shadows=new B.ShadowGenerator(1536,sun);
@@ -161,6 +162,7 @@ async function load(data){
         const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
         if(navigating || !follow){staged.dispose();return;}
         if(!staged.meshes.some(m=>m.getTotalVertices()>0)){staged.dispose();throw Error("Empty scene.");}
+        visual.restore();
         const previous=active, camera=scene.activeCamera;
         for(const m of staged.meshes){m.checkCollisions=true;m.receiveShadows=true;}
         for(const l of staged.lights)l.setEnabled(false);
@@ -169,11 +171,14 @@ async function load(data){
         if(xr){xr.dispose();xr=null;}
         if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
+    visual.restore();
     presentation.stop();
     current=data;study.bind(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
     pins.load(data);
     presentation.load(data,first);
     inspection.loaded();
+    visual.loaded(first);
+    film.load(data,first);
     $("loading").hidden=true;
     $("vr").disabled=false;
 }
@@ -186,7 +191,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running();
+    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running();
 }
 async function poll(){
     if(polling||deferPoll())return;
@@ -208,9 +213,11 @@ async function poll(){
 }
 window.addEventListener("resize",()=>engine.resize());
 new ResizeObserver(()=>engine.resize()).observe(canvas);
-engine.runRenderLoop(()=>{presentation.tick();window.updateImmersive?.();scene.render();});
+engine.runRenderLoop(()=>{presentation.tick();film.tick();window.updateImmersive?.();scene.render();});
 presentation.init();
 inspection.init();
 study.init();
 pins.init();
+visual.init();
+film.init();
 poll();setInterval(poll,1500);

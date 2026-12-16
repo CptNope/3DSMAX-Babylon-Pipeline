@@ -161,6 +161,27 @@ def validate_review(review,current):
         if not isinstance(code,str) or not code.isascii() or not code.isalnum() or len(code)>16:
             raise ValueError("Invalid design alternative.")
         result["scheme"]=code.upper()
+    if "style" in review:
+        style=review["style"]
+        if style not in ("original","hdr","white","clay","ink"): raise ValueError("Invalid visual style.")
+        result["style"]=style
+        if style=="hdr":
+            level,angle,glass=review.get("intensity",.3),review.get("rotation",0),review.get("glass",True)
+            if type(level) not in (int,float) or not 0<=level<=2 or type(angle) not in (int,float) or not 0<=angle<=360 or type(glass)!=bool:
+                raise ValueError("Invalid environment settings.")
+            result.update(intensity=level,rotation=angle,glass=glass)
+    if "sequence" in review:
+        shots=review["sequence"]
+        if not isinstance(shots,list) or not 2<=len(shots)<=40: raise ValueError("Expected 2 to 40 camera shots.")
+        result["sequence"]=[]
+        for shot in shots:
+            if not isinstance(shot,dict): raise ValueError("Expected a camera shot.")
+            index,hold,move,ease=(shot.get(k) for k in ("view","hold","move","ease"))
+            if type(index)!=int or not 0<=index<len(clean) or ease not in ("smooth","linear","cut"):
+                raise ValueError("Invalid shot view or transition.")
+            if type(hold) not in (int,float) or not 0.5<=hold<=15 or type(move) not in (int,float) or not .5<=move<=15:
+                raise ValueError("Invalid shot time.")
+            result["sequence"].append(dict(view=index,hold=hold,move=move,ease=ease))
     return result
 
 def snapshot(folder,site=None,review=None):
@@ -170,8 +191,8 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine.js","babylon.js","babylon.glTF2FileLoader.js"))
-    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","style.css"]: shutil.copy2(site/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
+    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","visual.js","film.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
     if presentation: public["review"]=presentation

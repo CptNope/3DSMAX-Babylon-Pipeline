@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const to=path.join(__dirname,'site','vendor');
 fs.mkdirSync(to,{recursive:true});
-const engine=path.join(to,'engine-06.js');
+const engine=path.join(to,'engine-07.js');
 require('esbuild').buildSync({
   entryPoints:[path.join(__dirname,'engine-entry.mjs')],outfile:engine,
   bundle:true,format:'iife',globalName:'BABYLON',minify:true,target:'es2022',legalComments:'inline'

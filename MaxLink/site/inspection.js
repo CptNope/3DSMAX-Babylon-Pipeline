@@ -92,6 +92,7 @@ const inspection=(()=>{
         const coordinate=isPlan()?base+Math.max(.01,fraction*2.5):center[axis]+extent[axis]*(fraction-.5);
         clip={axis,coordinate,sign};
         scene.clipPlane=new B.Plane(...unit(axis,sign).asArray(),-coordinate*sign);
+        visual.edges();
         $("amountLabel").textContent=(isPlan()?"+":"")+(isPlan()?coordinate-base:coordinate).toFixed(2)+" m";
         linesDirty=true;
         frameKey="";
@@ -233,6 +234,7 @@ const inspection=(()=>{
             orbit.setTarget(savedOrbit.target);orbit.radius=savedOrbit.radius;
         }
         scene.clipPlane=null;clip=null;lines=[];offsets=[];sliderPending=false;
+        visual.edges();
         $("cutLines").hidden=true;
         kind="";measuring=false;drag=null;clear();controls();
         $("pad").hidden=scene.activeCamera!==walk||!matchMedia("(pointer: coarse)").matches;

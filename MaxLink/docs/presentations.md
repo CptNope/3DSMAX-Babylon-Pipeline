@@ -4,6 +4,8 @@
 
 ## Run a review
 
+For a separate timed camera path, use [Edit camera sequence](visuals.md#build-a-camera-sequence). Export tour settings to include your custom order, timing and style in a snapshot. The standard guided tour keeps its own order.
+
 1. Select **Play tour**. The sample moves from the overview to the pool, along the entrance path, into the living room and back toward the garden. Use **Pause**, **Resume**, or **End** to control the presentation. With reduced motion enabled on your device, the tour cuts between stops.
 2. Choose **Living room** in the viewpoint list below the canvas. Select **oak** in the material list. Toggle between the walnut and pale ash colors to compare the same surfaces from a fixed position.
 3. Switch to Walk and position the camera where a client would stand. Select **Save current view** and name the stop. On a narrow display open **Options** for the save and export controls.

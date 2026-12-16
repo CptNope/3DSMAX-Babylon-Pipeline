@@ -40,7 +40,7 @@ class Preview(unittest.TestCase):
         example.make(self.path,.8)
         new=self.publish()
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js']: (self.site/name).touch()
         with patch.object(bridge,'SITE',self.site): bridge.snapshot(export)
         self.assertEqual([p.name for p in export.glob('*.glb')],['scene.glb'])
         self.assertEqual((export/'scene.glb').read_bytes(),self.path.read_bytes())
@@ -58,7 +58,7 @@ class Preview(unittest.TestCase):
         path=self.root/"settings.json"
         bridge.put_json(path,review)
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js']: (self.site/name).touch()
         bridge.snapshot(self.root/"pack",site=self.site,review=path)
         result=bridge.read_json(self.root/"pack"/"model.json")["review"]
         self.assertEqual(result["views"][0]["name"],"Lobby")
@@ -79,6 +79,18 @@ class Preview(unittest.TestCase):
         result=bridge.validate_review(review,self.first)
         self.assertEqual(result,dict(views=[view],scheme="B",material="",shade=7))
         for mod in [dict(scheme=" "),dict(scheme="../"),dict(scheme=12),dict(shade=8)]:
+            with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
+    def test_camera_sequence(self):
+        view=dict(name="Lobby",mode="orbit",eye=[0,1,0],target=[0,0,0])
+        shot=dict(view=0,hold=.5,move=1.5,ease="smooth",private="omit")
+        review=dict(version=1,hash=self.first["hash"],views=[view],style="hdr",
+                    sequence=[shot,shot],intensity=.8,rotation=90,glass=True,localFile="omit")
+        result=bridge.validate_review(review,self.first)
+        self.assertNotIn("omit",json.dumps(result))
+        self.assertEqual(result["sequence"][1]["hold"],.5)
+        for mod in [dict(style="other"),dict(intensity=float('nan')),dict(glass=1),dict(sequence=[shot]),
+                    dict(sequence=[shot,dict(shot,view=1)]),dict(sequence=[shot,dict(shot,ease="bad")]),
+                    dict(sequence=[shot,dict(shot,move=16)])]:
             with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
 
 if __name__=='__main__': unittest.main()

@@ -1,5 +1,16 @@
 # MaxLink changes
 
+## 0.7.0
+
+[Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) · [Visual styles and recording](MaxLink/docs/visuals.md)
+
+- Added white, clay and architectural sketch previews with reversible material overrides.
+- Added a generated HDR studio, local RGBE panorama loading, environment rotation and intensity, and a temporary glazing material.
+- Added editable shot order, timed holds, cuts, smooth and linear camera transitions, sequence preview and silent video recording in compatible browsers.
+- Added model-specific sequence settings to tour exports and visual styles to shared URLs. Local HDR files stay in the browser.
+
+Restart **Start Preview.cmd** to prepare the updated engine. Rebuild website snapshots to add these controls.
+
 ## 0.6.0
 
 [Compare façade options](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B) · [Design review guide](MaxLink/docs/design.md)

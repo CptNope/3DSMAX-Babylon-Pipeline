@@ -22,13 +22,18 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.6.0
+## What you can do in 0.7.0
+
+Compare the pavilion in [White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=white), [Clay](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=clay), [Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) or [HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=hdr). Choose **Edit camera sequence** under Presentation to arrange shots and record a video.
 
 Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the pool](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B), open **Sun** and switch between timber fins and bronze louvers. On a phone, open **Options** to find these controls.
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Review a concept | [Switch visual styles](MaxLink/docs/visuals.md) | Change the model finish or inspect sharp edges without editing the GLB. |
+| Light a material | Choose HDR studio | Rotate a generated environment or open a local RGBE panorama to preview reflections. |
+| Make a walkthrough video | [Edit camera sequence](MaxLink/docs/visuals.md#build-a-camera-sequence) | Reorder saved views and adjust holds, cuts or camera moves. Record the canvas in a supported browser. |
 | Compare options | [Name alternatives in Max](MaxLink/docs/design.md#prepare-design-alternatives) | Switch geometry while keeping one camera. All options are downloadable in the same GLB. |
 | Check afternoon shade | Set the date, coordinates, UTC offset and north in **Sun** | Play through a day or drag the time slider for a visual shadow study. |
 | Try finishes | Select a material and open **Texture library** | Preview procedural wood, concrete or terrazzo on surfaces with UVs. |
@@ -63,7 +68,7 @@ flowchart LR
 
 ## Verification and limits
 
-The automated suite covers synthetic GLBs, processing, browser updates, simulated phone input and an emulated Quest 3 session. Live 3ds Max 2027.3 export, V-Ray rendering and physical device performance still require project-specific checks. The CPU sky bake approximates local occlusion. It does not solve global illumination. Proxy conversion and animation playback are outside this release.
+The automated suite covers synthetic GLBs, processing, browser updates, video capture, simulated phone input and an emulated Quest 3 session. Live 3ds Max 2027.3 export, V-Ray rendering and physical device performance still require project-specific checks. The CPU sky bake approximates local occlusion. It does not solve global illumination. Proxy conversion and playback of imported object animation are outside this release.
 
 - [Quick start and controls](MaxLink/QUICKSTART.md)
 - [Design alternatives, sun studies, textures and pinned notes](MaxLink/docs/design.md)

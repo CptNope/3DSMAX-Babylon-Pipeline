@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-06.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="vendor/engine-07.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
@@ -13,6 +14,14 @@
 <section id="design" hidden>
 <h2>Design study</h2>
 <select id="scheme" aria-label="Design alternative" hidden></select>
+<details id="lightSettings"><summary>Environment lighting</summary>
+<label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"></label>
+<label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"></label>
+<label><input id="glass" type="checkbox" checked> Enhance glazing</label>
+<div class="inline"><button id="openHdr">Open HDR</button><button id="resetHdr">Studio</button></div>
+<input id="hdrFile" type="file" accept=".hdr" hidden>
+<small>Local files stay on this device.</small></details>
+<small id="lookStatus" role="status"></small>
 <div id="studyButtons">
 <button id="daylight" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg>Sun</button>
 <button id="pinMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Add pin</button>
@@ -39,6 +48,7 @@
 <h2>Presentation</h2>
 <button id="saveView">+ Save current view</button>
 <button id="removeView" hidden>Remove saved view</button>
+<button id="editFilm">Edit camera sequence</button>
 <button id="downloadReview">Export tour settings</button>
 <p id="reviewStatus" role="status"></p>
 </section>
@@ -57,6 +67,10 @@
 <main>
 <div class="bar"><h1 id="title">Scene review</h1>
 <button id="more" aria-controls="panel" aria-expanded="false">Options</button>
+<select id="look" aria-label="Visual style" disabled>
+<option value="original">Materials</option><option value="hdr">HDR studio</option>
+<option value="white">White model</option><option value="clay">Clay</option><option value="ink">Sketch</option>
+</select>
 <button id="orbit" aria-pressed="true">Orbit</button><button id="walk" aria-pressed="false">Walk</button>
 <button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button id="vr" disabled>VR &amp; phone</button></div>
@@ -84,6 +98,7 @@
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
 <div id="markers"></div>
+<div id="filming" hidden><span id="filmTime"></span><button id="filmCancel">Cancel</button></div>
 <button id="pinHint" hidden>Tap a surface to add a note · Cancel</button>
 <section id="sunBar" aria-label="Sun study" hidden>
 <div class="sunRow"><button id="sunSite">New York</button><span id="sunReading"></span>
@@ -114,6 +129,14 @@
 </nav>
 <footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
 </main>
+<dialog id="filmDialog" aria-labelledby="filmTitle">
+<div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>
+<p>Choose a view, then set how long to hold it and how to move to the next view. Times are in seconds.</p>
+<div id="filmList"></div>
+<div class="inline"><button id="filmAdd">+ Add shot</button><button id="filmReset">Use tour order</button><output id="filmDuration"></output></div>
+<p id="filmStatus" role="status"></p>
+<div class="dialogTitle"><button id="filmPlay">Preview</button><button id="filmRecord" class="primary">Record video</button></div>
+</dialog>
 <dialog id="siteDialog" aria-labelledby="siteTitle">
 <form id="siteForm">
 <h2 id="siteTitle">Sun study</h2>

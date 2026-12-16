@@ -26,6 +26,8 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      study.js
      pins.js
      textures.js
+     visual.js
+     film.js
      immersive.js
      style.css
      model.json

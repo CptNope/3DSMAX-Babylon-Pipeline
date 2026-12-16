@@ -223,9 +223,10 @@ const presentation=(()=>{
         if(first&&data.static&&location.hash)loadLink();
     }
     function loadLink(){
-        if(!current?.static||navigating)return;
+        if(!current?.static||navigating||film.running())return;
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
+        if(!busy&&args.has("style"))visual.set(args.get("style"));
         if(args.has("scheme"))study.select(args.get("scheme"));
         const i=Number(args.get("view")),color=Number(args.get("finish"));
         if(args.has("view")&&Number.isInteger(i)&&i>=0&&i<fixed.length)visit(i);
@@ -277,6 +278,8 @@ const presentation=(()=>{
         $("downloadReview").onclick=()=>{
             const data={version:1,hash:current.hash,views:views(),material:selected,shade:comparing?-1:shade};
             if(!$("scheme").hidden)data.scheme=$("scheme").value;
+            visual.write(data);
+            film.write(data);
             const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
             const link=document.createElement("a");link.href=href;link.download="maxlink-review.json";link.click();
             setTimeout(()=>URL.revokeObjectURL(href),1000);
@@ -289,6 +292,7 @@ const presentation=(()=>{
                 pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});
             if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
             if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
+            if($("look").value!=="original")params.set("style",$("look").value);
             url.hash=params.toString();
             try{
                 await navigator.clipboard.writeText(url.href);$("share").textContent="Copied";
@@ -302,6 +306,6 @@ const presentation=(()=>{
         });
         window.addEventListener("hashchange",loadLink);
     }
-    return {init,load,tick,stop,visit,currentPose,apply,valid,running:()=>!!animation,
+    return {init,load,tick,stop,visit,currentPose,apply,valid,views,running:()=>!!animation,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();
