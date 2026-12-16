@@ -1,4 +1,4 @@
-"""Build only the procedural example. Never read the artist's manifest or inbox."""
+"""Build the procedural sample and the licensed portfolio from public inputs only."""
 import argparse
 import hashlib
 import struct
@@ -77,4 +77,7 @@ def profile_site(destination,quest):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="A new directory for the public site")
-    build(parser.parse_args().destination)
+    destination = parser.parse_args().destination
+    build(destination)
+    from blueprint.publish import publish_portfolio
+    publish_portfolio(destination, ASSETS, VENDOR)

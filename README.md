@@ -4,6 +4,8 @@ Review an architectural model in a browser while you keep working in 3ds Max. Ex
 
 **[Open the live 3D demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/)** · [Get started](MaxLink/QUICKSTART.md) · [Processing guide](MaxLink/docs/processing.md) · [Release notes](CHANGELOG.md)
 
+[Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/) is a separate portfolio walkthrough directed by Jeremy Anderson, adapted from Jay Osborne’s *American Farmhouse* under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [credits and changes](MaxLink/blueprint/credits.txt). The Pages build uses only the public sample and the allowlisted portfolio files. The Max scene, local exports and vendor asset libraries stay out of the build.
+
 ![MaxLink showing the included Courtyard House model with orbit, walk, lighting controls and a scene inspection sidebar](MaxLink/docs/images/courtyard.jpg)
 
 *Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
@@ -26,7 +28,7 @@ Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-cont
 
 Try **Walk** in the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/). Use WASD, Shift to run and F to capture the mouse. On a standard gamepad use both sticks. Touch devices have a thumbstick and drag controls. In [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/), choose **VR & phone** and pick teleportation or smooth walking with snap turns.
 
-For your own exports, [recover a bitmap's repeat scale from a V-Ray material](MaxLink/docs/materials.md#restore-bitmap-tiling-from-a-vrmat) or [add baked diffuse lighting to a static site](MaxLink/lightmaps/README.md). These optional authoring tools run locally. The public demo uses generated geometry and finishes.
+For your own exports, [recover a bitmap's repeat scale from a V-Ray material](MaxLink/docs/materials.md#restore-bitmap-tiling-from-a-vrmat) or [add baked diffuse lighting to a static site](MaxLink/lightmaps/README.md). These optional authoring tools run locally. Courtyard House uses generated geometry and finishes.
 
 [Inspect desktop geometry](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Try the Quest version](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Create both websites](MaxLink/docs/geometry.md)
 

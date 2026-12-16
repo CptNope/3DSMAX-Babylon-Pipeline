@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blueprint House — Jeremy Anderson</title>
+<meta name="description" content="Walk through Jeremy Anderson’s interactive visualization of Jay Osborne’s American Farmhouse. Explore the porch, living room and upper floor in your browser.">
+<meta property="og:title" content="Blueprint House — Jeremy Anderson">
+<meta property="og:description" content="An architectural walkthrough based on Jay Osborne’s American Farmhouse. Ten viewpoints and a real-time 3D tour.">
+<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/approach.jpg">
+<meta property="og:type" content="website">
+<link rel="preload" as="font" type="font/woff2" href="albert-sans.woff2" crossorigin>
+<link rel="stylesheet" href="portfolio.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+<a class="author" href="#house">Jeremy Anderson</a>
+<nav aria-label="Project"><a href="#rooms">Rooms</a><a href="#study">Process</a><a href="#credits">Credits</a></nav>
+<a class="enter" href="tour/">Explore in 3D <span aria-hidden="true">↗</span></a>
+</header>
+<main id="house">
+<section class="hero" aria-label="Blueprint House">
+<div class="intro"><a class="photo porch" href="tour/#view=1" aria-label="Stand on the front porch"><img src="porch.webp" alt="View along the porch past the front door and painted columns"></a>
+<h1>Blueprint House</h1>
+<p>An interactive study of Jay Osborne’s <em>American Farmhouse</em>, directed by Jeremy Anderson.</p>
+</div>
+<a class="photo approach" href="tour/#view=0"><img src="approach.jpg" fetchpriority="high" alt="The two-storey farmhouse and its brick chimney framed by trees"><span>South approach <i aria-hidden="true">↗</i></span></a>
+<a class="photo living" href="tour/#view=2"><img src="living.webp" alt="Warm oak floors and a wood stove beside the living room sofa"><span>Living room <i aria-hidden="true">↗</i></span></a>
+</section>
+<section id="rooms">
+<div class="lead"><h2>Inside the house</h2>
+<p>Choose a view to enter the model. Use WASD or the touch stick to move, and drag to look around. Select <strong>Play tour</strong> for a guided visit.</p></div>
+<div class="gallery">
+<a class="photo" href="tour/#view=3"><img loading="lazy" src="kitchen.webp" alt="Oak and sage cabinets in the kitchen"><span>Kitchen and dining <i aria-hidden="true">↗</i></span></a>
+<a class="photo" href="tour/#view=6"><img loading="lazy" src="bedroom.webp" alt="The upstairs bedroom in daylight"><span>Main bedroom <i aria-hidden="true">↗</i></span></a>
+</div>
+</section>
+<section id="study">
+<div>
+<h2>From plan to porch</h2>
+<p>On the drawings, the front door sits on the centerline of the house. In the walkthrough, you can follow that line from the garden path, up the porch steps and into the hall.</p>
+<p>I directed the visualization and the development of MaxLink, the browser viewer behind this study. I used AI-assisted modeling and coding to test sightlines, camera positions and how the house feels at walking height.</p>
+<p>This edition uses a simplified web model, with ten viewpoints, doors that open as you approach and a choice of walking or teleportation in Quest Browser.</p>
+<a href="tour/#view=1" class="enter">Start on the porch <span aria-hidden="true">↗</span></a>
+</div>
+<a class="photo" href="tour/#view=9"><img loading="lazy" src="site.webp" alt="Aerial view showing the intersecting gables, porch and rear garage"><span>Roof and site <i aria-hidden="true">↗</i></span></a>
+</section>
+</main>
+<footer id="credits">
+<h2>Project credits</h2>
+<div class="credits">
+<div><h3>Architectural design</h3>
+<p>Jay Osborne, FreeFarmhouse. <a href="https://www.freefarmhouse.com/uploads/b/244cd9c0-4894-11ea-8aad-9b21e8eb84db/American%20Farmhouse%20-%20Extended%20Plans%20-%20A%20Design%20by%20Jay%20Osborne.pdf">American Farmhouse — The Extended Plans</a>, published December 25, 2021. Originally titled <em>Virginia Farmhouse</em>.</p>
+<p>The original drawings and this visual adaptation are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0</a>.</p>
+</div>
+<div><h3>Visualization direction</h3>
+<p>Jeremy Anderson. The web reconstruction simplifies the plan, stairs, openings and fixtures. It adds furnishings, a fictional landscape, lighting and interactive navigation.</p>
+<p>OpenAI Codex assisted with the Three.js reconstruction and the Babylon.js implementation. <a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">View MaxLink on GitHub</a>.</p>
+</div>
+<div><h3>Assets and use</h3>
+<p>Furniture, plant models and textures from <a href="https://polyhaven.com/license">Poly Haven, CC0</a>. <a href="credits.txt">Full credits and licenses</a>.</p>
+<p>This visualization is for design review. It provides no architectural services or construction guidance. The original author disclaims warranties and liability. No endorsement is implied.</p>
+</div></div>
+<div class="close"><a class="author" href="#house">Jeremy Anderson</a><a href="tour/">Open walkthrough ↗</a></div>
+</footer>
+</body>
+</html>
