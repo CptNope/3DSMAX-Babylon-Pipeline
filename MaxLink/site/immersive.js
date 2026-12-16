@@ -37,6 +37,11 @@ for(const key of $("pad").querySelectorAll("button")){
     };
 }
 function stand(){
+    if($("landing").value.startsWith("view-")){
+        presentation.visit(Number($("landing").value.slice(5)));
+        startHeading=walk.rotation.y;
+        return;
+    }
     const index=Number($("landing").value);
     mode(walk);
     if(index>=0 && floors[index]){
@@ -91,6 +96,7 @@ function choose(){
     landing.replaceChildren();
     if(scene.activeCamera===walk)landing.add(new Option("Current walk position","-1"));
     floors.forEach((m,i)=>landing.add(new Option(m.name,String(i))));
+    presentation.addWalkViews(landing);
     landing.add(new Option("Outside the model","-2"));
     const preferred=floors.findIndex(m=>/^walkable[_ -]start/i.test(m.name));
     if(scene.activeCamera!==walk && preferred>=0)landing.value=String(preferred);

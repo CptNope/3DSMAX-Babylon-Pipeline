@@ -160,7 +160,9 @@ async function load(data){
         if(xr){xr.dispose();xr=null;}
         if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
-    current=data;measure();if(first)reset();lighting();paint(data,action);
+    presentation.stop();
+    current=data;measure();if(first){mode(orbit);reset();}lighting();paint(data,action);
+    presentation.load(data,first);
     $("vr").disabled=false;
 }
 function guide(){return matchMedia("(pointer: coarse)").matches?"Drag to rotate · Pinch to zoom":"Drag to rotate · Scroll to zoom · Right drag to pan";}
@@ -171,7 +173,7 @@ async function read(name){
     return r.json();
 }
 async function poll(){
-    if(busy||!follow||navigating||current?.static||$("devices").open)return;
+    if(busy||!follow||navigating||current?.static||$("devices").open||$("viewDialog").open||presentation.running())return;
     busy=true;
     try{
         const [data,status]=await Promise.all([read("model.json"),read("status.json")]);
@@ -185,5 +187,6 @@ async function poll(){
 }
 window.addEventListener("resize",()=>engine.resize());
 new ResizeObserver(()=>engine.resize()).observe(canvas);
-engine.runRenderLoop(()=>{window.updateImmersive?.();scene.render();});
+engine.runRenderLoop(()=>{presentation.tick();window.updateImmersive?.();scene.render();});
+presentation.init();
 poll();setInterval(poll,1500);

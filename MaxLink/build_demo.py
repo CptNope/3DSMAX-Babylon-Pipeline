@@ -9,7 +9,7 @@ from pathlib import Path
 import bridge
 import example
 
-ASSETS = ("index.html", "style.css", "viewer.js", "immersive.js")
+ASSETS = ("index.html", "style.css", "viewer.js", "immersive.js", "presentation.js")
 VENDOR = ("babylon.js", "babylon.glTF2FileLoader.js", "Babylon-LICENSE.md", "NOTICE.md",
           "Plex-LICENSE.txt", "ibm-plex-sans-latin-400-normal.woff2", "ibm-plex-sans-latin-600-normal.woff2")
 

@@ -1,0 +1,289 @@
+"use strict";
+/* Loaded before viewer.js. Only init() touches the Babylon scene during setup. */
+const presentation=(()=>{
+    const colors=[
+        ["Pale ash","#d4bc96"],["Walnut","#704634"],["Sage","#718578"],
+        ["Charcoal","#303938"],["Chalk","#eeeae1"]
+    ];
+    const maxViews=40;
+    let fixed=[],personal=[],index=0,animation=null,selected="",shade=-1,comparing=false;
+    let materials=new Map(),key="",shareTimer,basePose,paused=false;
+    const views=()=>fixed.concat(personal);
+    const status=message=>$("reviewStatus").textContent=message;
+    const vector=a=>V.FromArray(a);
+    const triple=v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<1e8);
+    const valid=v=>v&&typeof v.name==="string"&&v.name.trim()&&v.name.length<=48&&
+        ["orbit","walk"].includes(v.mode)&&triple(v.eye)&&triple(v.target)&&V.Distance(vector(v.eye),vector(v.target))>.001;
+    const pose=(name,eye,target,mode="walk")=>({name,eye,target,mode});
+    function currentPose(name){
+        const cam=scene.activeCamera;
+        cam.getViewMatrix(true);
+        const target=cam===orbit ? orbit.target : cam.position.add(cam.getForwardRay().direction.scale(3));
+        return pose(name,cam.position.asArray(),target.asArray(),cam===orbit?"orbit":"walk");
+    }
+    function makeViews(data){
+        const first=currentPose("Overview");
+        if(data.review?.views?.length)return data.review.views.filter(valid).slice(0,maxViews);
+        if(data.demo || data.sample)return [
+            first,
+            pose("Across the pool",[3.3,2.1,9.3],[0,1.53,-.8],"orbit"),
+            pose("Entry path",[1.96,1.65,4.85],[1.78,1.52,-3]),
+            pose("Living room",[1.46,1.65,-.55],[-2.3,1.05,-1.85]),
+            pose("Garden view",[-.42,1.65,-3.28],[-1.8,1.15,2.6])
+        ];
+        const imported=[];
+        for(const c of active.cameras){
+            if(c.mode!==B.Camera.PERSPECTIVE_CAMERA)continue;
+            c.getViewMatrix(true);
+            const ray=c.getForwardRay();
+            const shot=pose((c.name||"Camera").slice(0,48),ray.origin.asArray(),
+                ray.origin.add(ray.direction.scale(3)).asArray());
+            if(valid(shot))imported.push(shot);
+        }
+        if(imported.length)return [first,...imported.slice(0,maxViews-1)];
+        const radius=V.Distance(vector(first.eye),center);
+        const around=(label,a)=>pose(label,center.add(new V(Math.cos(a),.22,Math.sin(a)).scale(radius)).asArray(),center.asArray(),"orbit");
+        return [first,around("Front",Math.PI/2),around("Corner",Math.PI*.79)];
+    }
+    function clearInertia(){
+        for(const k of ["inertialAlphaOffset","inertialBetaOffset","inertialRadiusOffset","inertialPanningX","inertialPanningY"])orbit[k]=0;
+        walk.cameraDirection.setAll(0);walk.cameraRotation.set(0,0);
+    }
+    function apply(v){
+        const cam=v.mode==="orbit"?orbit:walk;
+        mode(cam);clearInertia();
+        if(cam===orbit){
+            orbit.setTarget(vector(v.target));orbit.setPosition(vector(v.eye));
+        }else{
+            walk.position.copyFrom(vector(v.eye));walk.setTarget(vector(v.target));
+        }
+        cam.getViewMatrix(true);
+    }
+    function update(){
+        $("shots").querySelector('option[value="shared"]')?.remove();
+        $("shots").value=String(index);
+        $("counter").textContent=(index+1)+" / "+views().length;
+        $("removeView").hidden=index<fixed.length;
+        $("play").disabled=views().length<2;
+        $("share").title="Share the current camera position and finish";
+        $("saveView").disabled=views().length>=maxViews;
+    }
+    function rebuild(){
+        $("shots").replaceChildren(...views().map((v,i)=>new Option(v.name,String(i))));
+        update();
+    }
+    function visit(i){
+        if(navigating||!views()[i])return;
+        stop();index=i;apply(views()[i]);update();
+    }
+    function stop(){
+        if(!animation)return;
+        const intended=animation.restore;
+        animation=null;paused=false;
+        document.body.classList.remove("playing");
+        $("end").hidden=true;
+        $("play").querySelector("span").textContent="Play tour";
+        $("play").setAttribute("aria-label","Play tour");
+        $("play").querySelector("path").setAttribute("d","M5 2 18 10 5 18Z");
+        if(scene.activeCamera===walk && intended)apply(intended);
+        $("guide").textContent=scene.activeCamera===orbit?guide():
+            matchMedia("(pointer: coarse)").matches?"Drag to look · Hold arrows to move":"WASD to move · Drag to look";
+    }
+    function play(){
+        if(navigating||views().length<2||busy)return;
+        if(!animation){
+            if(index===views().length-1)index=0;
+            visit(index);
+            animation={last:performance.now(),elapsed:0,restore:null};
+            document.body.classList.add("playing");
+            $("end").hidden=false;
+        }else{
+            paused=!paused;animation.last=performance.now();
+        }
+        const label=paused?"Resume":"Pause";
+        $("play").querySelector("span").textContent=label;
+        $("play").setAttribute("aria-label",label+" tour");
+        $("play").querySelector("path").setAttribute("d",paused?"M5 2 18 10 5 18Z":"M4 3h4v14H4ZM12 3h4v14h-4Z");
+        $("guide").textContent=paused?"Tour paused":"Drag the scene or press Escape to take control";
+    }
+    function tick(){
+        if(!animation||paused||navigating)return;
+        const now=performance.now();
+        animation.elapsed+=Math.min(100,now-animation.last);
+        animation.last=now;
+        const shots=views(),a=shots[index],b=shots[index+1];
+        if(!b){stop();return;}
+        const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const t=(animation.elapsed-(reduced?4500:1700))/(reduced?1:3500);
+        if(t<=0)return;
+        if(t>=1){
+            animation.restore=null;
+            index++;apply(b);update();
+            if(index===shots.length-1)stop();
+            else animation.elapsed=0;
+            return;
+        }
+        const s=t*t*(3-2*t);
+        const eye=V.Lerp(vector(a.eye),vector(b.eye),s);
+        const dirA=vector(a.target).subtract(vector(a.eye)).normalize();
+        const dirB=vector(b.target).subtract(vector(b.eye)).normalize();
+        const direction=V.Lerp(dirA,dirB,s);
+        if(direction.lengthSquared()<.000001)direction.copyFrom(dirB);
+        const target=eye.add(direction.normalize().scale(3));
+        mode(walk);clearInertia();
+        walk.position.copyFrom(eye);walk.setTarget(target);
+        animation.restore=pose("In transit",eye.asArray(),target.asArray());
+    }
+    function persist(){
+        try{localStorage.setItem(key,JSON.stringify(personal));status("Saved on this device.");}
+        catch{status("Browser storage unavailable. Export settings before leaving.");}
+    }
+    function finish(){
+        const mat=materials.get(selected);
+        if(!mat)return;
+        const useOriginal=shade<0||comparing;
+        const color=useOriginal?mat.original:B.Color3.FromHexString(colors[shade][1]).toLinearSpace();
+        mat.ref.albedoColor.copyFrom(color);
+        $("finishName").textContent=useOriginal?"Original":colors[shade][0];
+        $("compare").hidden=shade<0;
+        $("compare").textContent=comparing?"Show option":"Original";
+        Array.from($("swatches").children).forEach((button,i)=>{
+            button.setAttribute("aria-pressed",String(i===(useOriginal?0:shade+1)));
+        });
+    }
+    function selectMaterial(name,option=-1){
+        const previous=materials.get(selected);
+        if(previous)previous.ref.albedoColor.copyFrom(previous.original);
+        if(!materials.has(name))name=materials.keys().next().value||"";
+        selected=name;shade=option;comparing=false;
+        $("material").value=name;
+        const mat=materials.get(selected);
+        if(!mat)return;
+        const options=[["Original",mat.original.toGammaSpace().toHexString()],...colors];
+        $("swatches").replaceChildren(...options.map(([label,hex],i)=>{
+            const button=document.createElement("button"),chip=document.createElement("span");
+            button.title=label;button.setAttribute("aria-label",label);
+            chip.style.backgroundColor=hex;button.append(chip);
+            button.onclick=()=>{shade=i-1;comparing=false;finish();};
+            return button;
+        }));
+        finish();
+    }
+    function bindFinishes(preferred,option){
+        const groups=new Map();
+        for(const m of active.materials){
+            if(!m.name||!m.albedoColor||m.unlit||m.alpha<1||m.subSurface?.isRefractionEnabled)continue;
+            groups.set(m.name,groups.has(m.name)?null:m);
+        }
+        materials=new Map();
+        for(const [name,ref] of groups)if(ref)
+            materials.set(name,{ref,original:ref.albedoColor.clone()});
+        $("finishes").hidden=!materials.size;
+        const names=[...materials.keys()].sort((a,b)=>a.localeCompare(b));
+        $("material").replaceChildren(...names.map(name=>new Option(name,name)));
+        const choice=materials.has(preferred)?preferred:materials.has("oak")?"oak":names[0];
+        selectMaterial(choice,preferred===choice?option:-1);
+    }
+    function load(data,first){
+        const nextKey="maxlink:views:v1:"+JSON.stringify([location.pathname,data.title,data.hash]);
+        if(first){
+            status("");index=0;key=nextKey;
+            fixed=makeViews(data);
+            if(!fixed.length)fixed=[currentPose("Overview")];
+            basePose=fixed[0];
+            try{personal=JSON.parse(localStorage.getItem(key)||"[]").filter(valid).slice(0,maxViews-fixed.length);}
+            catch{personal=[];}
+            if(data.review?.views?.length)apply(basePose);
+        }else if(key!==nextKey){
+            key=nextKey;
+            if(personal.length)persist();
+        }
+        // Restore the original before collecting swatches on an in-place patch.
+        const old=materials.get(selected);
+        if(old && active.materials.includes(old.ref))old.ref.albedoColor.copyFrom(old.original);
+        const preferred=first?data.review?.material:selected;
+        const option=first?(data.review?.shade??-1):comparing?-1:shade;
+        bindFinishes(preferred,option);
+        $("share").hidden=!data.static;
+        $("tour").hidden=$("reviewActions").hidden=false;
+        rebuild();
+        if(first&&data.static&&location.hash)loadLink();
+    }
+    function loadLink(){
+        if(!current?.static||navigating)return;
+        const args=new URLSearchParams(location.hash.slice(1));
+        const i=Number(args.get("view")),color=Number(args.get("finish"));
+        if(args.has("view")&&Number.isInteger(i)&&i>=0&&i<fixed.length)visit(i);
+        if(args.has("pose")){
+            const a=args.get("pose").split(",").map(Number);
+            const linked=pose("Shared view",a.slice(0,3),a.slice(3),args.get("mode"));
+            if(valid(linked)){
+                stop();apply(linked);
+                if(!args.has("view")){
+                    $("shots").querySelector('option[value="shared"]')?.remove();
+                    const shared=new Option("Shared view","shared",false,true);
+                    shared.disabled=true;$("shots").add(shared);
+                    $("counter").textContent="Shared";
+                }
+            }
+        }
+        if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<colors.length&&materials.has(args.get("material")))
+            selectMaterial(args.get("material"),color);
+    }
+    function init(){
+        const narrow=matchMedia("(max-width:950px)");
+        function placeFinishes(){
+            if(narrow.matches)$("tour").after($("finishes"));
+            else $("panel").prepend($("finishes"));
+        }
+        narrow.addEventListener("change",placeFinishes);placeFinishes();
+        $("shots").onchange=e=>visit(Number(e.target.value));
+        $("next").onclick=()=>visit((index+1)%views().length);
+        $("prev").onclick=()=>visit((index+views().length-1)%views().length);
+        $("play").onclick=play;$("end").onclick=stop;
+        $("material").onchange=e=>selectMaterial(e.target.value);
+        $("compare").onclick=()=>{comparing=!comparing;finish();};
+        $("saveView").onclick=()=>{
+            stop();$("viewName").value="";$("viewDialog").showModal();$("viewName").focus();
+        };
+        $("cancelView").onclick=()=>$("viewDialog").close();
+        $("capture").onsubmit=e=>{
+            e.preventDefault();const name=$("viewName").value.trim();
+            if(!name||views().length>=maxViews)return;
+            personal.push(currentPose(name));index=views().length-1;
+            persist();rebuild();$("viewDialog").close();
+        };
+        $("removeView").onclick=()=>{
+            if(index<fixed.length)return;
+            stop();personal.splice(index-fixed.length,1);persist();
+            index=0;rebuild();visit(0);status("Removed from this browser.");
+        };
+        $("downloadReview").onclick=()=>{
+            const data={version:1,hash:current.hash,views:views(),material:selected,shade:comparing?-1:shade};
+            const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+            const link=document.createElement("a");link.href=href;link.download="maxlink-review.json";link.click();
+            setTimeout(()=>URL.revokeObjectURL(href),1000);
+            status("Use this JSON with the snapshot command in the presentation guide.");
+        };
+        $("share").onclick=async()=>{
+            const url=new URL(location.href);
+            const view=currentPose("Shared view");
+            const params=new URLSearchParams({material:selected,finish:comparing?-1:shade,mode:view.mode,
+                pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});
+            if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
+            url.hash=params.toString();
+            try{
+                await navigator.clipboard.writeText(url.href);$("share").textContent="Copied";
+                clearTimeout(shareTimer);shareTimer=setTimeout(()=>$("share").textContent="Copy link",2400);
+            }catch{window.prompt("Copy this viewpoint link",url.href);}
+        };
+        for(const id of ["walk","orbit","vr","reset"])$(id).addEventListener("click",stop,true);
+        for(const ev of ["pointerdown","wheel"])canvas.addEventListener(ev,stop,true);
+        document.addEventListener("keydown",e=>{
+            if(e.key==="Escape"||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowRight","ArrowLeft"].includes(e.code))stop();
+        });
+        window.addEventListener("hashchange",loadLink);
+    }
+    return {init,load,tick,stop,visit,running:()=>!!animation,
+        addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
+})();

@@ -48,7 +48,10 @@ Open [the alternative port](http://127.0.0.1:8876/). Run a single bridge per wor
 | Reset camera | Reframe in Orbit or return to an outside view in Walk. |
 | Sunlight, Cast shadows, Wireframe | Change the local inspection view. These settings do not edit the GLB. |
 | Pause sync | Hold the current browser view while new exports arrive. Resume to load the latest revision. |
-| Details | On narrow screens, open the scene counts and export review. |
+| Options | On narrow screens, open presentation settings, scene counts and export review. |
+| Play tour | Move between viewpoints. Pause, resume or stop the tour at any time. |
+| Finish comparison | Choose a material and color. Select the first swatch to restore the source color. |
+| Save current view | Store a viewpoint in the browser. See [how to export a tour](docs/presentations.md). |
 | VR & phone | Select a starting point and device mode. See [device setup](docs/devices.md). |
 
 The mesh and triangle counts describe the source GLB. Repeated instances and additional rendering passes can make actual drawing cost higher.

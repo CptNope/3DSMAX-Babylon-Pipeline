@@ -21,6 +21,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
    Website-lobby-r01/
      index.html
      viewer.js
+     presentation.js
      immersive.js
      style.css
      model.json
@@ -37,7 +38,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
 
    Visit [the snapshot on this PC](http://127.0.0.1:8090/). Confirm **Snapshot** appears and the expected room opens. Stop the test server with **Ctrl+C**. Double-clicking the HTML file will not reliably load the model.
 
-**Which revision is included?** The export uses the bridge's latest accepted manifest. Pausing the browser or turning off shadows does not freeze the bridge or change the export. Camera position and preview controls do not carry over. The output excludes earlier GLBs, live monitoring and scan notes. It retains the project title, revision, timestamp, asset hash, counts and full model.
+**Which revision is included?** The export uses the bridge's latest accepted manifest. Pausing the browser or turning off shadows does not freeze the bridge or change the export. Include saved viewpoints and a finish by explicitly [exporting tour settings](presentations.md#export-an-entire-tour). The output excludes earlier GLBs, live monitoring and scan notes. It retains the project title, revision, timestamp, asset hash, counts and full model.
 
 ## Host only the snapshot
 

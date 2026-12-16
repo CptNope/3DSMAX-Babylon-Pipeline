@@ -1,5 +1,16 @@
 # MaxLink changes
 
+## 0.4.0
+
+[Tour the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Presentation guide](MaxLink/docs/presentations.md)
+
+- Added guided playback with five sample stops, manual navigation and reduced-motion support. Walk stops are available as device starting views. Opening the device menu stops playback.
+- Viewpoints saved in the browser can be exported to a model-specific JSON file. Drag that file onto Create Website.cmd to include it in a new snapshot. The exporter validates the hash and strips unknown settings.
+- Compare base colors on eligible PBR materials without editing the GLB. Hosted snapshots can share the camera pose and active color through a URL fragment.
+- Browser tests exercise playback, comparison, local saves, exporting settings, loading the snapshot and opening a shared link.
+
+Restart the bridge after updating. Create a new snapshot to pick up the viewer changes. Existing websites and GLBs remain untouched.
+
 ## 0.3.0
 
 [Open the public pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Processing guide](MaxLink/docs/processing.md) · [GitHub Pages build](.github/workflows/pages.yml)

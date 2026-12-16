@@ -2,7 +2,7 @@
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
-import argparse, datetime, hashlib, json, os, shutil, struct, tempfile, threading, time, webbrowser
+import argparse, datetime, hashlib, json, math, os, shutil, struct, tempfile, threading, time, webbrowser
 
 BASE = Path(__file__).resolve().parent
 INBOX = BASE / "incoming"
@@ -132,16 +132,44 @@ class Viewer(SimpleHTTPRequestHandler):
             return
         return super().send_head()
 
-def snapshot(folder,site=None):
+def validate_review(review,current):
+    """Allow only the camera and finish fields for this exact GLB into a snapshot."""
+    if not isinstance(review,dict) or review.get("version")!=1 or review.get("hash")!=current["hash"]:
+        raise ValueError("Export settings again for the current GLB revision.")
+    views=review.get("views")
+    material=review.get("material","")
+    shade=review.get("shade",-1)
+    if not isinstance(views,list) or not 1<=len(views)<=40:
+        raise ValueError("Expected 1 to 40 views.")
+    if not isinstance(material,str) or len(material)>512 or type(shade)!=int or not -1<=shade<=4:
+        raise ValueError("Invalid finish setting.")
+    def triple(value):
+        return isinstance(value,list) and len(value)==3 and all(type(x) in (int,float) and abs(x)<1e8 for x in value)
+    clean=[]
+    for view in views:
+        if not isinstance(view,dict): raise ValueError("Expected a camera record.")
+        name,mode=view.get("name"),view.get("mode")
+        eye,target=view.get("eye"),view.get("target")
+        if not isinstance(name,str) or not name.strip() or len(name)>48 or mode not in ("orbit","walk"):
+            raise ValueError("Invalid viewpoint name or camera type.")
+        if not triple(eye) or not triple(target) or math.dist(eye,target)<=.001:
+            raise ValueError("Invalid viewpoint coordinates.")
+        clean.append(dict(name=name.strip(),mode=mode,eye=eye,target=target))
+    return dict(views=clean,material=material,shade=shade)
+
+def snapshot(folder,site=None,review=None):
     site=SITE if site is None else site
     current=read_json(site/"model.json")
     source=site/(current["hash"]+".glb")
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
+    presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
     shutil.copytree(site/"vendor",folder/"vendor")
-    for f in ["index.html","viewer.js","immersive.js","style.css"]: shutil.copy2(site/f,folder)
+    for f in ["index.html","viewer.js","immersive.js","presentation.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
+    if presentation: public["review"]=presentation
+    if current.get("sample"): public["sample"]=True
     put_json(folder/"model.json",dict(public,file="scene.glb",static=True,origin="Snapshot",warnings=[]))
     put_json(folder/"status.json",{})
     print("Created static website in",folder)
@@ -149,17 +177,20 @@ def snapshot(folder,site=None):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--snapshot",type=Path)
+    parser.add_argument("--review",type=Path,help="Include settings exported from this GLB in the snapshot")
     parser.add_argument("--no-browser",action="store_true")
     parser.add_argument("--port",type=int,default=PORT)
     args=parser.parse_args()
-    if args.snapshot: snapshot(args.snapshot)
+    if args.review and not args.snapshot: parser.error("--review requires --snapshot")
+    if args.snapshot: snapshot(args.snapshot,review=args.review)
     else:
         if not (SITE/"model.json").is_file():
             from example import make
             STATE.mkdir(exist_ok=True)
             demo=STATE/"Courtyard House.glb"
             make(demo)
-            publish(demo)
+            initial=publish(demo)
+            put_json(SITE/"model.json",dict(initial,sample=True))
             put_json(SITE/"status.json",{})
         with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Viewer,directory=str(SITE))) as http:
             url=f"http://127.0.0.1:{http.server_port}/"

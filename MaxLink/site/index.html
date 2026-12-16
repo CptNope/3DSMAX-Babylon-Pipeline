@@ -3,12 +3,25 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/babylon.js"></script><script defer src="vendor/babylon.glTF2FileLoader.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="vendor/babylon.js"></script><script defer src="vendor/babylon.glTF2FileLoader.js"></script><script defer src="presentation.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
 <button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span></header>
 <aside id="panel">
+<section id="finishes" hidden>
+<h2>Finish comparison</h2>
+<select id="material" aria-label="Material to preview"></select>
+<div id="swatches" role="group" aria-label="Finish colors"></div>
+<div class="compare"><span id="finishName"></span><button id="compare" hidden>Original</button></div>
+</section>
+<section id="reviewActions" hidden>
+<h2>Presentation</h2>
+<button id="saveView">+ Save current view</button>
+<button id="removeView" hidden>Remove saved view</button>
+<button id="downloadReview">Export tour settings</button>
+<p id="reviewStatus" role="status"></p>
+</section>
 <h2>Scene details</h2>
 <dl id="details"></dl>
 <h2>Preview</h2>
@@ -23,7 +36,7 @@
 </aside>
 <main>
 <div class="bar"><h1 id="title">Scene review</h1>
-<button id="more" aria-controls="panel" aria-expanded="false">Details</button>
+<button id="more" aria-controls="panel" aria-expanded="false">Options</button>
 <button id="orbit" aria-pressed="true">Orbit</button><button id="walk" aria-pressed="false">Walk</button>
 <button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button id="vr" disabled>VR &amp; phone</button></div>
@@ -37,8 +50,26 @@
 </div>
 <div id="hint" hidden role="status"></div>
 <div id="alert" role="alert" hidden></div></div>
+<nav id="tour" hidden aria-label="Guided walkthrough">
+<button id="play" aria-label="Play tour"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg><span>Play tour</span></button>
+<button id="end" hidden>End</button>
+<button id="prev" aria-label="Previous view">‹</button>
+<select id="shots" aria-label="Choose viewpoint" title="Choose viewpoint"></select>
+<button id="next" aria-label="Next view">›</button>
+<span id="counter" aria-live="polite"></span>
+<button id="share" hidden>Copy link</button>
+</nav>
 <footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
 </main>
+<dialog id="viewDialog" aria-labelledby="saveTitle">
+<form id="capture">
+<h2 id="saveTitle">Save current view</h2>
+<label for="viewName">Name this viewpoint</label>
+<input id="viewName" required maxlength="48" autocomplete="off" placeholder="Entry from the courtyard">
+<p>Saved in this browser. Export tour settings to include it in a website.</p>
+<div class="dialogTitle"><button type="button" id="cancelView">Cancel</button><button type="submit" id="confirmView">Save view</button></div>
+</form>
+</dialog>
 <dialog id="devices" aria-labelledby="device-title">
 <div class="dialogTitle"><h2 id="device-title">VR &amp; phone</h2><button id="dismiss">Close</button></div>
 <p id="network"></p>

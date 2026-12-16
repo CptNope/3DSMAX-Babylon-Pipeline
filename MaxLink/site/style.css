@@ -62,6 +62,68 @@ button:disabled{opacity:.5;cursor:default}
 body.phone #stage{position:fixed;inset:0;z-index:4;background:black}
 body.stereo #pad{display:none}
 body.stereo #hint{left:25%;bottom:12px;max-width:44%;font-size:13px}
+main{grid-template-rows:auto minmax(0,1fr) auto auto}
+aside h2,aside h2:first-child{margin:0 0 10px}
+aside h2:not(:first-child),aside section:not(:first-child){margin-top:20px}
+aside section{border-bottom:1px solid var(--line);padding-bottom:16px}
+aside select,#viewName,#shots{font:inherit;color:var(--ink);border:1px solid #cbd3d6;border-radius:6px;padding:6px 8px;background:white;max-width:100%;min-width:0}
+aside select,#viewName{width:100%}
+#swatches,.compare,#tour{display:flex;align-items:center}
+#swatches{justify-content:space-between;gap:4px;margin:10px 0 4px}
+#swatches button{padding:3px;height:36px;flex:1;border:1px solid transparent;border-radius:6px}
+#swatches button[aria-pressed=true]{border:2px solid var(--teal);padding:2px}
+#swatches button span{border-radius:3px;height:100%;width:100%;border:1px solid #0002}
+.compare{justify-content:space-between;gap:4px;font-size:13px}
+.compare{min-height:34px}
+.compare button,#reviewActions button{color:var(--teal);padding:0 4px}
+#reviewActions button{width:100%;justify-content:flex-start}
+#reviewActions #saveView{background:#e9eff0;justify-content:center;font-weight:600;margin-bottom:4px}
+#reviewStatus{font-size:13px;margin:4px 0 0;color:var(--secondary)}
+#reviewStatus:empty{display:none}
+#tour{padding:12px 16px 0;gap:6px}
+#tour #play,#confirmView{background:var(--teal);color:#fff;gap:6px;font-weight:600;padding:0 14px;min-height:36px}
+#play svg{width:16px;height:16px}
+#prev,#next{font:24px/1 system-ui;width:34px;flex-shrink:0}
+#counter{margin-left:6px;font-size:13px;color:var(--secondary)}
+#share{margin-left:auto;color:var(--teal)}
+#shots{width:202px;text-overflow:ellipsis}
+#viewName{height:42px;font-size:16px}
+#viewDialog p{margin:14px 0}
+body.playing #pad{display:none}
+@media(max-width:950px){
+  #reviewActions button,#swatches button,#tour button,aside select,#shots,.compare button{min-height:44px}
+  #tour{gap:2px;padding:6px 8px 0}
+  #tour #play{padding:0 10px;white-space:nowrap}
+  #tour #prev,#tour #next{width:38px}
+}
+@media(max-width:600px){
+  #counter{display:none}#shots{flex:1;width:0;padding:6px 4px;font-size:13px}
+  #tour{flex-wrap:wrap}#tour #play{font-size:13px;padding:0 8px}
+  #share{font-size:12px;padding:0 5px}
+  body.playing #share{display:none}
+  footer{font-size:12px}
+}
+@media(max-width:395px){#tour #play svg{display:none}#tour #prev,#tour #next{width:30px}}
+@media(max-height:480px){main footer{display:none}.bar{padding-block:2px}#tour{padding-block:2px}header{height:42px}body{grid-template-rows:42px minmax(0,1fr)}aside{top:90px;bottom:4px}}
+@media(max-width:950px){
+  main{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+  main #finishes{display:flex;align-items:center;gap:10px;padding:4px 14px 0}
+  #finishes h2{display:none}
+  #material{font:inherit;min-width:0;width:28%;border-radius:6px;border:1px solid #cbd3d6;background:white;color:var(--ink);height:42px;padding:0 6px}
+  #swatches{flex:1;gap:2px;margin:0;max-width:320px}
+  #swatches button{height:44px;padding:6px 2px}
+  #swatches button[aria-pressed=true]{padding:5px 1px}
+  .compare{flex-wrap:wrap}
+}
+@media(max-width:600px){
+  main #finishes{padding-inline:9px;gap:5px}
+  .compare{width:62px;justify-content:center;font-size:12px;min-height:46px}
+  .compare button{display:none}
+  #swatches button{padding-inline:1px}
+  #swatches button[aria-pressed=true]{padding-inline:0}
+  #material{font-size:13px}
+}
+@media(max-height:470px){main #finishes{padding-block:0}main #finishes .compare{min-height:34px}}
 body.stereo #stage::after{content:"";position:absolute;left:50%;width:2px;top:0;bottom:0;background:#111;pointer-events:none}
 @media(max-width:460px){
 .bar{gap:0;padding-inline:8px}.bar button{padding-inline:7px;font-size:13px}

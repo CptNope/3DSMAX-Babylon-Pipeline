@@ -6,7 +6,7 @@ Review an architectural model in a browser while you keep working in 3ds Max. Ex
 
 ![MaxLink showing the included Courtyard House model with orbit, walk, lighting controls and a scene inspection sidebar](MaxLink/docs/images/courtyard.jpg)
 
-*Courtyard House is a generated sample. Open the demo on a desktop, phone or Quest. Select **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
+*Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
 
 ## Run it on Windows
 
@@ -22,11 +22,12 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.3.0
+## What you can do in 0.4.0
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Present a project | [Save views and build a tour](MaxLink/docs/presentations.md) | Use perspective cameras or your own stops, compare finish colors and share a link to the current camera on hosted sites. |
 | Check V-Ray materials | Run the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel) | Flags include bitmap connections that disappeared in export and missing UV channels. Rendering uses Babylon.js preview lighting. |
 | Prepare a smaller static model | [Run the processor](MaxLink/docs/processing.md) | Weld identical vertices, share geometry data and convert eligible VRayMtl values. |
 | Add baked shading | Choose sky visibility or embed V-Ray complete maps | The sky bake runs locally without Max. The optional V-Ray render adapter requires a licensed workstation and live testing. |

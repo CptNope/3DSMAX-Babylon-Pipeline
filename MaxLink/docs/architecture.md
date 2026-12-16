@@ -56,6 +56,8 @@ A material edit, new texture, vertex change, reordered node graph or missed patc
 
 ## Live preview versus a hosted review
 
+The [presentation controller](../site/presentation.js) handles guided playback, local viewpoint storage, material color overrides and shared links. It pauses browser polling during playback and when saving a view. The optional snapshot settings file is tied to the GLB digest. Only validated viewpoint records, the chosen material and the finish index enter the public manifest. The Pages build never reads this file.
+
 The built-in server binds to loopback and serves only `site/`. It accepts local host names with the current port. A live browser pauses polling while the device dialog is open, while navigating in immersive modes, or when **Pause sync** is selected. The bridge continues watching files.
 
 A [website snapshot](devices.md) contains one model named `scene.glb`. Its manifest marks the site static and omits the patch and scan warnings. The browser reads this manifest without subsequent polling. The sample generator, Max panel, Python server and IWER test runtime are absent.
