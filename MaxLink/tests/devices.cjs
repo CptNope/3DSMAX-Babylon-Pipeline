@@ -8,6 +8,31 @@ module.exports=async function devices(browser,url){
     p.on("console",m=>{if(m.type()==="error")errors.push(m.location().url+" "+m.text().slice(0,200));});
     return p;
   }
+  const desktop=await open();
+  await desktop.addInitScript(()=>{
+    window.axes=[0,0,0,0];
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[
+      {index:0,id:"test",mapping:"standard",connected:true,axes:window.axes,buttons:[]}
+    ]});
+  });
+  await desktop.goto(url);
+  await desktop.waitForFunction(()=>current&&!busy);
+  await desktop.click("#walk");
+  const origin=await desktop.evaluate(()=>{walk.rotation.x=.55;return walk.position.asArray();});
+  await desktop.keyboard.down("w");
+  await desktop.waitForFunction(o=>V.Distance(walk.position,V.FromArray(o))>.1,origin);
+  await desktop.keyboard.up("w");
+  assert(Math.abs((await desktop.evaluate(()=>walk.position.y))-origin[1])<.002);
+  const pose=await desktop.evaluate(()=>{
+    releaseInput();axes=[.9,0,.8,0];return [walk.position.asArray(),walk.rotation.y];
+  });
+  await desktop.waitForFunction(([pos,yaw])=>Math.abs(walk.rotation.y-yaw)>.06&&V.Distance(walk.position,V.FromArray(pos))>.04,pose);
+  assert(await desktop.evaluate(()=>{
+    axes=[.04,0,-.05,0];releaseInput();const before=walk.rotation.y;
+    updateTravel();return before===walk.rotation.y&&walk.cameraDirection.length()===0;
+  }));
+  await desktop.close();
+  console.log("PASS • level WASD, gamepad move, look and dead zone");
   const mobile=await open({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
   await mobile.addInitScript(()=>{
     window.allowMotion=false;
@@ -84,5 +109,34 @@ module.exports=async function devices(browser,url){
     console.log("XR diagnostics",await headset.evaluate(()=>[$("xrStatus").textContent,$("hint").textContent,window.questTest?.name,xr?.baseExperience.state]),errors);
     throw e;
   }finally{await headset.close();}
+  for(const profile of ["metaQuest2","metaQuestPro"]){
+    const page=await open({viewport:{width:600,height:420}});
+    try{
+      await page.addInitScript({content:emu+"\nwindow.questTest=new IWER.XRDevice(IWER."+profile+");questTest.installRuntime({forceInstall:true});"});
+      await page.goto(url);
+      await page.waitForFunction(()=>current&&!busy);
+      await page.click("#vr");
+      await page.waitForFunction(()=>readyXR);
+      await page.selectOption("#travel","walk");
+      await page.click("#quest");
+      await page.waitForFunction(()=>xr?.baseExperience.state===B.WebXRState.IN_XR&&xr.input.controllers.length===2);
+      const origin=await page.evaluate(()=>{
+        const cam=xr.baseExperience.camera;
+        questTest.controllers.left.updateAxes("thumbstick",0,-.85);
+        questTest.controllers.right.updateAxes("thumbstick",1,0);
+        return [cam.position.asArray(),cam.rotationQuaternion.asArray()];
+      });
+      await page.waitForFunction(([p])=>V.Distance(V.FromArray(p),xr.baseExperience.camera.position)>.05,origin);
+      const angle=await page.evaluate(([,q])=>{
+        questTest.controllers.left.updateAxes("thumbstick",0,0);
+        return 2*Math.acos(Math.abs(Q.Dot(Q.FromArray(q),xr.baseExperience.camera.rotationQuaternion)));
+      },origin);
+      assert(Math.abs(angle-Math.PI/6)<.01);
+      assert(await page.evaluate(()=>!xr.teleportation.attached));
+      await page.evaluate(()=>xr.baseExperience.exitXRAsync());
+      await page.waitForFunction(()=>!navigating&&scene.activeCamera===walk);
+      console.log("PASS • "+profile+" smooth walk and one snap turn on held stick");
+    }finally{await page.close();}
+  }
   assert.deepEqual(errors,[]);
 };

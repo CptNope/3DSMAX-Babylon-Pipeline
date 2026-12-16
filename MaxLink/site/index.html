@@ -151,6 +151,7 @@
 <output for="time" id="clock"></output></div>
 </section>
 <div id="planZoom" hidden><button id="zoomIn" aria-label="Zoom plan in">+</button><button id="zoomOut" aria-label="Zoom plan out">−</button></div>
+<button id="mouseLook" hidden type="button" title="Press F to capture the mouse, Esc to release">Lock mouse · F</button>
 <div id="pad" hidden aria-label="Movement controls">
 <button data-dz="1" aria-label="Move forward">↑</button><button data-dx="-1" aria-label="Strafe left">←</button>
 <button data-dz="-1" aria-label="Move backward">↓</button><button data-dx="1" aria-label="Strafe right">→</button>
@@ -220,11 +221,14 @@
 <p id="network"></p>
 <label for="landing">Starting view</label>
 <select id="landing"></select>
+<label for="travel">Quest movement</label>
+<select id="travel"><option value="teleport">Teleport to floors</option><option value="walk">Walk with left stick · Snap turn with right</option></select>
 <label id="qualityLabel">Quest quality<select id="quality"><option value="balanced">Balanced · 85%</option><option value="fast">Performance · 70%</option><option value="native">Full detail · 100%</option></select></label>
 <div class="choice"><div><b>Quest / WebXR</b><p id="xrStatus" role="status"></p></div><button id="quest" disabled>Enter VR</button></div>
-<div class="choice"><div><b>Handheld</b><p>Drag to look. Hold an arrow to move.</p></div><button id="hand">Explore</button></div>
+<div class="choice"><div><b>Handheld</b><p>Move with the thumbstick. Drag to look.</p></div><button id="hand">Explore</button></div>
 <label id="sensorLabel"><input type="checkbox" id="sensor"> Use phone motion to look around</label>
 <div class="choice"><div><b>Phone headset</b><p>Split view with two eye positions. Start in landscape. Stay seated.</p></div><button id="split">Split view</button></div>
+<p>In Walk mode, use WASD and the mouse or both gamepad sticks. Hold Shift or A on a controller to run.</p>
 <p id="sessionNote" role="status"></p>
 </dialog>
 </body></html>

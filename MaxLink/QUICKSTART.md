@@ -50,7 +50,7 @@ For the [design study](docs/design.md), choose **Across the pool**, switch faça
 | Control | Action |
 | --- | --- |
 | Orbit | Drag to rotate, scroll to zoom, right-drag to pan. On touchscreens, drag and pinch. |
-| Walk | Use WASD or arrow keys to move and drag to look around. Double-click a horizontal surface to relocate. Touch devices show a movement pad. |
+| Walk | Use WASD or arrow keys to move. Shift runs. Drag to look or press F to capture the mouse and Esc to release it. Double-click a horizontal surface to relocate. On touch, use the left thumbstick and drag to look. Standard gamepads use the left stick to walk, right stick to look and A to run. |
 | Plan | Pick a level and adjust the cut height. Tap a named floor to walk there. |
 | Section | Pick X, Y or Z, move the cut and choose Flip to see the opposite side. |
 | Explode | Move the slider to separate parts. [Level names](docs/inspection.md#separate-the-building) control grouping in a prepared model. |
@@ -90,4 +90,5 @@ Export a trusted binary GLB with embedded PNG or JPEG images to **incoming**. Di
 
 - [Set up the Khronos export and optional MaxLink panel](docs/max-vray.md)
 - [Create a website and test Quest or mobile](docs/devices.md)
+- [Bake diffuse lighting into a static walkthrough](lightmaps/README.md)
 - [Recover from a failed export or blank preview](docs/troubleshooting.md)

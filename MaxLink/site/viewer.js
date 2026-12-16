@@ -52,6 +52,7 @@ function reset(){
 }
 function mode(cam){
     if(navigating || !active || scene.activeCamera===cam)return;
+    window.resetWalkInput?.();
     const from=scene.activeCamera;
     from.detachControl();scene.activeCamera=cam;cam.attachControl(canvas,true);
     if(cam===walk){
@@ -64,7 +65,7 @@ function mode(cam){
     $("orbit").setAttribute("aria-pressed",String(cam===orbit));
     const touch=matchMedia("(pointer: coarse)").matches;
     $("pad").hidden=cam!==walk || !touch;
-    $("guide").textContent=cam===walk && touch?"Drag to look · Hold arrows to move":cam===walk?"WASD to move · Drag to look · Double-click a floor to relocate":guide();
+    $("guide").textContent=cam===walk && touch?"Drag to look · Move with the stick":cam===walk?"WASD · Shift to run · F to lock mouse · Double-click a floor":guide();
     canvas.focus();
 }
 canvas.ondblclick=()=>{

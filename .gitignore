@@ -2,6 +2,8 @@
 *.max
 *.max.bak
 *.vrmesh
+*.vrmat
+*.f32
 *.vrscene
 *.glb
 *.gltf

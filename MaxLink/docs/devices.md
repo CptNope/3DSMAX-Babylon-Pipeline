@@ -70,7 +70,9 @@ To choose a starting point visually, open [Plan](inspection.md) in the browser a
 
 Open the URL directly in Quest Browser. Select **VR & phone**, choose a starting view and wait for the WebXR capability check. **Enter VR** becomes available when the browser reports immersive VR support and Babylon finishes initializing. Accept the browser's prompt.
 
-Use the controllers for teleportation. Only meshes with names starting with `Floor` or `Walkable` are destinations. Without those meshes you can enter from a starting view without controller teleportation. Exit through the headset's session controls to return to Walk. The viewer uses controller inputs without loading remote hand or controller models. Hand tracking is disabled.
+Choose **Quest movement** before entering VR. **Teleport** uses the controller to target meshes with names starting with `Floor` or `Walkable`. **Walk** uses the left stick for level, head-relative movement and the right stick for 30° snap turns. Release the stick between turns. Walking replaces teleportation for that session. If the model has no named floors, only Walk is available. Use teleportation or saved views to change levels.
+
+Exit through the headset's session controls to return to Walk. The viewer uses controller inputs without loading remote hand or controller models. Hand tracking is disabled.
 
 If a browser cannot start the session, check the HTTPS connection, browser support and permissions. Test a direct top-level page before embedding a viewer. See [Meta's browser overview](https://developers.meta.com/vr/documentation/web/) and [WebXR session permissions](https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API/Permissions_and_security).
 
@@ -78,7 +80,7 @@ If a browser cannot start the session, check the HTTPS connection, browser suppo
 
 1. Open **VR & phone** and select a starting position.
 2. Enable **Use phone motion to look around** if available. Choose **Explore** and grant motion access if prompted. To use drag controls, leave motion off.
-3. Hold an arrow to move or strafe. Look around by rotating your phone or dragging. If orientation readings do not arrive, drag controls take over.
+3. Drag the left thumbstick to move or strafe. Look around by rotating your phone or dragging with your other thumb. If orientation readings do not arrive, drag controls take over.
 4. Select **Recenter** to align the view with the starting heading. **Exit** returns to Walk.
 
 Some browsers require a secure context and an explicit user gesture for [orientation permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static). Fullscreen behavior varies. The viewer fills the available page when native fullscreen is unavailable.

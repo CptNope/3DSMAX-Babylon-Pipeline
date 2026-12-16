@@ -22,20 +22,142 @@ function hint(message){
 function refreshPad(){
     $("pad").hidden=phone==="split" || scene.activeCamera!==walk || !(phone||coarse());
 }
-function halt(){move=null;rotating=null;}
+// Own movement once. Babylon still handles drag, pointer lock and wall collisions.
+walk.inputs.removeByType("FreeCameraKeyboardMoveInput");
+walk.inputs.removeByType("FreeCameraGamepadInput");
+const held=new Set(),lockButton=$("mouseLook");
+let padTurn=false,xrWalk=false,stickId=null,controllerSeen=false;
+function walking(){
+    return scene.activeCamera===walk && !busy && !document.hidden && !dialog.open &&
+        !document.querySelector("dialog[open]") && !document.body.matches(".filming,.playing,.placing");
+}
+function canType(target){
+    return target?.matches?.("input,select,textarea,[contenteditable=true]");
+}
+function releaseInput(){
+    held.clear();move=null;rotating=null;stickId=null;padTurn=false;
+    $("pad").style.removeProperty("--sx");$("pad").style.removeProperty("--sy");
+    walk.cameraDirection.setAll(0);walk.cameraRotation.setAll(0);
+}
+function toggleLock(){
+    if(document.pointerLockElement===canvas){document.exitPointerLock();return;}
+    if(!walking()||phone||!canvas.requestPointerLock)return;
+    canvas.focus();
+    try{canvas.requestPointerLock()?.catch(()=>hint("Mouse capture unavailable. Drag to look."));}
+    catch{hint("Drag to look.");}
+}
+lockButton.onclick=toggleLock;
+document.addEventListener("pointerlockchange",()=>{
+    releaseInput();
+    lockButton.textContent=document.pointerLockElement===canvas?"Esc to release":"Lock mouse · F";
+});
+window.addEventListener("keydown",e=>{
+    if(!walking()||canType(e.target)||e.altKey||e.ctrlKey||e.metaKey||phone==="split")return;
+    if(e.code==="KeyF"&&!e.repeat){toggleLock();return;}
+    if(!/^(Key[WASD]|Arrow(Left|Right|Up|Down)|Shift(Left|Right))$/.test(e.code))return;
+    e.preventDefault();held.add(e.code);
+});
+window.addEventListener("keyup",e=>held.delete(e.code));
+document.addEventListener("focusin",e=>{if(canType(e.target))releaseInput();});
+function stick(x,y,zone=.16){
+    const length=Math.hypot(x,y);
+    if(!Number.isFinite(length)||length<=zone)return [0,0];
+    const k=Math.min(1,(length-zone)/(1-zone))/length;
+    return [x*k,y*k];
+}
+const pad=$("pad");
+function readStick(e){
+    if(e.pointerId!==stickId)return;
+    const r=pad.getBoundingClientRect();
+    const [x,y]=stick((e.clientX-r.left-r.width/2)/(r.width*.34),(e.clientY-r.top-r.height/2)/(r.height*.34),.09);
+    move={x,z:-y};
+    pad.style.setProperty("--sx",x*33+"px");pad.style.setProperty("--sy",y*33+"px");
+}
+pad.oncontextmenu=e=>e.preventDefault();
+pad.onpointerdown=e=>{
+    if(stickId!==null||!walking())return;
+    e.preventDefault();stickId=e.pointerId;pad.setPointerCapture(e.pointerId);readStick(e);
+};
+pad.onpointermove=readStick;
+pad.onpointercancel=pad.onpointerup=pad.onlostpointercapture=e=>{
+    if(e.pointerId!==stickId)return;
+    stickId=null;move=null;pad.style.removeProperty("--sx");pad.style.removeProperty("--sy");
+};
+for(const button of pad.querySelectorAll("button")){
+    button.onkeydown=e=>{
+        if(e.code==="Space"||e.code==="Enter"){
+            e.preventDefault();move={x:Number(button.dataset.dx||0),z:Number(button.dataset.dz||0)};
+        }
+    };
+    button.onkeyup=button.onblur=()=>{if(stickId===null)move=null;};
+}
+function step(cam,x,z,speed,dt){
+    const length=Math.hypot(x,z);
+    if(!length)return;
+    const front=cam.getForwardRay().direction;front.y=0;front.normalize();
+    const delta=new V(front.x*z-front.z*x,0,front.z*z+front.x*x).scaleInPlace(speed*dt/Math.max(1,length));
+    if(cam===walk){
+        walk.cameraDirection.addInPlace(delta.scaleInPlace(1-walk.inertia));
+    }else{
+        // Move the XR reference space, leaving the tracked head pose alone.
+        const coordinator=scene.collisionCoordinator,collider=coordinator.createCollider();
+        collider._radius=new V(.19,.53,.19);
+        const origin=cam.position.subtract(new V(0,.69,0));
+        coordinator.getNewPosition(origin,delta,collider,3,null,(_,p)=>{
+            cam.position.addInPlace(p.subtract(origin));
+        },cam.uniqueId);
+    }
+}
+function updateTravel(){
+    const dt=Math.min(.05,engine.getDeltaTime()/1000);
+    lockButton.hidden=!walking()||!!phone||coarse()||!canvas.requestPointerLock||document.body.classList.contains("playing");
+    if(xrWalk&&xr?.baseExperience.state===B.WebXRState.IN_XR){
+        const session=xr.baseExperience.sessionManager.session,cam=xr.baseExperience.camera;
+        if(!session||session.visibilityState==="hidden"||document.hidden)return;
+        let turn=0;
+        for(const source of session.inputSources){
+            const axes=source.gamepad?.axes;
+            if(!axes||axes.length<4)continue;
+            if(source.handedness==="left"){
+                const [x,y]=stick(axes[2],axes[3],.2);
+                step(cam,x,-y,1.35,dt);
+            }else if(source.handedness==="right")turn=axes[2];
+        }
+        if(Math.abs(turn)<.35)padTurn=false;
+        if(!padTurn&&Math.abs(turn)>.7){
+            const yaw=Q.RotationAxis(B.Axis.Y,-Math.sign(turn)*Math.PI/6);
+            cam.rotationQuaternion.copyFrom(yaw.multiply(cam.rotationQuaternion));padTurn=true;
+        }
+        return;
+    }
+    if(!walking()||phone==="split"){
+        if(held.size||move)releaseInput();
+        if(document.pointerLockElement===canvas)document.exitPointerLock();
+        return;
+    }
+    const down=(a,b)=>Number(held.has(a)||held.has(b));
+    let x=down("KeyD","ArrowRight")-down("KeyA","ArrowLeft")+(move?.x||0);
+    let z=down("KeyW","ArrowUp")-down("KeyS","ArrowDown")+(move?.z||0);
+    let run=held.has("ShiftLeft")||held.has("ShiftRight");
+    if(!document.hidden&&document.hasFocus()&&!canType(document.activeElement)){
+        let gp;
+        try{gp=Array.from(navigator.getGamepads?.()||[]).find(g=>g?.connected&&g.mapping==="standard"&&g.axes.length>=4);}catch{}
+        if(gp){
+            if(!controllerSeen){hint("Left stick to walk · Right stick to look · Hold A to run");controllerSeen=true;}
+            const [dx,dy]=stick(gp.axes[0],gp.axes[1]),[rx,ry]=stick(gp.axes[2],gp.axes[3]);
+            x+=dx;z-=dy;run||=gp.buttons[0]?.pressed||gp.buttons[10]?.pressed;
+            if(!orientation){
+                walk.rotation.y-=rx*dt*2.25;
+                walk.rotation.x=B.Scalar.Clamp(walk.rotation.x-ry*dt*1.65,-1.48,1.48);
+            }
+        }else controllerSeen=false;
+    }
+    step(walk,x,z,run?3.25:1.55,dt);
+}
+
+function halt(){releaseInput();}
 window.addEventListener("blur",halt);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)halt();});
-for(const key of $("pad").querySelectorAll("button")){
-    key.oncontextmenu=e=>e.preventDefault();
-    key.onpointerdown=e=>{
-        if(!e.isPrimary && move)return;
-        e.preventDefault();key.setPointerCapture(e.pointerId);
-        move={id:e.pointerId,x:Number(key.dataset.dx||0),z:Number(key.dataset.dz||0)};
-    };
-    key.onpointerup=key.onpointercancel=key.onlostpointercapture=e=>{
-        if(move?.id===e.pointerId)move=null;
-    };
-}
 function stand(){
     if($("landing").value.startsWith("view-")){
         presentation.visit(Number($("landing").value.slice(5)));
@@ -86,12 +208,15 @@ function prepareXR(){
             xr=candidate;
             xr.baseExperience.onStateChangedObservable.add(state=>{
                 navigating=state!==B.WebXRState.NOT_IN_XR;
-                if(!navigating){engine.resize();refreshPad();}
+                if(!navigating){xrWalk=false;halt();engine.resize();refreshPad();}
                 lighting();
             });
         }
-        readyXR=true;controller.disabled=false;$("quality").disabled=false;
-        status.textContent=floors.length?"Use a controller to teleport to marked floors.":"Stationary VR. No Floor or Walkable meshes found.";
+        readyXR=true;controller.disabled=false;
+        $("travel").options[0].disabled=!floors.length;
+        if(!floors.length)$("travel").value="walk";
+        $("quality").disabled=false;
+        describeTravel();
     })().catch(e=>{status.textContent="Headset setup failed. "+(e.message||e);})
         .finally(()=>{preparing=null;});
     return preparing;
@@ -116,6 +241,13 @@ function choose(){
     readyXR=false;dialog.showModal();prepareXR();
 }
 $("vr").onclick=choose;
+function describeTravel(){
+    if(!readyXR)return;
+    $("xrStatus").textContent=$("travel").value==="walk"
+        ?"Left stick to move. Right stick turns in 30° steps."
+        :"Use a controller to teleport to marked floors.";
+}
+$("travel").onchange=describeTravel;
 $("quality").onchange=()=>{
     if(!xr||navigating||preparing)return;
     xr.renderTarget.dispose();
@@ -126,6 +258,12 @@ $("quest").onclick=async()=>{
     if(!readyXR || !xr || busy || navigating)return;
     try{
         stand();halt();busy=true;dialog.close();note();
+        xrWalk=$("travel").value==="walk";
+        if(xr.teleportation){
+            if(xrWalk&&xr.teleportation.attached)xr.teleportation.detach();
+            // The features manager attaches enabled features at session start.
+            xr.teleportation.disableAutoAttach=xrWalk;
+        }
         await xr.baseExperience.enterXRAsync("immersive-vr","local-floor",xr.renderTarget);
     }catch(e){
         navigating=false;lighting();
@@ -146,7 +284,7 @@ function onOrientation(e){
     clearTimeout(orientationTimer);
     if(!calibration){
         onOrientationFromLast();
-        hint(phone==="split"?"Motion on · Tap for controls":"Motion on · Hold arrows to move");
+        hint(phone==="split"?"Motion on · Tap for controls":"Motion on · Move with the stick");
     }
     walk.rotationQuaternion=calibration.multiply(orientation);
 }
@@ -188,7 +326,7 @@ function onOrientationFromLast(){
 }
 $("recenter").onclick=recenter;
 canvas.addEventListener("pointerdown",e=>{
-    if(!phone)return;
+    if(!phone||rotating)return;
     canvas.setPointerCapture(e.pointerId);
     rotating={id:e.pointerId,x:e.clientX,y:e.clientY};
 });
@@ -199,6 +337,7 @@ canvas.addEventListener("pointermove",e=>{
     rotating.x=e.clientX;rotating.y=e.clientY;
 });
 canvas.addEventListener("pointerup",e=>{
+    if(rotating?.id!==e.pointerId)return;
     if(phone==="split")showControls();
     rotating=null;
 });
@@ -229,7 +368,7 @@ function beginPhone(which){
         scene.activeCameras=eyes;
     }
     engine.resize();
-    hint("Drag to look"+(which==="hand"?" · Hold arrows to move":""));
+    hint("Drag to look"+(which==="hand"?" · Move with the stick":""));
     const session=++sessionNumber;
     if(wantsMotion)requestMotion(session);
     if(stage.requestFullscreen && !document.fullscreenElement)
@@ -264,14 +403,7 @@ window.addEventListener("resize",()=>{
     if(phone==="split" && innerHeight>innerWidth){exitPhone();hint("Split view needs landscape orientation.");}
 });
 window.updateImmersive=()=>{
-    if(move && scene.activeCamera===walk && phone!=="split"){
-        const forward=walk.getForwardRay().direction;
-        forward.y=0;forward.normalize();
-        const right=new V(-forward.z,0,forward.x);
-        const step=1.45*Math.min(.05,engine.getDeltaTime()/1000);
-        walk.cameraDirection.addInPlace(forward.scale(move.z*step*(1-walk.inertia)))
-            .addInPlace(right.scale(move.x*step*(1-walk.inertia)));
-    }
+    updateTravel();
     if(!eyes.length)return;
     const q=walk.rotationQuaternion||Q.RotationYawPitchRoll(walk.rotation.y,walk.rotation.x,0);
     const offset=new V(.032,0,0);offset.rotateByQuaternionToRef(q,offset);
@@ -280,3 +412,5 @@ window.updateImmersive=()=>{
         eyes[i].position.copyFrom(walk.position).addInPlace(offset.scale(i?1:-1));
     }
 };
+
+window.resetWalkInput=releaseInput;

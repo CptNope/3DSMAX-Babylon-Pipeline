@@ -22,7 +22,11 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.13.0
+## What you can do in 0.14.0
+
+Try **Walk** in the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/). Use WASD, Shift to run and F to capture the mouse. On a standard gamepad use both sticks. Touch devices have a thumbstick and drag controls. In [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/), choose **VR & phone** and pick teleportation or smooth walking with snap turns.
+
+For your own exports, [recover a bitmap's repeat scale from a V-Ray material](MaxLink/docs/materials.md#restore-bitmap-tiling-from-a-vrmat) or [add baked diffuse lighting to a static site](MaxLink/lightmaps/README.md). These optional authoring tools run locally. The public demo uses generated geometry and finishes.
 
 [Inspect desktop geometry](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Try the Quest version](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Create both websites](MaxLink/docs/geometry.md)
 

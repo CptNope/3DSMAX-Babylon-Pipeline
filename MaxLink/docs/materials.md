@@ -4,6 +4,18 @@
 
 Start with a wall panel, a pane of glass and a brushed metal handle. Give each material a unique name. Save a V-Ray reference still from the same camera at a known exposure. Check the grain direction, highlight width and color of the glazing before exporting a building.
 
+## Restore bitmap tiling from a VRMAT
+
+If a fabric shows giant individual stitches, check the V-Ray bitmap's repeat settings before increasing texture resolution. For an existing GLB with a correctly embedded image and missing repeat settings, run this command from MaxLink before publishing a new snapshot.
+
+```powershell
+python -B vrmat_uv.py input.glb corrected.glb --vrmat finish.vrmat --texture "/linen_diff" --material "Linen"
+```
+
+Use the exact texture asset URL in your local XML material and the unique material name in the GLB. The tool follows that texture's UVW generator, converts the V offset for glTF, and adds a `KHR_texture_transform` to the base-color slot. It keeps existing images, geometry, and other slots intact. It refuses to overwrite a file or stack transforms. Verify that the target UVs have not already been scaled in the mesh.
+
+Supported mappings use Max channel 1, glTF UV0, repeat wrapping, positive axis-aligned scales and offsets. Bake complex maps, cropping and rotated UVs separately. Check matching normal or roughness maps independently. Keep the VRMAT and original images local.
+
 ## In 3ds Max
 
 1. Run **Enable Processing.cmd** in the MaxLink folder after installing or upgrading. Start **Start Preview.cmd**. Open a trusted scene copy, run **max/MaxLink.py** and try **Export with options** once with processing off. Use a static GLB with embedded textures.

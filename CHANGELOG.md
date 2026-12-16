@@ -1,5 +1,12 @@
 # MaxLink changes
 
+## 0.14.0
+
+- Walk with level WASD movement, mouse capture, a touch thumbstick or a standard gamepad. Quest supports controller teleportation or smooth walking with 30° snap turns.
+- Added a [V-Ray tiling tool](MaxLink/docs/materials.md#restore-bitmap-tiling-from-a-vrmat) for restoring base-color UV scale and offset on a single material.
+- Added an optional [Cycles diffuse bake](MaxLink/lightmaps/README.md) for compatible static scenes, with geometry checks and a live lighting comparison switch.
+- The Pages workflow still builds the generated Courtyard House sample only.
+
 ## 0.13.0
 
 [Geometry guide](MaxLink/docs/geometry.md) · [Desktop](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1)
