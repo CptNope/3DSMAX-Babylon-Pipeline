@@ -102,7 +102,7 @@ const visual=(()=>{
             if(!m.getTotalVertices()||m.sourceMesh)continue;
             const mat=m.material;
             const transparent=mat?.alpha<1||mat?.subSurface?.isRefractionEnabled;
-            const glazing=transparent&&mat?.albedoColor&&/glass|glaz|window|vitre/i.test(mat.name+" "+m.name);
+            const glazing=transparent&&!mat?.subSurface?.isRefractionEnabled&&!mat?.metadata?.gltf?.extras?.maxLinkGlass&&mat?.albedoColor&&/glass|glaz|window|vitre/i.test(mat.name+" "+m.name);
             if(!concept&&(!glazing||!$("glass").checked))continue;
             overrides.set(m,{material:mat,vertex:m.useVertexColors,width:m.edgesWidth,color:m.edgesColor});
             if(concept){

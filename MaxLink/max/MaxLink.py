@@ -20,7 +20,7 @@ def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False):
     started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
@@ -28,7 +28,8 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
     if not khr:
         raise RuntimeError("Khronos exporter was not identified. Found "+str(choices)+". Use File > Export > Khronos glTF and save a GLB into incoming.")
     OUT.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+    (ROOT/"state").mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT/"state") as temp:
         stage=Path(temp)
         path=stage/"MaxLink.glb"
         args=() if prompt else (rt.Name("noPrompt"),)
@@ -40,9 +41,8 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         stats=None
         if optimize or convert or sky or bakes:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission)
             issues=stats["warnings"]+issues
-            (ROOT/"state").mkdir(exist_ok=True)
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
         doc=review_tools["glb_header"](data)
         issues=review_tools["compare"](sources,doc)+issues
@@ -63,14 +63,14 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message=f"Sent {meta['title']} to the local folder. {len(issues)} review notes."
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
-            message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+            message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
         return message
 
 class Panel(W.QDialog):
     def __init__(self):
         super().__init__(qtmax.GetQMaxMainWindow())
         self.setWindowTitle("MaxLink   /   Babylon.js")
-        self.resize(410,560)
+        self.resize(460,640)
         layout=W.QVBoxLayout(self)
         self.tools=W.QToolBar("MaxLink sync",self)
         layout.addWidget(self.tools)
@@ -89,9 +89,15 @@ class Panel(W.QDialog):
         self.edits.toggled.connect(self.watch_edits)
         layout.addWidget(self.edits)
         self.optimize=W.QCheckBox("Optimize static geometry")
-        self.convert=W.QCheckBox("Convert simple VRayMtl values + optimize")
+        self.convert=W.QCheckBox("Translate V-Ray materials + optimize")
+        self.recover=W.QCheckBox("Recover missing maps from local PNG/JPEG files")
+        self.recover.setToolTip("Read direct bitmap files referenced by this scene and embed recovered channels. Use only with trusted scenes.")
+        self.transmission=W.QCheckBox("Use transmission glass (higher GPU cost)")
+        for setting in (self.recover,self.transmission):
+            setting.setEnabled(False)
+            self.convert.toggled.connect(setting.setEnabled)
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
-        for check in (self.optimize,self.convert,self.sky): layout.addWidget(check)
+        for check in (self.optimize,self.convert,self.recover,self.transmission,self.sky): layout.addWidget(check)
         bake=W.QPushButton("Bake selected V-Ray complete maps and sync…")
         bake.clicked.connect(self.bake)
         layout.addWidget(bake)
@@ -125,7 +131,8 @@ class Panel(W.QDialog):
         manifest=None
         try:
             manifest=production["bake_selection"](rt,ROOT)
-            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest)
+            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest,
+                        recover=self.recover.isChecked(),transmission=self.transmission.isChecked())
             self.note.setPlainText(result+"\n"+str(manifest))
         except Exception as e:
             traceback.print_exc()
@@ -190,7 +197,8 @@ class Panel(W.QDialog):
         self.busy=True
         if self.events is not None:self.events.enabled=False
         try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
-                                         self.convert.isChecked(),self.sky.isChecked()))
+                                         self.convert.isChecked(),self.sky.isChecked(),recover=self.recover.isChecked(),
+                                         transmission=self.transmission.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))

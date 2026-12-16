@@ -8,7 +8,7 @@ import {ALL_EXTENSIONS, KHRMaterialsUnlit} from '@gltf-transform/extensions';
 import {weld, prune, dedup} from '@gltf-transform/functions';
 import {skyBake, localMesh} from './sky-bake.mjs';
 
-const normalize=s=>s.trim().toLowerCase();
+import {translate} from './materials.mjs';
 const supported=new Set(ALL_EXTENSIONS.map(e=>e.EXTENSION_NAME));
 const banned=new Set(['EXT_meshopt_compression','KHR_meshopt_compression','KHR_draco_mesh_compression',
     'KHR_texture_basisu','EXT_mesh_gpu_instancing','KHR_materials_variants','KHR_mesh_primitive_restart']);
@@ -32,30 +32,6 @@ function metrics(root,size){
     }
     return {bytes:size,nodes:root.listNodes().length,triangles,positionRows:[...pos].reduce((s,a)=>s+a.getCount(),0)};
 }
-function convert(root,records,report){
-    if(!Array.isArray(records))throw Error('Material profile must be an array.');
-    const names=root.listMaterials();
-    const valid=x=>Number.isFinite(x)&&x>=0&&x<=1;
-    for(const item of records){
-        const key=normalize(item.name);
-        const matches=names.filter(m=>normalize(m.getName())===key);
-        const m=matches[0];
-        if(!key||matches.length!==1||records.filter(r=>normalize(r.name)===key).length!==1){
-            report.warnings.push(item.name+' • no unique material match');continue;
-        }
-        if(item.skip || m.getAlphaMode()!=='OPAQUE'||m.listExtensions().length||
-            m.getBaseColorTexture()||m.getMetallicRoughnessTexture()||m.getEmissiveTexture()||
-            m.getNormalTexture()||m.getOcclusionTexture()){
-            report.warnings.push(item.name+' • preserved exporter material ('+(item.skip||'textured or complex')+')');continue;
-        }
-        if(!Array.isArray(item.linearRGB)||item.linearRGB.length!==3||!item.linearRGB.every(valid)||
-           !valid(item.metalness)||!valid(item.glossiness)||typeof item.useRoughness!=='boolean')
-            throw Error('Invalid scalar VRayMtl values for '+item.name);
-        m.setBaseColorFactor([...item.linearRGB,1]).setMetallicFactor(item.metalness)
-         .setRoughnessFactor(item.useRoughness?item.glossiness:1-item.glossiness);
-        report.converted++;
-    }
-}
 function applyCompleteMaps(doc,manifest,report){
     const rows=JSON.parse(fs.readFileSync(manifest,'utf8'));
     if(!Array.isArray(rows)||!rows.length)throw Error('Expected a list of complete maps.');
@@ -76,7 +52,7 @@ function applyCompleteMaps(doc,manifest,report){
         mat.getBaseColorTextureInfo().setTexCoord(uv);
         for(const p of mesh.listPrimitives()){
             if(!p.getAttribute('TEXCOORD_'+uv))throw Error(node+' lacks TEXCOORD_'+uv);
-            if(p.getMaterial() && p.getMaterial().getAlphaMode()!=='OPAQUE')
+            if(p.getMaterial() && (p.getMaterial().getAlphaMode()!=='OPAQUE'||p.getMaterial().getExtension('KHR_materials_transmission')))
                 throw Error('Complete maps require opaque surfaces: '+node);
             p.setAttribute('COLOR_0',null).setMaterial(mat);
         }
@@ -92,7 +68,8 @@ export async function processScene(source,destination,opts={}){
     const doc=await io.readBinary(bytes),root=doc.getRoot();
     const before=metrics(root,bytes.length);
     const report={before,converted:0,completeMaps:0,skyVertices:0,warnings:[]};
-    if(opts.materials)convert(root,JSON.parse(fs.readFileSync(opts.materials,'utf8')),report);
+    if(opts.materials)await translate(doc,JSON.parse(fs.readFileSync(opts.materials,'utf8')),
+        dirname(opts.materials),report,opts);
     if(opts.bakes)applyCompleteMaps(doc,opts.bakes,report);
     const compact=()=>prune({propertyTypes:[T.MESH,T.PRIMITIVE,T.ACCESSOR,T.MATERIAL,T.TEXTURE],
         keepAttributes:true,keepExtras:true,keepSolidTextures:true,keepLeaves:true});
@@ -109,8 +86,9 @@ export async function processScene(source,destination,opts={}){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     try{
         const {positionals,values}=parseArgs({allowPositionals:true,options:{
-            sky:{type:'boolean'},materials:{type:'string'},bakes:{type:'string'}}});
-        if(positionals.length!==2)throw Error('node process.mjs input.glb new.glb [--sky] [--materials input.json] [--bakes bakes.json]');
+            glass:{type:'string'},'texture-size':{type:'string'},sky:{type:'boolean'},materials:{type:'string'},bakes:{type:'string'}}});
+        if(positionals.length!==2)throw Error('node process.mjs input.glb new.glb [--sky] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json]');
+        if(values['texture-size']!=null)values.textureSize=Number(values['texture-size']);
         const report=await processScene(...positionals,values);
         console.log(JSON.stringify(report,null,2));
     }catch(e){console.error(e.message);process.exitCode=1;}

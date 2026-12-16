@@ -95,3 +95,99 @@ test('complete maps bind only the named instance, require UVs and remain unlit',
         assert.equal(!!mat.getBaseColorTexture(),n.getName()==='East');
     }
 });
+
+const basic={name:'oak',linearRGB:[.45,.23,.09],glossiness:.75,metalness:.18,useRoughness:false};
+const find=(model,name='oak')=>model.getRoot().listMaterials().find(m=>m.getName()===name);
+async function translateFixture(name,rows,options={},src=sample){
+    const dest=file(name+'.glb'),materials=save(name+'.json',rows);
+    const report=await processScene(src,dest,{materials,...options});
+    return [await checked(dest),report,dest];
+}
+async function imageData(name,bytes){
+    const sharp=(await import('sharp')).default;
+    await sharp(Buffer.from(bytes),{raw:{width:bytes.length/3,height:1,channels:3}}).png().toFile(file(name));
+    return {file:name};
+}
+async function pixels(texture){
+    const sharp=(await import('sharp')).default;
+    return [...await sharp(texture.getImage()).raw().toBuffer()];
+}
+test('packs linear gloss/metal bytes, shares identical maps and carries UV tiling',async()=>{
+    const glossiness=await imageData('gloss.png',[15,0,0,200,0,0]);
+    const metalness=await imageData('metal.png',[42,0,0]);
+    const baseColor={...await imageData('base.png',[75,111,221]),tile:[3,2]};
+    const maps={glossiness,metalness,baseColor};
+    const [doc,r]=await translateFixture('packed',[{...basic,maps},{...basic,name:'clay',maps}]);
+    const m=find(doc);
+    assert.deepEqual(await pixels(m.getMetallicRoughnessTexture()),[255,240,42,255,55,42]);
+    assert.deepEqual(await pixels(m.getBaseColorTexture()),[75,111,221]);
+    assert.deepEqual(m.getBaseColorTextureInfo().getExtension('KHR_texture_transform').getScale(),[3,2]);
+    assert.equal(m.getMetallicFactor(),1);
+    assert.equal(m.getRoughnessFactor(),1);
+    assert.deepEqual(m.getBaseColorFactor(),[1,1,1,1]);
+    assert.equal(doc.getRoot().listTextures().length,2);
+    assert.equal(r.mapsAdded,4);
+});
+test('preserves texture factors and transforms while recovering a different slot',async()=>{
+    const baseColor={...await imageData('kept.png',[24,60,80]),tile:[4,3]};
+    const [input]=await translateFixture('kept',[{...basic,maps:{baseColor}}]);
+    find(input).setBaseColorFactor([.8,.6,.4,1]);
+    const src=file('tinted.glb');
+    fs.writeFileSync(src,await io.writeBinary(input));
+    const roughness=await imageData('rough.png',[64,22,22]);
+    const [doc,r]=await translateFixture('filled',[{...basic,maps:{roughness,baseColor:{file:'absent.jpg'}}}],{},src);
+    const m=find(doc);
+    assert.equal(r.mapsAdded,1);
+    assert.deepEqual(r.warnings,[]);
+    assert.deepEqual(r.materials[0].kept,['baseColor']);
+    assert.deepEqual(m.getBaseColorFactor(),[.8,.6,.4,1]);
+    assert.deepEqual(m.getBaseColorTextureInfo().getExtension('KHR_texture_transform').getScale(),[4,3]);
+    assert.equal(m.getMetallicFactor(),.18);
+    assert.deepEqual(await pixels(m.getMetallicRoughnessTexture()),[255,64,255]);
+});
+test('generates tangent normals from height and supports DirectX green channel conversion',async()=>{
+    const height={...await imageData('bump.png',[0,0,0,255,255,255,0,0,0]),scale:.45};
+    const normal={...await imageData('norm.png',[128,218,218]),flipY:true};
+    const [doc]=await translateFixture('normals',[{...basic,maps:{height}},{...basic,name:'clay',maps:{normal}}]);
+    const a=await pixels(find(doc).getNormalTexture());
+    assert.ok(a[0]<64&&a[6]>190);
+    assert.equal(find(doc).getNormalScale(),.45);
+    for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){
+        if(p.getMaterial().getNormalTexture())assert.equal(p.getAttribute('TANGENT').getType(),'VEC4');
+        else assert.equal(p.getAttribute('TANGENT'),null);
+    }
+    assert.ok((await pixels(find(doc,'clay').getNormalTexture()))[1]<50);
+});
+test('maps dielectric properties, varnish and bright emission with glTF extensions',async()=>{
+    const [doc]=await translateFixture('coat',[{...basic,metalness:0,ior:1.62,specular:[.8,.4,.2],
+        coat:{amount:.45,roughness:.17},emission:[1,.3,.1],intensity:3}]);
+    const m=find(doc);
+    assert.equal(m.getExtension('KHR_materials_ior').getIOR(),1.62);
+    assert.deepEqual(m.getExtension('KHR_materials_specular').getSpecularColorFactor(),[1,.5,.25]);
+    assert.equal(m.getExtension('KHR_materials_specular').getSpecularFactor(),.8);
+    assert.equal(m.getExtension('KHR_materials_clearcoat').getClearcoatRoughnessFactor(),.17);
+    assert.equal(m.getExtension('KHR_materials_emissive_strength').getEmissiveStrength(),3);
+});
+test('separates lightweight glass and physical transmission, skips both during sky bake',async()=>{
+    const row={...basic,name:'glass',metalness:0,ior:1.52,glass:{transmission:.9,tint:[.5,.8,1],roughness:.06}};
+    for(const glass of ['light','transmission']){
+        const [doc]=await translateFixture('glass-'+glass,[row],{glass,sky:true});
+        const m=find(doc,'glass');
+        assert.equal(m.getAlphaMode(),glass==='light'?'BLEND':'OPAQUE');
+        assert.equal(m.getExtension('KHR_materials_transmission')?.getTransmissionFactor(),glass==='light'?undefined:.9);
+        assert.equal(m.getBaseColorFactor()[3],glass==='light'?1-.88*.9:1);
+        for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives())
+            if(p.getMaterial()===m)assert.equal(p.getAttribute('COLOR_0'),null);
+    }
+});
+test('reports unsafe, incompatible and missing maps without leaking paths or flattening a channel',async()=>{
+    const maps={baseColor:{file:'../private.png'},roughness:{file:'a.png'},metalness:{file:'b.png',tile:[2,2]},
+        normal:{file:'missing.png',uv:1},emissive:{file:'missing.jpg'}};
+    const [doc,r]=await translateFixture('bad-maps',[{...basic,maps}]);
+    assert.equal(r.converted,0);
+    assert.equal(r.warnings.length,4);
+    assert.doesNotMatch(JSON.stringify(r),/private|missing.jpg/);
+    assert.deepEqual(find(doc).getBaseColorFactor(),find(await io.readBinary(original)).getBaseColorFactor());
+    await assert.rejects(translateFixture('bad-ior',[{...basic,ior:-1}]),/Invalid/);
+    await assert.rejects(translateFixture('bad-size',[basic],{textureSize:16000}),/texture limit/);
+});

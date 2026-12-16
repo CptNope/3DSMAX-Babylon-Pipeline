@@ -18,7 +18,7 @@ Sketch skips additional mesh outlines after 150,000 triangles or 600 meshes to b
 
 ## Set up reflections
 
-Choose **HDR studio**. On a phone open **Options** to see **Environment lighting**. Adjust Intensity and Rotation. **Enhance glazing** temporarily substitutes a low-roughness glass material for transparent PBR surfaces whose mesh or material names contain glass, glazing, window or vitre. Clear it to compare the imported glazing.
+Choose **HDR studio**. On a phone open **Options** to see **Environment lighting**. Adjust Intensity and Rotation. **Enhance unconverted glazing** temporarily substitutes a low-roughness glass material for transparent PBR surfaces whose mesh or material names contain glass, glazing, window or vitre. Clear it to compare the imported glazing. [Translated glass](materials.md) and materials with active transmission keep their own shading.
 
 The built-in studio is a generated high-dynamic-range panorama with soft lights. It provides lighting and reflections without a visible sky background. To test a specific environment, choose **Open HDR** and select a local Radiance RGBE panorama with a 2:1 aspect ratio, up to 4096 × 2048 and 32 MB. The viewer converts it to 128-pixel cube faces. **Studio** restores the generated environment. Rotation affects the environment independently of the [sun study](design.md#set-the-sun-and-model-orientation).
 

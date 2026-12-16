@@ -2,7 +2,7 @@
 
 [Quick start](../QUICKSTART.md) · [Device setup](devices.md) · [Troubleshooting](troubleshooting.md)
 
-MaxLink reads a binary glTF 2.0 file. The Khronos exporter handles material conversion. V-Ray remains the reference for the finished appearance. The optional panel adds preflight checks, a matching report and a save callback. Its live integration still needs confirmation on a workstation running Max and V-Ray.
+MaxLink reads a binary glTF 2.0 file. The Khronos exporter supplies the initial materials. The [V-Ray translator](materials.md) can refine them and recover missing maps. V-Ray remains the reference for the finished appearance. The optional panel adds preflight checks, a matching report and a save callback. Its live integration still needs confirmation on a workstation running Max and V-Ray.
 
 ## Prepare a small test room
 
@@ -47,10 +47,13 @@ Wait for the viewer title and revision to change. Move a chair and overwrite the
 
 Run [MaxLink.py](../max/MaxLink.py) **inside Max** using **Scripting → Run Script**. Keep [material_review.py](../max/material_review.py) and [production.py](../max/production.py) beside it and preserve the surrounding folder structure. The script depends on Max's embedded Python, pymxs, PySide6 and qtmax. The desktop bridge runs in your separate system Python.
 
-Leave the three processing options off for the first export. To use them, follow the [geometry, material and lighting guide](processing.md). Try a disposable scene before running a real V-Ray bake.
+Leave processing off for the first export. To use them, follow the [geometry, material and lighting guide](processing.md). Try a disposable scene before running a real V-Ray bake.
 
 | Control | Result |
 | --- | --- |
+| Translate V-Ray materials + optimize | Apply [PBR translation](materials.md) during a staged export. |
+| Recover missing maps from local PNG/JPEG files | Read referenced files from a trusted scene and fill supported texture slots. |
+| Use transmission glass | Try glTF transmission for plain thin glass. Test performance on the target device. |
 | Review materials and proxies | Scans the chosen scope, lists potential issues and counts VRayMtl materials for comparison. |
 | Export with options | Requests the Khronos export dialog. Confirm binary GLB with embedded textures. |
 | Sync now | Requests an export with no prompts. Test this before enabling automatic sync. |

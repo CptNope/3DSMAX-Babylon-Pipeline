@@ -1,5 +1,14 @@
 # MaxLink changes
 
+## 0.10.0
+
+[Review the finishes](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Material guide](MaxLink/docs/materials.md)
+
+- Added channel-level VRayMtl translation with optional direct bitmap recovery, gloss inversion, metal and roughness packing, height and tangent normal conversion, and MikkTSpace tangents for recovered normals.
+- Added thin glass options, dielectric reflectance, clearcoat, emission and a per-material report. The Max adapter still needs live testing.
+- Added five generated profiles to both versions of the public pavilion. Opaque comparison swatches temporarily replace the base color texture. Original restores it.
+- Run **Enable Processing.cmd** when upgrading an existing installation. Texture recovery is off by default.
+
 ## 0.9.0
 
 [Compare the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) · [Revision guide](MaxLink/docs/revisions.md)

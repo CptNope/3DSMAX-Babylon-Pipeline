@@ -84,7 +84,7 @@ function lighting(){
     shadows=new B.ShadowGenerator(1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
-    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
 }
 function refreshGeometry(){
     const next=active.meshes.filter(m=>m.isVisible&&m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));
@@ -113,6 +113,7 @@ function paint(data,action){
         stats["Position rows"]=job.before.positionRows.toLocaleString()+" → "+job.after.positionRows.toLocaleString();
         if(job.skyVertices)stats["Sky bake vertices"]=job.skyVertices;
         if(job.converted)stats["PBR conversions"]=job.converted;
+        if(job.mapsAdded)stats["Recovered map slots"]=job.mapsAdded;
         if(job.completeMaps)stats["Complete maps"]=job.completeMaps;
     }
     for(const [label,value] of Object.entries(stats)){
@@ -133,6 +134,18 @@ function paint(data,action){
     if(!floors.length)issues.push("Name walkable meshes Floor… or Walkable… in Max to enable VR teleportation.");
     if(!issues.length)issues.push(data.origin==="3ds Max"?"No material flags from the Max scan.":"GLB loaded. Materials have not been scanned in Max.");
     for(const s of issues){const p=document.createElement("p");p.textContent=s;$("notes").append(p);}
+    if(job?.materials?.length){
+        const list=document.createElement("details"),title=document.createElement("summary");
+        title.textContent="Material translation · "+job.materials.length;
+        list.append(title);
+        for(const {name,applied,kept,notes} of job.materials){
+            const p=document.createElement("p");
+            p.textContent=[name,applied.length?applied.join(", "):"Exporter material",
+                kept.length?"Kept "+kept.join(", "):"",...notes].filter(Boolean).join(" · ");
+            list.append(p);
+        }
+        $("notes").append(list);
+    }
     $("follow").hidden=$("help").hidden=!!data.static;
 }
 function tryPatch(data){

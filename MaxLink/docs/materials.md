@@ -1,0 +1,79 @@
+# Translate V-Ray finishes for Babylon.js
+
+[Review the generated living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Max setup](max-vray.md) · [Processing and baking](processing.md)
+
+Start with a wall panel, a pane of glass and a brushed metal handle. Give each material a unique name. Save a V-Ray reference still from the same camera at a known exposure. Check the grain direction, highlight width and color of the glazing before exporting a building.
+
+## In 3ds Max
+
+1. Run **Enable Processing.cmd** in the MaxLink folder after installing or upgrading. Start **Start Preview.cmd**. Open a trusted scene copy, run **max/MaxLink.py** and try **Export with options** once with processing off. Use a static GLB with embedded textures.
+2. Turn on **Translate V-Ray materials + optimize**. Choose **Sync now**. Existing base color, metallic-roughness, normal and emissive textures take priority in their slots. The processor can still update other channels. It works on a staged GLB and leaves the Max material graph intact.
+3. If the exporter omitted bitmaps, turn on **Recover missing maps from local PNG/JPEG files** and sync again. This permission is separate because MaxLink reads files referenced by the scene. During export it copies eligible images into a temporary folder under `state`. Only needed map slots are embedded. A website recipient can extract any embedded image.
+4. Keep **Use transmission glass** off for a first phone or Quest test. Try it on desktop with **HDR studio**. The studio's glazing enhancement leaves translated glass and existing transmission alone. Rotate the lighting to check Fresnel reflections, coat and metal. A bright environment is important for reflective materials.
+5. Open **Export review → Material translation** in the local viewer. On a phone first open **Options**. Each entry lists applied channels, retained slots and review notes. The complete report is in `incoming/MaxLink.json` under `processing.materials`. A website snapshot omits that report. The public demo carries its own generated example report.
+
+Use **Sync now** with automatic updates off until you know how long an export takes. If a material goes wrong, switch off translation and export again. The most recent unprocessed panel input is also saved at `state/latest-raw.glb` after processing succeeds.
+
+## What carries over
+
+| V-Ray input | Browser approximation | What to check |
+| --- | --- | --- |
+| Diffuse | Linear base color or an sRGB image at full weight | The panel normalizes Max color components by 255. Verify your color pipeline against a neutral swatch. |
+| Reflection glossiness or roughness | One minus glossiness or direct roughness | Data maps use linear red-channel samples. Roughness goes into green and metalness into blue in a single glTF texture. |
+| Metalness | Scalar or data map | Use the HDR environment to assess reflected color. Older, reflection-only metals need manual review. |
+| Fresnel IOR and reflection color | IOR and dielectric specular factor and tint | A locked IOR uses the refraction value. Non-Fresnel reflections are flagged. |
+| Clearcoat | Coat amount and inverted coat glossiness | Tinted, mapped or optically layered coats need a separate check. |
+| Height and normal | A direct bump image becomes a wrapped height gradient. A simple tangent normal wrapper uses the green-channel convention of its source. | Inspect a recessed joint under grazing light. The processor generates missing tangents for recovered maps with MikkTSpace. |
+| Self-illumination | Emissive factor, strength and optional image | The surface glows without lighting nearby geometry. Bake indirect light when it matters. |
+| Thin refractive glazing | Tinted, double-sided alpha blend by default, or glTF transmission with IOR | The quick mode leaves 12% opacity at full transmission. The transmission mode costs extra GPU work. Both use the rougher of reflection and refraction for the common lobe. |
+
+The processor matches assigned materials after trimming whitespace and ignoring case. Keep names unique across both files. It preserves ambiguous matches, masked surfaces, unsupported material extensions, complex glass, fog volumes and unknown map connections for review. An existing transmission extension is preserved in either mode. A textured glass shader is left with the exporter. Full V-Ray BRDFs, OpenPBR graphs, OCIO transforms, volumetric absorption, procedural maps and displacement need a separate workflow. See [complete-map baking](processing.md#v-ray-complete-maps) for fixed lighting on opaque geometry.
+
+### Direct bitmap recovery
+
+- The panel looks for enabled BitmapTexture, VRayBitmap or VRayHDRI references with readable standard UV coordinates. It expects absolute PNG or JPEG files, explicit Max channel 1, repeat wrapping, positive integer tiling and no rotations, offsets, crops or real-world scale. Check VRayBitmap placement and color transforms manually. A map wrapper or property missing from your V-Ray version can prevent recovery.
+- Color, gloss, metal and emission slots require 100% map amount. Direct grayscale bump uses the amount as a scale. Single tangent Normal_Bump and VRayNormalMap wrappers assume DirectX input, honor green inversion and skip combined bump layers. Exporting baked maps manually gives more control.
+- Recovered images have a 2,048 px longest-edge limit by default. Alpha is discarded for recovered RGB bitmaps. Supply opacity through the exporter. Roughness and metalness must share mapping. The processor resamples to a common resolution and reuses identical output textures. Every primitive sharing the material needs the target UV set.
+- Recovered images are encoded as PNG. Use sRGB source images for color and emission, raw linear grayscale images for data, and raw RGB tangent normals. Use upright, single images up to 64 MiB and 8,192² pixels. The size limit does not shrink textures already embedded by the exporter.
+
+## Reproduce a translation without Max
+
+Run from the MaxLink directory after installing the processor. Choose a fresh trial directory on each run.
+
+```powershell
+New-Item -ItemType Directory -Path state/finishes
+python -B -c "from pathlib import Path; import example, sample_finishes; p=Path('state/finishes'); example.make(p/'House.glb'); sample_finishes.finishes(p)"
+node process.mjs state/finishes/House.glb state/finishes/Review.glb --materials state/finishes/finishes.json --glass light --texture-size 1024
+Copy-Item state/finishes/Review.glb incoming/FinishReview.glb
+```
+
+The CLI prints the report. Only panel exports and the generated public sample attach it to the viewer. The [generated profiles](../sample_finishes.py) exercise cedar, coated oak, bronze, limestone and glass. To try desktop glass, choose a different output name and `--glass transmission`. Texture limits can be 512, 1024, 2048 or 4096.
+
+For a manual profile, put the JSON array and its images beside each other. Use plain filenames without subdirectories or links. A missing image preserves the corresponding exporter slot. Use zero-based glTF UV indices. Match tiling to exported UVs to avoid applying it twice.
+
+```json
+[
+  {
+    "name": "oak",
+    "linearRGB": [0.46, 0.18, 0.06],
+    "glossiness": 0.7,
+    "useRoughness": false,
+    "metalness": 0,
+    "ior": 1.48,
+    "coat": {"amount": 0.25, "roughness": 0.32},
+    "maps": {
+      "baseColor": {"file": "oak.png", "uv": 0, "tile": [2, 1]},
+      "glossiness": {"file": "oak-gloss.png", "tile": [2, 1]},
+      "normal": {"file": "oak-dx.png", "flipY": true, "scale": 0.7, "tile": [2, 1]}
+    }
+  }
+]
+```
+
+Use either `roughness` or `glossiness` and either `height` or `normal`. Other supported map keys are `metalness` and `emissive`. Set `flipY` for a DirectX normal map. Use linear RGB triples for `specular` and `emission`, with optional emission `intensity`. For plain glass set metalness to zero, supply IOR and add a `glass` object with `transmission`, `roughness` and RGB `tint`.
+
+## Reference checks
+
+The Max adapter is experimental. Automated tests use simulated Max objects, generated images and GLBs. Validate your installed renderer and exporter against a V-Ray still. Compare under similar lighting and record color management, texture scale, Max and V-Ray versions, export time, GLB size and target-device frame rate.
+
+See Chaos's [VRayMtl parameters](https://docs-chaos.atlassian.net/wiki/spaces/VMAX/pages/113586760/VRayMtl) and [normal mapping conventions](https://documentation.chaos.com/space/THEORY/116719716/Bump%20and%20Normal%20Mapping%20in%20V-Ray), Autodesk's [UV generator](https://help.autodesk.com/cloudhelp/2015/ENU/MAXScript-Help/files/GUID-BD6C5537-7314-4A1B-940C-32E471045621.htm) and [Normal Bump](https://help.autodesk.com/cloudhelp/2019/ENU/3DSMax-MAXScript/files/GUID-60B37B83-ACBD-40A7-83A3-C1EC7400326F.htm), and Khronos's [transmission](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_transmission/README.md) and [specular](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_specular/README.md) specifications.

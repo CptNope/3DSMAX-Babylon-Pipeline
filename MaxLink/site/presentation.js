@@ -145,7 +145,11 @@ const presentation=(()=>{
     function paintFinish(mat,choice){
         textures.restore(mat);
         if(choice<0)return;
-        if(choice<colors.length)mat.ref.albedoColor.copyFrom(B.Color3.FromHexString(colors[choice][1]).toLinearSpace());
+        if(choice<colors.length){
+            // A solid comparison color should not be darkened by the original photograph.
+            if(mat.ref.transparencyMode===0)mat.ref.albedoTexture=null;
+            mat.ref.albedoColor.copyFrom(B.Color3.FromHexString(colors[choice][1]).toLinearSpace());
+        }
         else if(mat.uv)textures.apply(mat,choice);
     }
     function retain(){

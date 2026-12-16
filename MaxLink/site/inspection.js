@@ -107,7 +107,7 @@ const inspection=(()=>{
             const box=bounds(mesh);
             if(box.minimumWorld[axis]>=coordinate || box.maximumWorld[axis]<=coordinate)continue;
             const positions=mesh.getVerticesData("position"),indices=mesh.getIndices();
-            if(!positions||mesh.material?.alpha<.5 ||mesh.hasThinInstances)continue;
+            if(!positions||mesh.material?.alpha<.5 ||mesh.material?.subSurface?.isRefractionEnabled||mesh.hasThinInstances)continue;
             const count=indices?.length||positions.length/3;
             budget-=count/3;
             if(budget<0){lines=[];break;}

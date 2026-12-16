@@ -1,0 +1,125 @@
+from pathlib import Path
+from types import SimpleNamespace as Obj
+import tempfile
+import unittest
+
+from max.production import profile, process_export
+from max.material_review import glb_header
+from sample_finishes import finishes
+import example
+import json
+import shutil
+
+
+def color(*rgb):
+    return Obj(r=rgb[0],g=rgb[1],b=rgb[2])
+
+
+class Profiles(unittest.TestCase):
+    def setUp(self):
+        work=tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.folder=Path(work.name)
+        self.rt=Obj(classOf=lambda m:m.kind,getHandleByAnim=id,getNumSubMtls=lambda m:0,
+                    getNumSubTexmaps=lambda m:len(m.maps),getSubTexmap=lambda m,i:m.maps[i-1])
+        self.mat=Obj(kind="VRayMtl",name="Cabinet",diffuse=color(60,40,18),reflection_metalness=.4,
+                     brdf_useRoughness=False,reflection_glossiness=.81,refraction=color(0,0,0),
+                     reflection=color(127,92,70),reflection_lockIOR=True,refraction_ior=1.54,
+                     coat_amount=.45,coat_glossiness=.75,selfIllumination=color(255,255,240),
+                     selfIllumination_multiplier=2,maps=[])
+
+    def read(self,stage=True):
+        return profile(self.rt,[Obj(material=self.mat)],self.folder if stage else None)[0]
+
+    def connect(self):
+        path=self.folder/"client finish.png"
+        path.write_bytes(b"fixture")
+        tex=Obj(kind="BitmapTexture",fileName=str(path),coords=Obj(mapChannel=1,U_Tiling=3))
+        self.mat.texmap_diffuse=tex
+        self.mat.texmap_diffuse_multiplier=100
+        self.mat.maps=[tex]
+        return tex
+
+    @unittest.skipUnless(shutil.which("node") and (Path(__file__).resolve().parents[1]/"node_modules"/"sharp").is_dir(),
+                         "Install Node processing dependencies to test the adapter handoff")
+    def test_end_to_end_staging(self):
+        root=Path(__file__).resolve().parents[1]
+        src=self.folder/"House.glb"
+        example.make(src)
+        original=src.read_bytes()
+        finishes(self.folder)
+        tex=self.connect()
+        tex.fileName=str(self.folder/"oak.png")
+        self.mat.name="oak"
+        self.mat.reflection_metalness=0
+        self.rt.selection=[Obj(material=self.mat)]
+        dest,stats=process_export(self.rt,root,src,True,True,False,None,recover=True)
+        self.assertEqual(stats["converted"],1)
+        self.assertEqual(stats["mapsAdded"],1)
+        self.assertEqual(stats["warnings"],[])
+        self.assertEqual(src.read_bytes(),original)
+        self.assertNotIn(str(self.folder),json.dumps(stats))
+        doc=glb_header(dest)
+        self.assertFalse(any("uri" in image for image in doc["images"]))
+        mat=next(m for m in doc["materials"] if m["name"]=="oak")
+        self.assertEqual(mat["extensions"]["KHR_materials_clearcoat"]["clearcoatFactor"],.45)
+        self.assertIn("baseColorTexture",mat["pbrMetallicRoughness"])
+
+    def test_material_properties(self):
+        row=self.read()
+        self.assertEqual(row["metalness"],.4)
+        self.assertEqual(row["coat"],dict(amount=.45,roughness=.25))
+        self.assertEqual(row["specular"][0],127/255)
+        self.assertEqual(row["ior"],1.54)
+        self.assertEqual(row["intensity"],2)
+
+    def test_thin_vs_volume(self):
+        self.mat.refraction=color(100,170,200)
+        self.mat.refraction_glossiness=.6
+        self.assertIn("skip",self.read())
+        self.mat.reflection_metalness=0
+        glass=self.read()["glass"]
+        self.assertEqual(glass["roughness"],.4)
+        self.assertEqual(glass["tint"][0],.5)
+        self.mat.refraction_fogColor=color(120,144,160)
+        self.assertIn("skip",self.read())
+
+    def test_maps_are_opt_in_and_aliases_stay_private(self):
+        tex=self.connect()
+        self.assertIn("baseColor",self.read(False)["blocked"])
+        self.assertFalse(list(self.folder.glob("map-*")))
+        tex.kind="VRayBitmap"
+        tex.HDRIMapName=tex.fileName
+        self.mat.texmap_reflectionGlossiness=tex
+        self.mat.texmap_reflectionGlossiness_multiplier=100
+        row=self.read()
+        self.assertEqual(row["maps"]["glossiness"],row["maps"]["baseColor"])
+        self.assertEqual(row["maps"]["baseColor"]["tile"],[3,1])
+        self.assertEqual(len(list(self.folder.glob("map-*"))),1)
+        self.assertNotIn("client finish",str(row))
+
+    def test_tangent_normal_and_shared_unsupported_map(self):
+        tex=self.connect()
+        normal=Obj(kind="Normal_Bump",normal_map=tex,method=0,mult_spin=.6)
+        self.mat.texmap_bump=normal
+        self.mat.texmap_bump_multiplier=50
+        self.mat.maps.append(normal)
+        row=self.read()
+        self.assertEqual(row["maps"]["normal"]["scale"],.3)
+        self.assertTrue(row["maps"]["normal"]["flipY"])
+        self.assertEqual(row["maps"]["normal"]["file"],row["maps"]["baseColor"]["file"])
+        self.mat.texmap_opacity=tex
+        self.assertIn("opacity",self.read()["skip"])
+
+    def test_unknown_procedural_and_uv_handling(self):
+        tex=self.connect()
+        tex.kind="Noise"
+        self.assertIn("bake",self.read()["blocked"]["baseColor"])
+        tex.kind="BitmapTexture"
+        tex.coords.W_Angle=45
+        self.assertIn("baseColor",self.read()["blocked"])
+        self.mat.texmap_diffuse_on=False
+        self.assertNotIn("blocked",self.read())
+        self.mat.maps.append(Obj(kind="VRayDirt"))
+        self.assertIn("skip",self.read())
+        self.assertFalse(list(self.folder.glob("map-*")))

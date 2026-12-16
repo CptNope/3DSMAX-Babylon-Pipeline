@@ -10,6 +10,7 @@ from pathlib import Path
 
 import bridge
 import example
+from sample_finishes import finishes
 
 ASSETS = bridge.RUNTIME
 VENDOR = ("engine-09.js", "Babylon-LICENSE.md", "NOTICE.md",
@@ -28,13 +29,17 @@ def build(destination):
             shutil.copyfile(src, out / rel)
         source = root / "pavilion.glb"
         model = root / "Courtyard House.glb"
+        profile=finishes(root)
         for earlier in (True,False):
             example.make(source,shift=-.9 if earlier else 0,earlier=earlier)
             processed=root/("before.glb" if earlier else "after.glb")
-            result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(processed), "--sky"],
+            result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(processed), "--sky",
+                                     "--materials",str(profile)],
                                     capture_output=True, text=True)
             if result.returncode: raise RuntimeError(result.stderr)
             report = json.loads(result.stdout)
+            if report["warnings"] or report["mapsAdded"]!=7 or report["converted"]!=5:
+                raise ValueError("Check the generated finishes "+str(report["warnings"]))
             shutil.copyfile(processed,model)
             payload=model.read_bytes()
             doc=json.loads(payload[20:20+struct.unpack_from("<I",payload,12)[0]])
@@ -49,7 +54,7 @@ def build(destination):
         manifest = bridge.read_json(destination / "model.json")
         shutil.copyfile(root/"before.glb",destination/"previous.glb")
         manifest.update(origin="MaxLink demo", demo=True,audit=dict(live["audit"],previous="previous.glb"),
-                        processing={key: report[key] for key in ("before","after","skyVertices")})
+                        processing={key: report[key] for key in ("before","after","skyVertices","materials","mapsAdded","converted")})
         bridge.put_json(destination / "model.json", manifest)
         expected = {*ASSETS, *("vendor/" + name for name in VENDOR),
                     "scene.glb", "previous.glb", "model.json", "status.json"}

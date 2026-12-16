@@ -1,4 +1,4 @@
-# Process a static scene in MaxLink 0.3.0
+# Process a static scene in MaxLink
 
 [Live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Max setup](max-vray.md) · [Device guide](devices.md)
 
@@ -18,15 +18,15 @@ node process.mjs state/trial/House.glb state/trial/Sky.glb --sky
 Copy-Item state/trial/Sky.glb incoming/Review.glb
 ```
 
-Open the local preview. Compare the output report and inspect the result in Orbit and Walk. For the public example, run `python -B build_demo.py Website-pavilion` after the install steps. This command independently generates its own source, applies geometry optimization and sky shading, and copies only the allowed viewer files. It never reads your incoming GLBs or working manifest.
+Open the local preview. Compare the output report and inspect the result in Orbit and Walk. For the public example, run `python -B build_demo.py Website-pavilion` after the install steps. This command independently generates its own source, applies geometry optimization, generated material profiles and sky shading, and copies only the allowed viewer files. It never reads your incoming GLBs or working manifest.
 
 ## Choose a processing path
 
 | Goal | Max panel | Command line |
 | --- | --- | --- |
-| Keep the original preview path | Leave the three processing checkboxes off | Drop the exported GLB directly in incoming |
+| Keep the original preview path | Leave processing off | Drop the exported GLB directly in incoming |
 | Reduce repeated vertex data | Optimize static geometry | `node process.mjs source.glb compact.glb` |
-| Convert simple V-Ray scalar values | Convert simple VRayMtl values + optimize | Add `--materials profile.json` |
+| [Translate V-Ray finishes](materials.md) | Translate V-Ray materials + optimize | Add `--materials profile.json` |
 | Add inexpensive ambient shading | Bake sky visibility + optimize | Add `--sky` |
 | Embed completed V-Ray output | Bake selected V-Ray complete maps and sync | Add `--bakes bakes.json` |
 
@@ -51,25 +51,9 @@ Use a single static scene of triangle meshes. Skins, animations, morph targets, 
 
 These numbers describe the included procedural fixture with the pinned tools on the development PC. Serialization and floating-point formatting can change byte counts. Placed triangles include all mesh instances. The viewer's source count includes each stored mesh once. Different per-instance shading can require separate meshes and more draw calls. Profile your actual project on its target hardware.
 
-## Simple VRayMtl conversion
+## VRayMtl translation
 
-The panel collects diffuse color, metalness, reflection glossiness and the roughness toggle. A VRayMtl with any connected map, nonzero refraction, unsupported values or unavailable parameters keeps the Khronos exporter result. Only uniquely matched opaque, untextured GLB materials without material extensions are eligible. Names are matched after trimming whitespace and ignoring case.
-
-For manual input, save a JSON array. This example targets the sample's oak material.
-
-```json
-[
-  {
-    "name": "oak",
-    "linearRGB": [0.50, 0.20, 0.08],
-    "metalness": 0,
-    "glossiness": 0.72,
-    "useRoughness": false
-  }
-]
-```
-
-The processor treats input color channels as normalized linear RGB. In Max, the adapter divides the diffuse color components by 255. Verify this assumption with your production color management and a reference still. With glossiness enabled it uses one minus glossiness as a roughness approximation. With the roughness toggle enabled it uses the supplied value directly. No complex BRDF matching, OCIO conversion or procedural map baking occurs in this step.
+Use the [material guide](materials.md) for the Max settings, supported bitmap channels, glass modes and a complete command-line example. Earlier profiles with linear RGB, metalness and reflection glossiness still work. Existing texture slots are preserved independently.
 
 ## Two ways to bake lighting
 

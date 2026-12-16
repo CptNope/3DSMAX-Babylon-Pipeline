@@ -23,7 +23,7 @@ Camera paths interpolate between positions. Check the route after moving walls o
 
 Turn on [Keep finishes](client.md#retain-material-choices) to hold several choices at once. The single-material behavior below applies with that setting off.
 
-Each swatch changes the base color of one uniquely named, eligible Babylon PBR material. All surfaces sharing that material change together. Textures, vertex colors, roughness, UVs and lighting remain in place. An existing texture can tint the result. The choices represent approximate colors, not new wood grain, reflectivity or physical samples.
+Each swatch changes the base color of one uniquely named, eligible Babylon PBR material. All surfaces sharing that material change together. On opaque finishes a solid swatch temporarily replaces the base color texture. Normal and roughness maps, vertex colors, UVs and lighting stay active. The Original control restores the texture. The choices represent approximate colors, not new wood grain, reflectivity or physical samples.
 
 The first swatch restores the source color. On desktop, **Original** and **Show option** toggle the comparison without moving your camera. Choosing another material restores the previous one. Transparent, refractive, unlit and duplicate-name materials are excluded. The panel is hidden when there are no eligible materials.
 

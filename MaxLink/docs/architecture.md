@@ -52,7 +52,7 @@ A live patch contains the previous file hash as `base` and a dictionary keyed by
 
 The browser applies a patch only when the base matches its current model and every target resolves to one Babylon node with a quaternion. It checks all targets before mutating any. Babylon 9.40 exposes these pointers through loader metadata, including an internal field. If this mapping changes, the full load path remains available. Retest this behavior when updating Babylon.
 
-A material edit, new texture, vertex change, reordered node graph or missed patch generally needs a replacement. The patch reduces browser transfers and reconstruction. Max still exports the full scene and the bridge still reads the full file. There is no partial mesh merge or persistent Max object ID mapping.
+A material edit, new texture, vertex change, reordered node graph or missed patch generally needs a replacement. The patch reduces browser transfers and reconstruction. Max still exports the full scene and the bridge still reads the full file. The [revision tracker](revisions.md) can match Max node handles. It does not merge partial mesh data.
 
 ## Live preview versus a hosted review
 

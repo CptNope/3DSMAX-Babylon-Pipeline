@@ -27,7 +27,8 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | --- | --- |
 | Max UI, file handoff and callbacks | [MaxLink.py](MaxLink/max/MaxLink.py) |
 | Material graph checks and GLB comparison | [material_review.py](MaxLink/max/material_review.py) |
-| Scalar conversion, geometry and sky shading | [process.mjs](MaxLink/process.mjs), [sky-bake.mjs](MaxLink/sky-bake.mjs), [Max adapter](MaxLink/max/production.py) |
+| Material translation and bitmap recovery | [Material logic](MaxLink/materials.mjs), [Image processing](MaxLink/material-maps.mjs), [Generated profiles](MaxLink/sample_finishes.py) |
+| Geometry and sky shading | [process.mjs](MaxLink/process.mjs), [sky-bake.mjs](MaxLink/sky-bake.mjs), [Max adapter](MaxLink/max/production.py) |
 | Public sample generation | [build_demo.py](MaxLink/build_demo.py) and [Pages workflow](.github/workflows/pages.yml) |
 | GLB inspection, patch rules, HTTP preview and snapshot creation | [bridge.py](MaxLink/bridge.py) |
 | Synthetic Courtyard House fixture | [example.py](MaxLink/example.py) |
