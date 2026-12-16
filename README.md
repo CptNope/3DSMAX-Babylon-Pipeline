@@ -22,7 +22,9 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.7.0
+## What you can do in 0.8.0
+
+[Open the client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1). Select **Exit** to explore the editor. For a project of your own, follow the [client delivery guide](MaxLink/docs/client.md).
 
 Compare the pavilion in [White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=white), [Clay](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=clay), [Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) or [HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=hdr). Choose **Edit camera sequence** under Presentation to arrange shots and record a video.
 
@@ -31,6 +33,10 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
+| Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
+| Keep a material palette | Enable **Keep finishes** | Reapply several finishes across same-title revisions by matching unique material names. |
+| Tune Quest rendering | Choose a profile under **VR & phone** | Request 70%, 85% or 100% of the headset runtime's normal framebuffer dimensions. |
 | Review a concept | [Switch visual styles](MaxLink/docs/visuals.md) | Change the model finish or inspect sharp edges without editing the GLB. |
 | Light a material | Choose HDR studio | Rotate a generated environment or open a local RGBE panorama to preview reflections. |
 | Make a walkthrough video | [Edit camera sequence](MaxLink/docs/visuals.md#build-a-camera-sequence) | Reorder saved views and adjust holds, cuts or camera moves. Record the canvas in a supported browser. |

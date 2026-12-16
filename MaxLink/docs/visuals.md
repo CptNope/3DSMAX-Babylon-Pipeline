@@ -33,7 +33,9 @@ The browser never uploads your local HDR. **Copy link** includes the style. **Ex
 5. **Preview** plays from the first shot and returns to your starting camera. Cancel or press Escape to stop. Check for walls and furniture along each segment. The camera travels in straight lines between positions without collision avoidance. Use cuts where a continuous route would cross an obstruction.
 6. **Record video** saves a silent clip of the 3D canvas. Keep the tab visible until the download starts. Switching tabs cancels recording. The duration shown is the intended sequence time. Encoder startup and frame rate depend on the browser and device.
 
-The editor uses your current viewport resolution. Resize the browser before starting capture. The export excludes menus, notes and HTML overlays. It uses WebM where available and MP4 when the browser only offers that supported option. If the button is unavailable, try a desktop browser with canvas capture and MediaRecorder support.
+Choose **Viewer size** for the current canvas, **HD** for 1280 × 720, **Full HD** for 1920 × 1080 or **4K** for 3840 × 2160. Fixed sizes render in 16:9 and fit inside the viewer with bars when needed. Preview first to check framing. Normal canvas sizing returns after playback, cancellation or recording.
+
+The editor lists formats reported by the browser, including WebM and MP4 where available. The encoder targets 30 frames per second. Actual frame rate, supported resolutions and startup delay depend on the device and codec. Try HD or WebM if a larger capture fails. The export excludes menus, notes, branding and HTML overlays. If the button is unavailable, try a desktop browser with canvas capture and MediaRecorder support.
 
 ## Save and share
 

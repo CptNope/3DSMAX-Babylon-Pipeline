@@ -1,4 +1,5 @@
 // Bundle only the browser engine modules used by MaxLink. Processing stays in Node.
+export { default as makeQR } from "qrcode-generator";
 export { Engine } from "@babylonjs/core/Engines/engine.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 export { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";

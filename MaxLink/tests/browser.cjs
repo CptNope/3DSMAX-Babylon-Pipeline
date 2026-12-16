@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -29,6 +29,7 @@ async function run(){
   await require("./study.cjs")(browser,url);
   await require("./inspection.cjs")(browser,url);
   await require("./presentation.cjs")(browser,url,dir,py);
+  await require("./client.cjs")(browser,url,dir,py);
   const p=await browser.newPage({viewport:{width:1050,height:720}});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   p.on("console",m=>{if(m.type()==="error")console.log(m.text().slice(0,220))});
@@ -46,11 +47,17 @@ async function run(){
   assert.equal(await p.inputValue("#scheme"),"A");
   assert.equal(await p.inputValue("#texture"),"");
   await p.selectOption("#scheme","B");
+  await p.check("#retain");await p.selectOption("#material","cedar");
+  await p.click("[aria-label='Walnut']");await p.selectOption("#material","oak");
   await p.selectOption("#texture","6");
+  const readFinishes=()=>p.evaluate(()=>active.materials.filter(m=>["oak","cedar"].includes(m.name))
+    .map(m=>[m.name,m.albedoColor.asArray(),m.albedoTexture?.name||""]));
+  const kept=await readFinishes();
   await p.evaluate(()=>{orbit.alpha=2.45;window.originalContainer=active;});
   await p.click("#explodeTool");
   assert(await p.isVisible("#toolOptions"));
   send(.4);await rev(3);
+  assert.deepEqual(await readFinishes(),kept);
   assert.equal(await p.inputValue("#scheme"),"B");
   assert.equal(await p.inputValue("#texture"),"6");
   assert(await p.isHidden("#toolOptions"));
@@ -68,6 +75,9 @@ async function run(){
   assert.equal(await p.inputValue("#scheme"),"B");
   assert.equal(await p.inputValue("#texture"),"6");
   assert(await p.evaluate(()=>active!==window.originalContainer && orbit.alpha===2.45));
+  assert.deepEqual(await readFinishes(),kept);
+  await p.reload();await rev(4);
+  assert.deepEqual(await readFinishes(),kept);
   assert.deepEqual(errors,[]);
   console.log("PASS • GLB validation, walk, wireframe, pause, folder sync, node patch, rejected input, full replacement and camera continuity");
   await p.close();

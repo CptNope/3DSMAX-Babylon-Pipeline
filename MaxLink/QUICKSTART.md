@@ -41,6 +41,8 @@ Open [the alternative port](http://127.0.0.1:8876/). Run a single bridge per wor
 
 ## 3. Learn the controls
 
+Choose **Present** for a [client walkthrough](docs/client.md). Select **Exit** to return to editing. In **Camera & branding**, set a firm name, enable two-point perspective or adjust exposure. Enable **Keep finishes** for multiple material overrides on the same project.
+
 Use the style menu beside the title for White model, Clay, Sketch or HDR studio. Choose **Edit camera sequence** in Presentation to order shots and record a video. See [visual styles and recording](docs/visuals.md).
 
 For the [design study](docs/design.md), choose **Across the pool**, switch façade options and select **Sun**. On touch devices use **Options** to find the study, textures and pinned notes. The example uses New York until you edit the site settings.

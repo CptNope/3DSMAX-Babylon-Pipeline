@@ -61,6 +61,13 @@ module.exports=async function visualTest(browser,url){
         await p.waitForSelector("#filmDialog");
         assert.equal(await p.innerText("#filmStatus"),"Preview complete.");
         assert(await p.evaluate(a=>V.Distance(scene.activeCamera.position,V.FromArray(a))<.001,before));
+        const size=()=>p.evaluate(()=>[canvas.width,canvas.height]);
+        const originalSize=await size();
+        await p.selectOption("#filmSize","1080");
+        await p.click("#filmPlay");await p.waitForSelector("#filming");
+        assert.deepEqual(await size(),[1920,1080]);
+        await p.click("#filmCancel");assert.deepEqual(await size(),originalSize);
+        await p.selectOption("#filmSize","720");
         const pending=p.waitForEvent("download",{timeout:50000});
         await p.click("#filmRecord");
         const file=await pending;
@@ -69,14 +76,16 @@ module.exports=async function visualTest(browser,url){
         // Decode the downloaded file in an independent player. The local bridge
         // deliberately has no inline media sources in its content policy.
         const player=await browser.newPage();
-        const frames=await player.evaluate(async src=>{
+        const [frames,width,height]=await player.evaluate(async src=>{
             const video=document.createElement("video");
             video.src=src;video.muted=true;
             const ended=new Promise((resolve,reject)=>{video.onended=resolve;video.onerror=reject;setTimeout(()=>reject(Error("Video timeout")),15000);});
             await video.play();await ended;
-            return video.getVideoPlaybackQuality().totalVideoFrames;
+            return [video.getVideoPlaybackQuality().totalVideoFrames,video.videoWidth,video.videoHeight];
         },"data:video/"+file.suggestedFilename().split(".").pop()+";base64,"+bytes.toString("base64"));
         await player.close();
+        assert.deepEqual([width,height],[1280,720]);
+        assert.deepEqual(await size(),originalSize);
         assert(frames>=2);
         const settings=p.waitForEvent("download");await p.click("#downloadReview");
         const data=JSON.parse(fs.readFileSync(await (await settings).path(),"utf8"));

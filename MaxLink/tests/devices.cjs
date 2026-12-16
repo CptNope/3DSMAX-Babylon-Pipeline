@@ -67,6 +67,12 @@ module.exports=async function devices(browser,url){
     await headset.waitForFunction(()=>current && !busy);
     await headset.click("#vr");
     await headset.waitForFunction(()=>readyXR);
+    for(const [name,scale] of [["native",1],["balanced",.85],["fast",.7]]){
+      await headset.selectOption("#quality",name);
+      const actual=await headset.evaluate(()=>xr.renderTarget._options.canvasOptions);
+      assert.equal(actual.framebufferScaleFactor,scale);
+      assert.equal(actual.antialias,name!=="fast");
+    }
     await headset.click("#quest");
     await headset.waitForFunction(()=>xr?.baseExperience.state===B.WebXRState.IN_XR);
     assert(await headset.evaluate(()=>navigating && !!xr.teleportation && !!xr.baseExperience.sessionManager.session && !shadows));

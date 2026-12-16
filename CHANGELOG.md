@@ -1,5 +1,17 @@
 # MaxLink changes
 
+## 0.8.0
+
+[Client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1) · [Delivery guide](MaxLink/docs/client.md)
+
+- Added a simplified client layout with optional firm-name branding. Snapshots can open directly in this layout.
+- Added on-device QR generation for hosted views, two-point perspective and automatic interior fill.
+- Added opt-in preservation of several material choices across same-title live revisions and browser reloads.
+- Added fixed HD, Full HD and 4K frame sizes and a browser-dependent choice of WebM or MP4.
+- Added three Quest rendering profiles with different framebuffer scale requests.
+
+Restart **Start Preview.cmd** to install the updated engine and QR generator. Create a fresh website snapshot to use the new controls. Older tour settings remain supported.
+
 ## 0.7.0
 
 [Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) · [Visual styles and recording](MaxLink/docs/visuals.md)

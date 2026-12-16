@@ -58,10 +58,16 @@ function stand(){
     walk.cameraDirection.setAll(0);walk.cameraRotation.set(0,0);
     startHeading=walk.rotation.y;
 }
+function questOptions(){
+    const profile=$("quality").value;
+    return {canvasElement:canvas,canvasOptions:{alpha:true,depth:true,stencil:true,
+        antialias:profile!=="fast",framebufferScaleFactor:{fast:.7,balanced:.85,native:1}[profile]}};
+}
 function prepareXR(){
     if(preparing)return preparing;
     const controller=$("quest"),status=$("xrStatus");
     controller.disabled=true;
+    $("quality").disabled=true;
     status.textContent="Checking headset support…";
     const owner=active;
     preparing=(async()=>{
@@ -71,6 +77,7 @@ function prepareXR(){
         }
         if(!xr){
             const candidate=await B.WebXRDefaultExperience.CreateAsync(scene,{
+                outputCanvasOptions:questOptions(),
                 floorMeshes:floors,disableTeleportation:!floors.length,
                 disableDefaultUI:true,disableNearInteraction:true,disableHandTracking:true,
                 inputOptions:{doNotLoadControllerMeshes:true,disableOnlineControllerRepository:true}
@@ -83,7 +90,7 @@ function prepareXR(){
                 lighting();
             });
         }
-        readyXR=true;controller.disabled=false;
+        readyXR=true;controller.disabled=false;$("quality").disabled=false;
         status.textContent=floors.length?"Use a controller to teleport to marked floors.":"Stationary VR. No Floor or Walkable meshes found.";
     })().catch(e=>{status.textContent="Headset setup failed. "+(e.message||e);})
         .finally(()=>{preparing=null;});
@@ -109,6 +116,11 @@ function choose(){
     readyXR=false;dialog.showModal();prepareXR();
 }
 $("vr").onclick=choose;
+$("quality").onchange=()=>{
+    if(!xr||navigating||preparing)return;
+    xr.renderTarget.dispose();
+    xr.renderTarget=xr.baseExperience.sessionManager.getWebXRRenderTarget(questOptions());
+};
 $("dismiss").onclick=()=>dialog.close();
 $("quest").onclick=async()=>{
     if(!readyXR || !xr || busy || navigating)return;

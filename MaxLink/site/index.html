@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-07.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
-<script defer src="visual.js"></script><script defer src="film.js"></script>
+<script defer src="vendor/engine-08.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
-<button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span></header>
+<span id="firmLabel"></span>
+<button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span>
+<button id="present" disabled aria-pressed="false">Present</button></header>
 <aside id="panel">
 <section id="design" hidden>
 <h2>Design study</h2>
@@ -43,9 +45,20 @@
 <option value="">Texture library</option><option value="5">White oak</option><option value="6">Cast concrete</option><option value="7">Terrazzo</option>
 </select>
 <small id="textureHelp"></small>
+<label id="retainRow"><input type="checkbox" id="retain"> Keep finishes</label>
+<button id="resetFinishes" hidden>Reset finishes</button>
 </div>
 <section id="reviewActions" hidden>
 <h2>Presentation</h2>
+<details id="clientSettings"><summary>Camera &amp; branding</summary>
+<label for="firm">Firm name</label><input id="firm" maxlength="60" placeholder="MaxLink" autocomplete="off">
+<label><input type="checkbox" id="verticals"> Two-point perspective</label>
+<label><input type="checkbox" id="adapt"> Auto exposure</label>
+<label>Exposure <input type="range" id="ev" min="-2" max="2" step=".1" value="0"></label>
+<output id="exposureLabel" for="ev"></output>
+<label><input id="clientStart" type="checkbox"> Present on website open</label>
+<small>Export tour settings to use this branding on a new website.</small>
+</details>
 <button id="saveView">+ Save current view</button>
 <button id="removeView" hidden>Remove saved view</button>
 <button id="editFilm">Edit camera sequence</button>
@@ -126,15 +139,24 @@
 <button id="next" aria-label="Next view">›</button>
 <span id="counter" aria-live="polite"></span>
 <button id="share" hidden>Copy link</button>
+<button id="qr" aria-label="Show QR code" title="Show QR code" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM13 12v5h4v4h4M21 12v4M13 20v2M17 12v2"/></svg></button>
 </nav>
 <footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
 </main>
+<dialog id="qrDialog" aria-labelledby="qrTitle">
+<div class="dialogTitle"><h2 id="qrTitle">Share this view</h2><button id="qrClose">Close</button></div>
+<canvas id="qrImage" aria-label="QR code for the current view"></canvas>
+<p id="qrHelp"></p>
+<a id="qrSave" download="MaxLink-view.png">Save QR image</a>
+</dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">
 <div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>
 <p>Choose a view, then set how long to hold it and how to move to the next view. Times are in seconds.</p>
 <div id="filmList"></div>
 <div class="inline"><button id="filmAdd">+ Add shot</button><button id="filmReset">Use tour order</button><output id="filmDuration"></output></div>
 <p id="filmStatus" role="status"></p>
+<div class="filmOutput"><label>Resolution<select id="filmSize"><option value="0">Viewer size</option><option value="720">HD · 1280 × 720</option><option value="1080">Full HD · 1920 × 1080</option><option value="2160">4K · 3840 × 2160</option></select></label>
+<label>Format<select id="filmFormat" aria-label="Video format"></select></label></div>
 <div class="dialogTitle"><button id="filmPlay">Preview</button><button id="filmRecord" class="primary">Record video</button></div>
 </dialog>
 <dialog id="siteDialog" aria-labelledby="siteTitle">
@@ -169,6 +191,7 @@
 <p id="network"></p>
 <label for="landing">Starting view</label>
 <select id="landing"></select>
+<label id="qualityLabel">Quest quality<select id="quality"><option value="balanced">Balanced · 85%</option><option value="fast">Performance · 70%</option><option value="native">Full detail · 100%</option></select></label>
 <div class="choice"><div><b>Quest / WebXR</b><p id="xrStatus" role="status"></p></div><button id="quest" disabled>Enter VR</button></div>
 <div class="choice"><div><b>Handheld</b><p>Drag to look. Hold an arrow to move.</p></div><button id="hand">Explore</button></div>
 <label id="sensorLabel"><input type="checkbox" id="sensor"> Use phone motion to look around</label>

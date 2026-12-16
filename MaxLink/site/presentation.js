@@ -8,6 +8,7 @@ const presentation=(()=>{
     const maxViews=40;
     let fixed=[],personal=[],index=0,animation=null,selected="",shade=-1,comparing=false;
     let materials=new Map(),key="",shareTimer,basePose,paused=false;
+    let kept=new Map(),finishKey="";
     const views=()=>fixed.concat(personal);
     const status=message=>$("reviewStatus").textContent=message;
     const vector=a=>V.FromArray(a);
@@ -140,14 +141,43 @@ const presentation=(()=>{
         try{localStorage.setItem(key,JSON.stringify(personal));status("Saved on this device.");}
         catch{status("Browser storage unavailable. Export settings before leaving.");}
     }
-    function finish(){
+    function paintFinish(mat,choice){
+        textures.restore(mat);
+        if(choice<0)return;
+        if(choice<colors.length)mat.ref.albedoColor.copyFrom(B.Color3.FromHexString(colors[choice][1]).toLinearSpace());
+        else if(mat.uv)textures.apply(mat,choice);
+    }
+    function retain(){
+        $("resetFinishes").hidden=!$("retain").checked;
+        if(current.static||!finishKey)return;
+        try{
+            if($("retain").checked)localStorage.setItem(finishKey,JSON.stringify([...kept]));
+            else localStorage.removeItem(finishKey);
+        }catch{status("Cannot store finishes here. Export tour settings to save them.");}
+    }
+    function readKept(rows){
+        kept=new Map();
+        if(Array.isArray(rows))for(const pair of rows.slice(0,100)){
+            if(!Array.isArray(pair))continue;
+            const [name,id]=pair;
+            if(typeof name==="string"&&name.length<=512&&Number.isInteger(id)&&id>=0&&id<=7)kept.set(name,id);
+        }
+        $("retain").checked=Array.isArray(rows);
+        $("resetFinishes").hidden=!$("retain").checked;
+    }
+    function visibleChoices(){
+        return [...kept].filter(([name,id])=>materials.has(name)&&(id<colors.length||materials.get(name).uv));
+    }
+    function finish(save=false){
         const mat=materials.get(selected);
         if(!mat)return;
         const useOriginal=shade<0||comparing;
-        textures.restore(mat);
-        if(!useOriginal){
-            if(shade<colors.length)mat.ref.albedoColor.copyFrom(B.Color3.FromHexString(colors[shade][1]).toLinearSpace());
-            else textures.apply(mat,shade);
+        paintFinish(mat,useOriginal?-1:shade);
+        if(save&&$("retain").checked){
+            if(shade<0)kept.delete(selected);
+            else if(kept.has(selected)||kept.size<100)kept.set(selected,shade);
+            else status("Up to 100 finishes can be kept. Reset a finish before adding another.");
+            retain();
         }
         $("texture").value=!useOriginal&&shade>=colors.length?String(shade):"";
         $("finishName").textContent=useOriginal?"Original":colors[shade]?.[0]||$("texture").selectedOptions[0].text;
@@ -157,9 +187,9 @@ const presentation=(()=>{
             button.setAttribute("aria-pressed",String(i===(useOriginal?0:shade+1)));
         });
     }
-    function selectMaterial(name,option=-1){
+    function selectMaterial(name,option=kept.get(name)??-1){
         const previous=materials.get(selected);
-        if(previous)textures.restore(previous);
+        if(previous)paintFinish(previous,kept.get(selected)??-1);
         if(!materials.has(name))name=materials.keys().next().value||"";
         selected=name;shade=option;comparing=false;
         $("material").value=name;
@@ -174,7 +204,7 @@ const presentation=(()=>{
             const button=document.createElement("button"),chip=document.createElement("span");
             button.title=label;button.setAttribute("aria-label",label);
             chip.style.backgroundColor=hex;button.append(chip);
-            button.onclick=()=>{shade=i-1;comparing=false;finish();};
+            button.onclick=()=>{shade=i-1;comparing=false;finish(true);};
             return button;
         }));
         finish();
@@ -195,9 +225,16 @@ const presentation=(()=>{
         const names=[...materials.keys()].sort((a,b)=>a.localeCompare(b));
         $("material").replaceChildren(...names.map(name=>new Option(name,name)));
         const choice=materials.has(preferred)?preferred:materials.has("oak")?"oak":names[0];
-        selectMaterial(choice,preferred===choice?option:-1);
+        for(const [name,id] of kept)if(materials.has(name))paintFinish(materials.get(name),id);
+        selectMaterial(choice,preferred===choice?option:undefined);
     }
     function load(data,first){
+        if(first){
+            finishKey="maxlink:finishes:1:"+JSON.stringify([location.pathname,data.title]);
+            let saved=data.review?.finishes;
+            if(!data.static)try{saved=JSON.parse(localStorage.getItem(finishKey));}catch{}
+            readKept(saved);
+        }
         const nextKey="maxlink:views:v1:"+JSON.stringify([location.pathname,data.title,data.hash]);
         if(first){
             status("");index=0;key=nextKey;
@@ -212,10 +249,10 @@ const presentation=(()=>{
             if(personal.length)persist();
         }
         // Restore the original before collecting swatches on an in-place patch.
-        const old=materials.get(selected);
-        if(old && active.materials.includes(old.ref))textures.restore(old);
-        const preferred=first?data.review?.material:selected;
-        const option=first?(data.review?.shade??-1):comparing?-1:shade;
+        const refs=new Set(active.materials);
+        for(const mat of materials.values())if(refs.has(mat.ref))textures.restore(mat);
+        const preferred=first?(data.review?.material??kept.keys().next().value):selected;
+        const option=first?data.review?.shade:comparing?-1:shade;
         bindFinishes(preferred,option);
         $("share").hidden=!data.static;
         $("tour").hidden=$("reviewActions").hidden=false;
@@ -243,6 +280,15 @@ const presentation=(()=>{
                 }
             }
         }
+        if(args.has("kept")){
+            try{
+                const values=JSON.parse(args.get("kept"));
+                if(Array.isArray(values)){
+                    readKept(values);
+                    for(const [name,mat] of materials)paintFinish(mat,kept.get(name)??-1);
+                }
+            }catch{}
+        }
         if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<=7&&materials.has(args.get("material")))
             selectMaterial(args.get("material"),color);
     }
@@ -258,7 +304,19 @@ const presentation=(()=>{
         $("prev").onclick=()=>visit((index+views().length-1)%views().length);
         $("play").onclick=play;$("end").onclick=stop;
         $("material").onchange=e=>selectMaterial(e.target.value);
-        $("texture").onchange=e=>{shade=e.target.value===""?-1:Number(e.target.value);comparing=false;finish();study.collapse();};
+        $("texture").onchange=e=>{shade=e.target.value===""?-1:Number(e.target.value);comparing=false;finish(true);study.collapse();};
+        $("retain").onchange=()=>{
+            if($("retain").checked)finish(true);
+            else{
+                kept.clear();
+                for(const [name,mat] of materials)if(name!==selected)textures.restore(mat);
+            }
+            retain();
+        };
+        $("resetFinishes").onclick=()=>{
+            kept.clear();for(const mat of materials.values())textures.restore(mat);
+            selectMaterial(selected,-1);retain();
+        };
         $("compare").onclick=()=>{comparing=!comparing;finish();};
         $("saveView").onclick=()=>{
             stop();$("viewName").value="";$("viewDialog").showModal();$("viewName").focus();
@@ -280,20 +338,15 @@ const presentation=(()=>{
             if(!$("scheme").hidden)data.scheme=$("scheme").value;
             visual.write(data);
             film.write(data);
+            client.write(data);
+            if($("retain").checked)data.finishes=visibleChoices();
             const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
             const link=document.createElement("a");link.href=href;link.download="maxlink-review.json";link.click();
             setTimeout(()=>URL.revokeObjectURL(href),1000);
             status("Use this JSON with the snapshot command in the presentation guide.");
         };
         $("share").onclick=async()=>{
-            const url=new URL(location.href);
-            const view=currentPose("Shared view");
-            const params=new URLSearchParams({material:selected,finish:comparing?-1:shade,mode:view.mode,
-                pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});
-            if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
-            if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
-            if($("look").value!=="original")params.set("style",$("look").value);
-            url.hash=params.toString();
+            const url=viewURL();
             try{
                 await navigator.clipboard.writeText(url.href);$("share").textContent="Copied";
                 clearTimeout(shareTimer);shareTimer=setTimeout(()=>$("share").textContent="Copy link",2400);
@@ -306,6 +359,20 @@ const presentation=(()=>{
         });
         window.addEventListener("hashchange",loadLink);
     }
-    return {init,load,tick,stop,visit,currentPose,apply,valid,views,running:()=>!!animation,
+    function viewURL(){
+            const url=new URL(location.href);
+            url.search="";
+            const view=currentPose("Shared view");
+            const params=new URLSearchParams({material:selected,finish:comparing?-1:shade,mode:view.mode,
+                pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});
+            if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
+            if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
+            if($("look").value!=="original"||current.review?.style)params.set("style",$("look").value);
+            if(kept.size||current.review?.finishes)params.set("kept",JSON.stringify(visibleChoices()));
+            client.link(params);
+            url.hash=params.toString();
+            return url;
+    }
+    return {init,load,tick,stop,visit,currentPose,apply,valid,views,viewURL,running:()=>!!animation,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();

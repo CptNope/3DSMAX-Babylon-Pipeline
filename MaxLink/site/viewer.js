@@ -179,6 +179,7 @@ async function load(data){
     inspection.loaded();
     visual.loaded(first);
     film.load(data,first);
+    client.load(first);
     $("loading").hidden=true;
     $("vr").disabled=false;
 }
@@ -211,8 +212,9 @@ async function poll(){
     }catch(e){$("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
     finally{polling=false;}
 }
-window.addEventListener("resize",()=>engine.resize());
-new ResizeObserver(()=>engine.resize()).observe(canvas);
+function resizeViewer(){if(!film.fixed()&&(!navigating||document.body.classList.contains('phone')))engine.resize();}
+window.addEventListener("resize",resizeViewer);
+new ResizeObserver(resizeViewer).observe(canvas);
 engine.runRenderLoop(()=>{presentation.tick();film.tick();window.updateImmersive?.();scene.render();});
 presentation.init();
 inspection.init();
@@ -220,4 +222,5 @@ study.init();
 pins.init();
 visual.init();
 film.init();
+client.init();
 poll();setInterval(poll,1500);

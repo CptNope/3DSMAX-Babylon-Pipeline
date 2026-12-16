@@ -21,11 +21,15 @@ Camera paths interpolate between positions. Check the route after moving walls o
 
 ## Compare colors
 
+Turn on [Keep finishes](client.md#retain-material-choices) to hold several choices at once. The single-material behavior below applies with that setting off.
+
 Each swatch changes the base color of one uniquely named, eligible Babylon PBR material. All surfaces sharing that material change together. Textures, vertex colors, roughness, UVs and lighting remain in place. An existing texture can tint the result. The choices represent approximate colors, not new wood grain, reflectivity or physical samples.
 
 The first swatch restores the source color. On desktop, **Original** and **Show option** toggle the comparison without moving your camera. Choosing another material restores the previous one. Transparent, refractive, unlit and duplicate-name materials are excluded. The panel is hidden when there are no eligible materials.
 
 ## Share one view
+
+Select the [QR icon](client.md#share-a-view-by-qr-code) alongside **Copy link** to open the same view on a phone. Both URLs include the site path and view fragment and omit query parameters. Review any material names before sharing.
 
 The [texture library and design alternatives](design.md) also work in shared views. The link includes the current scheme code and finish choice. Notes and site coordinates remain separate.
 

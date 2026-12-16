@@ -1,7 +1,7 @@
 {
  "name": "maxlink-preview",
  "private": true,
- "version": "0.7.0",
+ "version": "0.8.0",
  "scripts": {
   "vendor": "node vendor.cjs",
   "test": "python -B -m unittest discover -s tests",
@@ -17,12 +17,14 @@
   "@gltf-transform/extensions": "4.5.1",
   "@gltf-transform/functions": "4.5.1",
   "esbuild": "0.28.2",
+  "qrcode-generator": "1.4.4",
   "three": "0.187.0",
   "three-mesh-bvh": "0.10.1"
  },
  "devDependencies": {
   "gltf-validator": "2.0.0-dev.3.10",
   "iwer": "2.9.2",
+  "jsqr": "1.4.0",
   "playwright-core": "1.66.0"
  }
 }

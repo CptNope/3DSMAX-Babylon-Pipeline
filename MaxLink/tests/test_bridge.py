@@ -40,7 +40,7 @@ class Preview(unittest.TestCase):
         example.make(self.path,.8)
         new=self.publish()
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js','client.js']: (self.site/name).touch()
         with patch.object(bridge,'SITE',self.site): bridge.snapshot(export)
         self.assertEqual([p.name for p in export.glob('*.glb')],['scene.glb'])
         self.assertEqual((export/'scene.glb').read_bytes(),self.path.read_bytes())
@@ -58,7 +58,7 @@ class Preview(unittest.TestCase):
         path=self.root/"settings.json"
         bridge.put_json(path,review)
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js','visual.js','film.js','client.js']: (self.site/name).touch()
         bridge.snapshot(self.root/"pack",site=self.site,review=path)
         result=bridge.read_json(self.root/"pack"/"model.json")["review"]
         self.assertEqual(result["views"][0]["name"],"Lobby")
@@ -91,6 +91,17 @@ class Preview(unittest.TestCase):
         for mod in [dict(style="other"),dict(intensity=float('nan')),dict(glass=1),dict(sequence=[shot]),
                     dict(sequence=[shot,dict(shot,view=1)]),dict(sequence=[shot,dict(shot,ease="bad")]),
                     dict(sequence=[shot,dict(shot,move=16)])]:
+            with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
+    def test_client_settings(self):
+        view=dict(name="Lobby",mode="orbit",eye=[0,1,0],target=[0,0,0])
+        prefs=dict(firm=" Example ",verticals=True,adapt=True,present=True,ev=-.5,notes="omit")
+        review=dict(version=1,hash=self.first["hash"],views=[view],client=prefs,finishes=[["oak",5],["stone",1]])
+        result=bridge.validate_review(review,self.first)
+        self.assertEqual(result["client"]["firm"],"Example")
+        self.assertNotIn("omit",json.dumps(result))
+        self.assertEqual(result["finishes"],review["finishes"])
+        for mod in [dict(client=dict(ev=float('nan'))),dict(client=dict(adapt=1)),dict(client=dict(firm="a"*61)),
+                    dict(finishes=[["oak",True]]),dict(finishes=[["oak",1],["oak",2]]),dict(finishes=[["",1]])]:
             with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
 
 if __name__=='__main__': unittest.main()

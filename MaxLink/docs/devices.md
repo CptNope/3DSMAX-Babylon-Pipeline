@@ -28,6 +28,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      textures.js
      visual.js
      film.js
+     client.js
      immersive.js
      style.css
      model.json
@@ -55,6 +56,8 @@ Upload the **contents of the snapshot folder** to a static HTTPS host. Keep all 
 The local address `127.0.0.1` always points to the device opening the link. Use the deployed HTTPS URL on a phone or Quest. The preview server intentionally listens only on your PC. No port forwarding or workstation access is needed for a hosted snapshot.
 
 ## Quest
+
+Under **VR & phone**, choose **Quest quality** before entering VR. Balanced requests 85% of the standard framebuffer width and height. Performance requests 70% and turns off antialiasing. Full detail requests 100%. The browser and headset determine the actual resolution. Start with Balanced and try Performance if a large scene struggles. All profiles suppress real-time cast shadows and sketch edges during immersive use. Two-point correction and automatic interior fill are suspended to preserve the device camera.
 
 To choose a starting point visually, open [Plan](inspection.md) in the browser and tap a named walkable floor. Open **VR & phone** and select **Current walk position**. The review tools close when you open the device menu.
 

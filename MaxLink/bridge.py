@@ -182,6 +182,28 @@ def validate_review(review,current):
             if type(hold) not in (int,float) or not 0.5<=hold<=15 or type(move) not in (int,float) or not .5<=move<=15:
                 raise ValueError("Invalid shot time.")
             result["sequence"].append(dict(view=index,hold=hold,move=move,ease=ease))
+    if "client" in review:
+        prefs=review["client"]
+        if not isinstance(prefs,dict): raise ValueError("Invalid client preferences.")
+        firm,ev=prefs.get("firm",""),prefs.get("ev",0)
+        if not isinstance(firm,str) or len(firm)>60 or type(ev) not in (int,float) or not -2<=ev<=2:
+            raise ValueError("Invalid firm name or exposure.")
+        options=dict(firm=firm.strip(),ev=ev)
+        for key in ("present","verticals","adapt"):
+            if type(prefs.get(key,False))!=bool: raise ValueError("Expected a presentation toggle.")
+            options[key]=prefs.get(key,False)
+        result["client"]=options
+    if "finishes" in review:
+        rows=review["finishes"]
+        if not isinstance(rows,list) or len(rows)>100: raise ValueError("Expected up to 100 finishes.")
+        choices={}
+        for row in rows:
+            if not isinstance(row,list) or len(row)!=2: raise ValueError("Invalid finish row.")
+            name,choice=row
+            if not isinstance(name,str) or not 1<=len(name)<=512 or name in choices or type(choice)!=int or not 0<=choice<=7:
+                raise ValueError("Expected a unique material name and a valid finish.")
+            choices[name]=choice
+        result["finishes"]=[[name,choice] for name,choice in choices.items()]
     return result
 
 def snapshot(folder,site=None,review=None):
@@ -191,8 +213,8 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
-    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","visual.js","film.js","style.css"]: shutil.copy2(site/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-07.js","engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
+    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","visual.js","film.js","client.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
     if presentation: public["review"]=presentation

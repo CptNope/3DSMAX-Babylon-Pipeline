@@ -31,7 +31,7 @@ const inspection=(()=>{
         document.body.classList.toggle("measuring",measuring);
         document.body.classList.toggle("planning",isPlan());
         // Do not capture a temporary orthographic camera or displaced objects as a saved stop.
-        for(const id of ["saveView","share","downloadReview"])$(id).disabled=!!kind || (id==="saveView" && $("shots").options.length>=40);
+        for(const id of ["saveView","share","qr","downloadReview"])$(id).disabled=!!kind || (id==="saveView" && $("shots").options.length>=40);
         instructions();
     }
     function loaded(){
