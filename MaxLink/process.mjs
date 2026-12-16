@@ -8,6 +8,7 @@ import {ALL_EXTENSIONS, KHRMaterialsUnlit} from '@gltf-transform/extensions';
 import {weld, prune, dedup} from '@gltf-transform/functions';
 import {skyBake, localMesh} from './sky-bake.mjs';
 
+import {checkBakes,applySurfaceBakes} from './surface-bakes.mjs';
 import {translate} from './materials.mjs';
 const supported=new Set(ALL_EXTENSIONS.map(e=>e.EXTENSION_NAME));
 const banned=new Set(['EXT_meshopt_compression','KHR_meshopt_compression','KHR_draco_mesh_compression',
@@ -60,16 +61,20 @@ function applyCompleteMaps(doc,manifest,report){
     }
 }
 export async function processScene(source,destination,opts={}){
-    if(fs.existsSync(destination)||resolve(source)===resolve(destination))
+    if(opts.bakes&&opts.surfaceBakes)throw Error('Choose either complete or surface bakes.');
+    if(!opts.checkBakes&&(fs.existsSync(destination)||resolve(source)===resolve(destination)))
         throw Error('Choose a new output file. Existing files are never replaced.');
-    if(!destination.toLowerCase().endsWith('.glb'))throw Error('Output must end in .glb');
+    if(!opts.checkBakes&&!destination.toLowerCase().endsWith('.glb'))throw Error('Output must end in .glb');
     const bytes=fs.readFileSync(source);guard(bytes);
     const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).setLogger(new Logger(Logger.Verbosity.WARN));
     const doc=await io.readBinary(bytes),root=doc.getRoot();
+    if(opts.checkBakes)return checkBakes(doc,bytes,JSON.parse(fs.readFileSync(opts.checkBakes,'utf8')));
     const before=metrics(root,bytes.length);
     const report={before,converted:0,completeMaps:0,skyVertices:0,warnings:[]};
     if(opts.materials)await translate(doc,JSON.parse(fs.readFileSync(opts.materials,'utf8')),
         dirname(opts.materials),report,opts);
+    if(opts.surfaceBakes)await applySurfaceBakes(doc,bytes,JSON.parse(fs.readFileSync(opts.surfaceBakes,'utf8')),
+        dirname(opts.surfaceBakes),report,opts.textureSize);
     if(opts.bakes)applyCompleteMaps(doc,opts.bakes,report);
     const compact=()=>prune({propertyTypes:[T.MESH,T.PRIMITIVE,T.ACCESSOR,T.MATERIAL,T.TEXTURE],
         keepAttributes:true,keepExtras:true,keepSolidTextures:true,keepLeaves:true});
@@ -86,10 +91,13 @@ export async function processScene(source,destination,opts={}){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     try{
         const {positionals,values}=parseArgs({allowPositionals:true,options:{
+            'check-bakes':{type:'string'},'surface-bakes':{type:'string'},
             glass:{type:'string'},'texture-size':{type:'string'},sky:{type:'boolean'},materials:{type:'string'},bakes:{type:'string'}}});
-        if(positionals.length!==2)throw Error('node process.mjs input.glb new.glb [--sky] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json]');
+        values.checkBakes=values['check-bakes'];
+        values.surfaceBakes=values['surface-bakes'];
+        if(positionals.length!==(values.checkBakes?1:2))throw Error('node process.mjs input.glb new.glb [--sky] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json | --surface-bakes plan.json] or node process.mjs input.glb --check-bakes plan.json');
         if(values['texture-size']!=null)values.textureSize=Number(values['texture-size']);
-        const report=await processScene(...positionals,values);
+        const report=await processScene(positionals[0],positionals[1],values);
         console.log(JSON.stringify(report,null,2));
     }catch(e){console.error(e.message);process.exitCode=1;}
 }

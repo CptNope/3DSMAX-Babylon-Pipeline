@@ -14,13 +14,14 @@ def scene_id():
 
 review_tools=runpy.run_path(str(Path(__file__).with_name("material_review.py")))
 production=runpy.run_path(str(Path(__file__).with_name("production.py")))
+surface_tools=runpy.run_path(str(Path(__file__).with_name("surface_bake.py")))
 tracking=runpy.run_path(str(ROOT/"revisions.py"))
 
 def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None):
     started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
@@ -38,14 +39,16 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         found=list(stage.glob("*.glb"))
         if len(found)!=1: raise RuntimeError("Use Export with options and choose GLB binary.")
         data=found[0]
+        surface=plan(data) if plan else None
+        if plan and not surface: return None
         stats=None
-        if optimize or convert or sky or bakes:
+        if optimize or convert or sky or bakes or surface:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface)
             issues=stats["warnings"]+issues
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
         doc=review_tools["glb_header"](data)
-        issues=review_tools["compare"](sources,doc)+issues
+        issues=review_tools["compare"](sources,doc,(stats or {}).get("surfaceBakes",[]))+issues
         digest=hashlib.sha256()
         with data.open('rb') as f:
             for piece in iter(lambda:f.read(1048576),b""): digest.update(piece)
@@ -64,13 +67,15 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+        if surface:
+            message+=f"\nBaked finishes on {len(stats['surfaceBakes'])} objects.\n{surface}"
         return message
 
 class Panel(W.QDialog):
     def __init__(self):
         super().__init__(qtmax.GetQMaxMainWindow())
         self.setWindowTitle("MaxLink   /   Babylon.js")
-        self.resize(460,640)
+        self.resize(510,730)
         layout=W.QVBoxLayout(self)
         self.tools=W.QToolBar("MaxLink sync",self)
         layout.addWidget(self.tools)
@@ -98,6 +103,17 @@ class Panel(W.QDialog):
             self.convert.toggled.connect(setting.setEnabled)
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
         for check in (self.optimize,self.convert,self.recover,self.transmission,self.sky): layout.addWidget(check)
+        row=W.QHBoxLayout()
+        self.bake_size=W.QComboBox()
+        self.bake_size.addItems(["512 px","1024 px","2048 px"])
+        self.bake_size.setCurrentIndex(1)
+        self.encoding=W.QComboBox()
+        self.encoding.addItems(["Raw data","sRGB data","Gamma 2.2 data"])
+        self.encoding.setToolTip("Encoding of glossiness and metalness PNG files written by V-Ray.")
+        plan=W.QPushButton("Plan surface bakes…")
+        plan.clicked.connect(self.plan_bakes)
+        for widget in (plan,self.bake_size,self.encoding): row.addWidget(widget)
+        layout.addLayout(row)
         bake=W.QPushButton("Bake selected V-Ray complete maps and sync…")
         bake.clicked.connect(self.bake)
         layout.addWidget(bake)
@@ -118,6 +134,50 @@ class Panel(W.QDialog):
     def open_folder(self):
         OUT.mkdir(exist_ok=True)
         os.startfile(str(OUT))
+    def plan_bakes(self):
+        if self.busy: return
+        if self.auto.isChecked() or self.selection.isChecked():
+            self.note.setPlainText("Turn off automatic sync and selection-only export. Select bake targets in Max or clear the selection to scan the scene.")
+            return
+        self.busy=True
+        try:
+            if not (ROOT/"node_modules"/"sharp").is_dir():
+                raise RuntimeError("Run Enable Processing.cmd before planning surface bakes.")
+            nodes=list(rt.selection)
+            scope="selection" if nodes else "scene"
+            if not nodes: nodes=list(rt.objects)
+            profiles=production["profile"](rt,nodes)
+            size=(512,1024,2048)[self.bake_size.currentIndex()]
+            encoding=("raw","srgb","gamma22")[self.encoding.currentIndex()]
+            jobs,notes=surface_tools["candidates"](rt,nodes,profiles,size,encoding)
+            if not jobs:
+                self.note.setPlainText("No automatic surface bakes needed or supported.\n"+
+                                       surface_tools["describe"]([],notes))
+                return
+            def confirm(source):
+                checked=surface_tools["preflight"](ROOT,source,jobs)
+                ready=checked["ready"]
+                notes.extend(s["node"]+" • "+s["reason"] for s in checked["skipped"])
+                summary=surface_tools["describe"](ready,notes)
+                self.note.setPlainText(summary)
+                if not ready: return None
+                dialog=W.QMessageBox(self)
+                dialog.setWindowTitle("V-Ray surface bake")
+                dialog.setText(f"Bake the eligible {scope} at {size} px and sync the full scene?\n"+summary.splitlines()[0])
+                dialog.setInformativeText("Show Details lists targets and exclusions. This runs material translation. Use a scene copy, as baking may mark it modified. Later syncs do not reuse these maps.")
+                dialog.setDetailedText(summary)
+                dialog.setStandardButtons(W.QMessageBox.Yes|W.QMessageBox.No)
+                dialog.setDefaultButton(W.QMessageBox.No)
+                if dialog.exec()!=W.QMessageBox.Yes: return None
+                return surface_tools["render"](rt,ROOT,source,nodes,checked)
+            result=send(convert=True,plan=confirm,sky=self.sky.isChecked(),
+                        recover=self.convert.isChecked() and self.recover.isChecked(),
+                        transmission=self.convert.isChecked() and self.transmission.isChecked())
+            if result: self.note.setPlainText(result+"\n"+self.note.toPlainText())
+        except Exception as e:
+            traceback.print_exc()
+            self.note.setPlainText(str(e))
+        finally: self.busy=False
     def bake(self):
         if self.busy: return
         if self.auto.isChecked() or self.selection.isChecked():

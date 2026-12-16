@@ -14,6 +14,8 @@ Start with a wall panel, a pane of glass and a brushed metal handle. Give each m
 
 Use **Sync now** with automatic updates off until you know how long an export takes. If a material goes wrong, switch off translation and export again. The most recent unprocessed panel input is also saved at `state/latest-raw.glb` after processing succeeds.
 
+For procedural color, glossiness or metalness, use [Plan surface bakes](surface-baking.md) to check the exported UVs and reconnect individual maps. Use the complete-map path for a fixed lit appearance.
+
 ## What carries over
 
 | V-Ray input | Browser approximation | What to check |

@@ -1,5 +1,13 @@
 # MaxLink changes
 
+## 0.11.0
+
+[Surface baking guide](MaxLink/docs/surface-baking.md) · [Generated marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)
+
+- Added an experimental Max workflow that identifies procedural finishes, checks exported UV layouts and lets you confirm the render list before starting V-Ray.
+- Added per-object color, glossiness and metalness binding with shared instance isolation, data encoding controls and GLB hash checks.
+- Added a command-line dry run and a baked finish report. The public example uses generated maps. Live Max, V-Ray and hardware checks remain outstanding.
+
 ## 0.10.0
 
 [Review the finishes](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Material guide](MaxLink/docs/materials.md)

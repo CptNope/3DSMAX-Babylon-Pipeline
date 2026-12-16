@@ -114,6 +114,7 @@ function paint(data,action){
         if(job.skyVertices)stats["Sky bake vertices"]=job.skyVertices;
         if(job.converted)stats["PBR conversions"]=job.converted;
         if(job.mapsAdded)stats["Recovered map slots"]=job.mapsAdded;
+        if(job.surfaceBakes?.length)stats["Baked finishes"]=job.surfaceBakes.length;
         if(job.completeMaps)stats["Complete maps"]=job.completeMaps;
     }
     for(const [label,value] of Object.entries(stats)){
@@ -134,10 +135,27 @@ function paint(data,action){
     if(!floors.length)issues.push("Name walkable meshes Floor… or Walkable… in Max to enable VR teleportation.");
     if(!issues.length)issues.push(data.origin==="3ds Max"?"No material flags from the Max scan.":"GLB loaded. Materials have not been scanned in Max.");
     for(const s of issues){const p=document.createElement("p");p.textContent=s;$("notes").append(p);}
+    if(job?.surfaceBakes?.length){
+        const list=document.createElement("details"),title=document.createElement("summary");
+        title.textContent="Baked finishes · "+job.surfaceBakes.length;
+        list.append(title);
+        const labels={baseColor:"base color",glossiness:"glossiness → roughness",metalness:"metalness",roughness:"roughness"};
+        for(const {node,material,channels,uv} of job.surfaceBakes){
+            const p=document.createElement("p");
+            p.textContent=[node,material,channels.map(k=>labels[k]).join(", "),"UV "+uv].join(" · ");
+            list.append(p);
+        }
+        $("notes").append(list);
+    }
     if(job?.materials?.length){
         const list=document.createElement("details"),title=document.createElement("summary");
         title.textContent="Material translation · "+job.materials.length;
         list.append(title);
+        if(job.surfaceBakes?.length){
+            const hint=document.createElement("p");
+            hint.textContent="The translation report precedes baking. Baked finishes override the listed channels on their target objects.";
+            list.append(hint);
+        }
         for(const {name,applied,kept,notes} of job.materials){
             const p=document.createElement("p");
             p.textContent=[name,applied.length?applied.join(", "):"Exporter material",

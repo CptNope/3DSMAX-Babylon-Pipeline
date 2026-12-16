@@ -55,6 +55,10 @@ These numbers describe the included procedural fixture with the pinned tools on 
 
 Use the [material guide](materials.md) for the Max settings, supported bitmap channels, glass modes and a complete command-line example. Earlier profiles with linear RGB, metalness and reflection glossiness still work. Existing texture slots are preserved independently.
 
+## Bake individual material channels
+
+Use the [surface bake planner](surface-baking.md) for procedural color, gloss and metalness. It preflights the actual exported geometry, shows a target list and reconnects per-object textures after confirmation. The processor accepts `--surface-bakes surface.json` or the separate complete-map option.
+
 ## Two ways to bake lighting
 
 ### Sky visibility

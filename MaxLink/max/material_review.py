@@ -66,7 +66,7 @@ def texture_refs(tree):
             else:
                 yield from texture_refs(value)
 
-def compare(sources,doc):
+def compare(sources,doc,baked=()):
     """Match by unique material name. Flags are review hints, not render comparisons."""
     names=defaultdict(list)
     target=defaultdict(list)
@@ -88,8 +88,12 @@ def compare(sources,doc):
             uv=ref.get("extensions",{}).get("KHR_texture_transform",{}).get("texCoord",ref.get("texCoord",0))
             if any(f"TEXCOORD_{uv}" not in attrs for attrs in used[index]):
                 issues.append(f"{label} • a mesh is missing UV channel {uv} in the GLB")
+    # A successful component bake gives its material an instance-specific name.
+    aliases={r["material"].strip().casefold() for r in baked
+             if (r["material"]+" • "+r["node"]).strip().casefold() in target}
     for key,group in names.items():
         label=group[0]["name"]
+        if not target[key] and key in aliases and len(group)==1: continue
         if not target[key]:
             issues.append(f"{label} • no assigned GLB material with the same name. Check renaming, merging or omission.")
         elif len(group)!=1 or len(target[key])!=1 or not key:

@@ -45,12 +45,13 @@ Wait for the viewer title and revision to change. Move a chair and overwrite the
 
 ## Optional Max panel
 
-Run [MaxLink.py](../max/MaxLink.py) **inside Max** using **Scripting → Run Script**. Keep [material_review.py](../max/material_review.py) and [production.py](../max/production.py) beside it and preserve the surrounding folder structure. The script depends on Max's embedded Python, pymxs, PySide6 and qtmax. The desktop bridge runs in your separate system Python.
+Run [MaxLink.py](../max/MaxLink.py) **inside Max** using **Scripting → Run Script**. Keep [material_review.py](../max/material_review.py), [production.py](../max/production.py) and [surface_bake.py](../max/surface_bake.py) beside it and preserve the surrounding folder structure. The script depends on Max's embedded Python, pymxs, PySide6 and qtmax. The desktop bridge runs in your separate system Python.
 
 Leave processing off for the first export. To use them, follow the [geometry, material and lighting guide](processing.md). Try a disposable scene before running a real V-Ray bake.
 
 | Control | Result |
 | --- | --- |
+| Plan surface bakes | [Check UVs and plan rendering](surface-baking.md) for the selection or, when empty, the scene. Confirm before rendering and syncing the full model. |
 | Translate V-Ray materials + optimize | Apply [PBR translation](materials.md) during a staged export. |
 | Recover missing maps from local PNG/JPEG files | Read referenced files from a trusted scene and fill supported texture slots. |
 | Use transmission glass | Try glTF transmission for plain thin glass. Test performance on the target device. |

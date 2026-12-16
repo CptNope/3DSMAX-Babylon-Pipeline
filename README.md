@@ -22,7 +22,9 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.10.0
+## What you can do in 0.11.0
+
+[Inspect the new marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr). Rotate the environment and watch the highlights. [Plan surface bakes](MaxLink/docs/surface-baking.md) to turn procedural V-Ray finishes into per-object textures that still respond to the browser lights.
 
 [Inspect the living room finishes in HDR](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr). Rotate the environment to see the coated oak and bronze. The demo uses five generated material profiles. Open **Export review → Material translation** for the result by material. Follow [Translate V-Ray finishes](MaxLink/docs/materials.md) to try your own room.
 
@@ -55,6 +57,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Explain building assemblies | Use Section or Explode | Cut along any world axis or separate parts vertically by level. Done restores the model. |
 | Check a distance | Select Measure and pick two points | Read a horizontal distance in Plan or a surface-to-surface distance in 3D, in metres or decimal feet. |
 | Present a project | [Save views and build a tour](MaxLink/docs/presentations.md) | Use perspective cameras or your own stops, compare finish colors and share a link to the current camera on hosted sites. |
+| Bake procedural surfaces | [Plan a bake](MaxLink/docs/surface-baking.md) | Check the exported UV layout, confirm eligible targets and reconnect color, glossiness and metalness. |
 | Translate V-Ray finishes | [Enable material translation](MaxLink/docs/materials.md) | Preserve existing maps, recover missing channels, preview coated surfaces and choose lightweight or transmission glass. |
 | Check V-Ray materials | Run the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel) | Flags include bitmap connections that disappeared in export and missing UV channels. Rendering uses Babylon.js preview lighting. |
 | Prepare a smaller static model | [Run the processor](MaxLink/docs/processing.md) | Weld identical vertices, share geometry data and convert eligible VRayMtl values. |

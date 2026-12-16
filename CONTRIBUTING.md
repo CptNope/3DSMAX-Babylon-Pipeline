@@ -27,6 +27,7 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | --- | --- |
 | Max UI, file handoff and callbacks | [MaxLink.py](MaxLink/max/MaxLink.py) |
 | Material graph checks and GLB comparison | [material_review.py](MaxLink/max/material_review.py) |
+| Procedural surface baking | [Planner and queue](MaxLink/max/surface_bake.py), [UV checks and bindings](MaxLink/surface-bakes.mjs), [Guide](MaxLink/docs/surface-baking.md) |
 | Material translation and bitmap recovery | [Material logic](MaxLink/materials.mjs), [Image processing](MaxLink/material-maps.mjs), [Generated profiles](MaxLink/sample_finishes.py) |
 | Geometry and sky shading | [process.mjs](MaxLink/process.mjs), [sky-bake.mjs](MaxLink/sky-bake.mjs), [Max adapter](MaxLink/max/production.py) |
 | Public sample generation | [build_demo.py](MaxLink/build_demo.py) and [Pages workflow](.github/workflows/pages.yml) |

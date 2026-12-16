@@ -2,7 +2,7 @@
 import json, math, random, struct
 from pathlib import Path
 
-def make(path,shift=0,earlier=False):
+def make(path,shift=0,earlier=False,bake_table=False):
     rng=random.Random(34)
     doc={"asset":{"version":"2.0","generator":"MaxLink sample"},"scene":0,"scenes":[{"nodes":[]}],
          "nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[]}
@@ -79,7 +79,13 @@ def make(path,shift=0,earlier=False):
     block("Rug","sand",-2,.218,-1.38,4.35,.03,3.15)
     block("Sofa back","linen",-2,.67,-2.49,3.64,.83,.28)
     for i in range(3): block("Cushion","linen",-3.21+i*1.21,.45,-1.99,1.18,.43,.84)
-    block("Table","bronze",-2,.42,-.73,1.83,.37,.76)
+    block("Table","stone" if bake_table else "bronze",-2,.42,-.73,1.83,.37,.76)
+    if bake_table:
+        # Six disjoint islands. The ordinary box repeats its UVs on every face.
+        atlas=[((i//6%3+.08+.84*u)/3,(i//18+.08+.84*v)/2) for i,(u,v) in enumerate(uv)]
+        doc["nodes"][-1]["mesh"]=len(doc["meshes"])
+        doc["meshes"].append(dict(name="Table atlas",primitives=[
+            dict(attributes=dict(cube,TEXCOORD_0=stream(atlas)),material=list(palette).index("stone"))]))
     block("Book","clay",-1.58+shift,.64,-.74,.47,.07,.32)
     for x,z,r in [(-6.67,2.25,1.0),(6.8,-3.9,1.13),(6.98,-1.9,.67),(-6.94,-4.7,.7)]:
         block("Trunk","earth",x,1.24*r,z,.135,2.6*r,.135)

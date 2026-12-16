@@ -39,6 +39,12 @@ class Materials(unittest.TestCase):
     def test_dropped_map(self):
         self.mat.pop("pbrMetallicRoughness")
         self.assertIn("no texture slot",compare(self.src,self.doc)[0])
+    def test_baked_instance_matches_without_hiding_other_omissions(self):
+        self.mat["name"]="Wood • East"
+        baked=[dict(material="Wood",node="East")]
+        self.assertEqual(compare(self.src,self.doc,baked),[])
+        self.mat["name"]="Wood • West"
+        self.assertIn("no assigned",compare(self.src,self.doc,baked)[0])
     def test_unassigned(self):
         self.primitive.pop("material")
         self.assertIn("no assigned",compare(self.src,self.doc)[0])

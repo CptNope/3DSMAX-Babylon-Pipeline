@@ -24,10 +24,21 @@ async function readMap(folder,map,limit,color) {
         const image=sharp(bytes,{limitInputPixels:8192**2,ignoreIcc:!color,failOn:'warning'});
         const meta=await image.metadata();
         if(!['png','jpeg'].includes(meta.format)||meta.pages>1||meta.orientation>1)throw Error();
-        return await image.removeAlpha().toColourspace('srgb')
+        if(map.size!==undefined&&(meta.width!==map.size||meta.height!==map.size||meta.format!=='png'))
+            throw Error('unexpected dimensions');
+        const decoded=await image.removeAlpha().toColourspace('srgb')
             .resize(limit,limit,{fit:'inside',withoutEnlargement:true})
             .raw().toBuffer({resolveWithObject:true});
-    }catch{throw Error('use an upright, single image up to 64 megapixels');}
+        if(!color&&['gamma22','srgb'].includes(map.dataEncoding)){
+            const decode=x=>map.dataEncoding==='gamma22'?x**2.2:x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
+            const lut=Uint8Array.from({length:256},(_,i)=>Math.round(255*decode(i/255)));
+            for(let i=0;i<decoded.data.length;i+=3)decoded.data[i]=lut[decoded.data[i]];
+        }
+        return decoded;
+    }catch(e){
+        if(e.message==='unexpected dimensions')throw Error('expected a '+map.size+' px square PNG');
+        throw Error('use an upright, single image up to 64 megapixels');
+    }
 }
 function normalMap({data,info},height,flip) {
     const {width:w,height:h}=info;

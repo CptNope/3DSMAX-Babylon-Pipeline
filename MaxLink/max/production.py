@@ -243,7 +243,7 @@ def bake_selection(rt,root):
             api.outputPath=old_path
 
 
-def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False):
+def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False,surface=None):
     """Node runs as a child process on the staged GLB, never inside the Max scene."""
     out=source.with_name("processed.glb")
     args=["node",str(root/"process.mjs"),str(source),str(out)]
@@ -256,6 +256,7 @@ def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,trans
         if transmission: args.extend(["--glass","transmission"])
     if sky: args.append("--sky")
     if bakes: args.extend(["--bakes",str(bakes)])
+    if surface: args.extend(["--surface-bakes",str(surface)])
     proc=subprocess.run(args,cwd=root,capture_output=True,encoding="utf-8",errors="replace",
                         creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
     if proc.returncode:

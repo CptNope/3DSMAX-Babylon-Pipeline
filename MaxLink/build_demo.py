@@ -10,7 +10,7 @@ from pathlib import Path
 
 import bridge
 import example
-from sample_finishes import finishes
+from sample_finishes import finishes,table_maps
 
 ASSETS = bridge.RUNTIME
 VENDOR = ("engine-09.js", "Babylon-LICENSE.md", "NOTICE.md",
@@ -31,14 +31,15 @@ def build(destination):
         model = root / "Courtyard House.glb"
         profile=finishes(root)
         for earlier in (True,False):
-            example.make(source,shift=-.9 if earlier else 0,earlier=earlier)
+            example.make(source,shift=-.9 if earlier else 0,earlier=earlier,bake_table=True)
+            surface=table_maps(root,source)
             processed=root/("before.glb" if earlier else "after.glb")
             result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(processed), "--sky",
-                                     "--materials",str(profile)],
+                                     "--materials",str(profile),"--surface-bakes",str(surface)],
                                     capture_output=True, text=True)
             if result.returncode: raise RuntimeError(result.stderr)
             report = json.loads(result.stdout)
-            if report["warnings"] or report["mapsAdded"]!=7 or report["converted"]!=5:
+            if report["warnings"] or report["mapsAdded"]!=7 or report["converted"]!=5 or len(report["surfaceBakes"])!=1:
                 raise ValueError("Check the generated finishes "+str(report["warnings"]))
             shutil.copyfile(processed,model)
             payload=model.read_bytes()
@@ -54,7 +55,7 @@ def build(destination):
         manifest = bridge.read_json(destination / "model.json")
         shutil.copyfile(root/"before.glb",destination/"previous.glb")
         manifest.update(origin="MaxLink demo", demo=True,audit=dict(live["audit"],previous="previous.glb"),
-                        processing={key: report[key] for key in ("before","after","skyVertices","materials","mapsAdded","converted")})
+                        processing={key: report[key] for key in ("before","after","skyVertices","materials","mapsAdded","converted","surfaceBakes")})
         bridge.put_json(destination / "model.json", manifest)
         expected = {*ASSETS, *("vendor/" + name for name in VENDOR),
                     "scene.glb", "previous.glb", "model.json", "status.json"}
