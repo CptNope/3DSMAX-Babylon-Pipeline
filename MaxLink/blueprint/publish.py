@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 PUBLIC = ("index.html", "portfolio.css", "credits.txt", "albert-sans.woff2",
           "albert-sans-license.txt", "approach.jpg", "porch.webp", "living.webp",
           "kitchen.webp", "bedroom.webp", "site.webp")
-MODEL = "14a4031570bee6b2d38194f4893251758cd126a04c85c32d071fc4d19ef560bf"
+MODEL = "9424293b5964356b654d49d047306b35a08a670cc24b9bcc48a160c50a1bbe84"
 
 
 def source(name):
@@ -31,8 +31,9 @@ def publish_portfolio(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js"):
+    for name in ("model.json", "house.js", "light.png", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
+    shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
     data = json.loads((tour / "model.json").read_text(encoding="utf8"))
     with gzip.open(source("model.gz"), "rb") as stream:
@@ -45,6 +46,10 @@ def publish_portfolio(root, runtime, vendor):
     if any("uri" in item for key in ("buffers", "images") for item in doc.get(key, [])):
         raise ValueError("Portfolio content must be self-contained")
     (tour / "scene.glb").write_bytes(model)
+    lighting = data["bakedLight"]
+    if (lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size
+            or lighting["bytes"] != source("light.png").stat().st_size):
+        raise ValueError("Mismatched Blueprint lightmap")
 
     def customize(name, changes):
         path = tour / name
@@ -58,10 +63,11 @@ def publish_portfolio(root, runtime, vendor):
     customize("index.html", [
         ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
         ('<span id="firmLabel">', '<a href="../" id="workLink">Project &amp; credits</a><span id="firmLabel">'),
-        ('value="1.55" step=".1" id="sun"', 'value="3.65" step=".1" id="sun"'),
-        ('</head>', '<script defer src="house.js"></script></head>')])
+        ('value="1.55" step=".1" id="sun"', 'value="3.15" step=".1" id="sun"'),
+        ('</head>', '<script defer src="house.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
-        ("sky.intensity=1.04", "sky.intensity=.72"),
+        ("sky.intensity=1.04", "sky.intensity=.61"),
+        ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
         ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),
         ("data.info.triangles<80000 && data.info.meshes<250", "true"),
         ("shadows.bias=.00035;shadows.normalBias=.012;",

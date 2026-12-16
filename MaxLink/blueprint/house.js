@@ -15,12 +15,32 @@
  skyMesh.setVerticesData("position",pos);skyMesh.setVerticesData("color",col,false,4);skyMesh.setIndices(tri);
  const mat=new B.PBRMaterial("Daylight sky",scene);mat.unlit=true;mat.backFaceCulling=false;
  skyMesh.material=mat;skyMesh.isPickable=false;skyMesh.isVisible=false;
+ // Distant meadow and two ridgelines sit outside the walkable lawn. Keep them
+ // out of the model bounds, collision checks and directional shadow frustum.
+ const hills=new B.Mesh("Distant meadow",scene),land=[],tones=[],faces=[],segments=320;
+ const rings=[[27,-.84,.112,.172,.061],[52,-.81,.153,.213,.085],
+              [63,2.05,.094,.157,.089],[77,.5,.19,.25,.135],
+              [101,5.5,.238,.333,.259],[124,1,.47,.56,.48]];
+ for(const [i,[radius,height,r,g,b]] of rings.entries()){
+  for(let j=0;j<segments;j++){
+   const a=2*Math.PI*j/segments,k=i*segments+j,next=i*segments+(j+1)%segments;
+   const wave=Math.sin(5*a+i)+.45*Math.cos(12*a-i)+.18*Math.cos(27*a)+.09*Math.sin(82*a);
+   const y=height+(i===2?1.05:i===4?2.27:0)*wave;
+   land.push(radius*Math.cos(a),y,radius*Math.sin(a)-2);
+   const v=i>1?1+.076*wave:1;
+   tones.push(r*v,g*v,b*v,1);
+   if(i)faces.push(k-segments,k,next,k-segments,next,next-segments);
+  }
+ }
+ hills.setVerticesData("position",land);hills.setVerticesData("color",tones,false,4);hills.setIndices(faces);
+ hills.material=mat;hills.isPickable=false;hills.isVisible=false;
  let pivots;
  scene.onBeforeRenderObservable.add(()=>{
   if(!current||!active)return;
   const cam=scene.activeCamera;
   skyMesh.isVisible=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&["original","hdr"].includes($("look").value);
   if(skyMesh.isVisible)skyMesh.position.copyFrom(cam.position);
+  hills.isVisible=skyMesh.isVisible;
   if(!pivots){
    pivots=active.transformNodes.filter(n=>n.name.startsWith("Pivot_")).map(node=>{
     node.computeWorldMatrix(true);

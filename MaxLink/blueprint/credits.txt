@@ -13,6 +13,8 @@ Please retain the design credit and license and describe further changes.
 
 This interactive interpretation simplifies the room layout, stair, openings and
 fixtures and adds furniture, landscaping, an orchard, shading and camera views.
+The garden edition adds picket fencing, flowering borders, new cabinetry,
+upholstery and mantel details, and diffuse lighting baked in Blender Cycles.
 It is an independent web reconstruction built with assistance from OpenAI Codex
 using Three.js for modeling and Babylon.js for real-time presentation in MaxLink.
 It is a design visualization only and provides no architectural services or
