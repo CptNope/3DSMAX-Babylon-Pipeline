@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -24,6 +24,7 @@ async function run(){
   assert.equal(report.issues.numErrors,0);
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe",
     args:["--enable-unsafe-swiftshader"]});
+  await require("./inspection.cjs")(browser,url);
   await require("./presentation.cjs")(browser,url,dir,py);
   const p=await browser.newPage({viewport:{width:1050,height:720}});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
@@ -37,7 +38,10 @@ async function run(){
   await sleep(3100);assert.equal(await p.evaluate(()=>current.revision),1);
   await p.click("#follow");await rev(2);
   await p.evaluate(()=>{orbit.alpha=2.45;window.originalContainer=active;});
+  await p.click("#explodeTool");
+  assert(await p.isVisible("#toolOptions"));
   send(.4);await rev(3);
+  assert(await p.isHidden("#toolOptions"));
   const [same,x,angle]=await p.evaluate(()=>[active===window.originalContainer,active.meshes.find(m=>m.name.startsWith("Book ")).position.x,orbit.alpha]);
   assert(same,"Transform update must reuse the same Babylon container");
   assert(Math.abs(x+1.18)<1e-5);assert.equal(angle,2.45);

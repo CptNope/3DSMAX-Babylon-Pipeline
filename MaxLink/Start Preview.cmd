@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-if not exist "site\vendor\babylon.js" (
+if not exist "site\vendor\engine.js" (
   call npm ci --ignore-scripts --omit=dev --no-audit --no-fund
   if errorlevel 1 goto failed
   call npm run vendor

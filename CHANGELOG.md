@@ -1,5 +1,16 @@
 # MaxLink changes
 
+## 0.5.0
+
+[Explore Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Architectural review guide](MaxLink/docs/inspection.md)
+
+- Added orthographic floor plans, adjustable cut heights and tap-to-walk on named floor meshes.
+- Added reversible X, Y and Z sections, exploded views by height or named level, and point-to-point measurements in metres and decimal feet.
+- Replaced the two general Babylon.js scripts with one locally built engine bundle. The uncompressed engine and glTF loader dropped from 9,555,432 to 4,581,236 bytes. Model and texture sizes vary separately.
+- Kept device and review controls responsive during status checks. Browser tests now hold a sync request open while opening the device menu.
+
+Restart **Start Preview.cmd** after upgrading. If you build by hand, run `npm ci --ignore-scripts` followed by `npm run vendor` in MaxLink. Rebuild older website snapshots to use the new tools.
+
 ## 0.4.0
 
 [Tour the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Presentation guide](MaxLink/docs/presentations.md)

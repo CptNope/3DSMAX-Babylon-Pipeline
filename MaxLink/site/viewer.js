@@ -1,7 +1,7 @@
 "use strict";
 const B = BABYLON, $ = id => document.getElementById(id), V = B.Vector3;
 const canvas=$("view"), alertBox=$("alert");
-function note(message=""){ alertBox.hidden=!message; alertBox.textContent=message; }
+function note(message=""){ alertBox.hidden=!message; alertBox.textContent=message;if(message)$("loading").hidden=true; }
 window.addEventListener("error", e=>note(e.message || "Could not initialize the viewer."));
 const engine=new B.Engine(canvas,true,{stencil:true},true);
 const scene=new B.Scene(engine);
@@ -145,6 +145,7 @@ function tryPatch(data){
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
     const first=!current || data.title!==current.title;
+    inspection.close();
     let action="Loaded";
     if(tryPatch(data))action="Transforms updated";
     else{
@@ -163,6 +164,8 @@ async function load(data){
     presentation.stop();
     current=data;measure();if(first){mode(orbit);reset();}lighting();paint(data,action);
     presentation.load(data,first);
+    inspection.loaded();
+    $("loading").hidden=true;
     $("vr").disabled=false;
 }
 function guide(){return matchMedia("(pointer: coarse)").matches?"Drag to rotate · Pinch to zoom":"Drag to rotate · Scroll to zoom · Right drag to pan";}
@@ -172,21 +175,31 @@ async function read(name){
     if(!r.ok)throw Error("Preview server returned "+r.status);
     return r.json();
 }
+let polling=false;
+function deferPoll(){
+    return busy||!follow||navigating||current?.static||$("devices").open||$("viewDialog").open||presentation.running();
+}
 async function poll(){
-    if(busy||!follow||navigating||current?.static||$("devices").open||$("viewDialog").open||presentation.running())return;
-    busy=true;
+    if(polling||deferPoll())return;
+    // A background check must not swallow a tap on the device or review controls.
+    polling=true;
     try{
         const [data,status]=await Promise.all([read("model.json"),read("status.json")]);
-        if(!follow||navigating)return;
-        if(data.hash!==current?.hash||data.revision!==current?.revision)await load(data);
+        if(deferPoll())return;
+        if(!current)$("loading").textContent="Opening "+data.title+"…";
+        if(data.hash!==current?.hash||data.revision!==current?.revision){
+            busy=true;
+            try{await load(data);}finally{busy=false;}
+        }
         if(!follow||navigating)return;
         $("sync").textContent=data.static?"Snapshot":status.error?"Check export":"Watching folder";
         note(status.error||"");
     }catch(e){$("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
-    finally{busy=false;}
+    finally{polling=false;}
 }
 window.addEventListener("resize",()=>engine.resize());
 new ResizeObserver(()=>engine.resize()).observe(canvas);
 engine.runRenderLoop(()=>{presentation.tick();window.updateImmersive?.();scene.render();});
 presentation.init();
+inspection.init();
 poll();setInterval(poll,1500);

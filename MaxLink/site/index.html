@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/babylon.js"></script><script defer src="vendor/babylon.glTF2FileLoader.js"></script><script defer src="presentation.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="vendor/engine.js"></script><script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
@@ -41,6 +41,29 @@
 <button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button id="vr" disabled>VR &amp; phone</button></div>
 <div id="stage"><canvas id="view" tabindex="0" aria-label="Interactive 3D scene"></canvas>
+<div id="loading" role="status">Loading 3D viewer…</div>
+<div id="tools" hidden>
+<div class="toolRow" role="group" aria-label="Architecture tools">
+<button id="planTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h6m4 0h8M12 3v5m0 4v9"/></svg>Plan</button>
+<button id="sectionTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5zm0 0 9 5 9-5m-9 5v8M1 13l11 5 11-5"/></svg>Section</button>
+<button id="explodeTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Explode</button>
+<button id="measureTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure</button>
+</div>
+<div id="toolOptions" hidden>
+<select id="floors" aria-label="Plan level" hidden></select>
+<select id="axis" aria-label="Section axis" hidden><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select>
+<input id="amount" aria-label="Cut height or separation" type="range" min="0" max="1000" value="500">
+<output id="amountLabel" for="amount"></output>
+<button id="reverse" hidden>Flip</button>
+<select id="units" aria-label="Distance units" hidden><option value="m">Metres</option><option value="ft">Feet</option></select>
+<button id="clearMeasure" hidden>Clear</button>
+<button id="closeTool" aria-label="Exit architecture tools">Done</button>
+</div>
+</div>
+<canvas id="cutLines" hidden aria-hidden="true"></canvas>
+<svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
+<output id="length" hidden></output>
+<div id="planZoom" hidden><button id="zoomIn" aria-label="Zoom plan in">+</button><button id="zoomOut" aria-label="Zoom plan out">−</button></div>
 <div id="pad" hidden aria-label="Movement controls">
 <button data-dz="1" aria-label="Move forward">↑</button><button data-dx="-1" aria-label="Strafe left">←</button>
 <button data-dz="-1" aria-label="Move backward">↓</button><button data-dx="1" aria-label="Strafe right">→</button>

@@ -22,6 +22,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      index.html
      viewer.js
      presentation.js
+     inspection.js
      immersive.js
      style.css
      model.json
@@ -49,6 +50,8 @@ Upload the **contents of the snapshot folder** to a static HTTPS host. Keep all 
 The local address `127.0.0.1` always points to the device opening the link. Use the deployed HTTPS URL on a phone or Quest. The preview server intentionally listens only on your PC. No port forwarding or workstation access is needed for a hosted snapshot.
 
 ## Quest
+
+To choose a starting point visually, open [Plan](inspection.md) in the browser and tap a named walkable floor. Open **VR & phone** and select **Current walk position**. The review tools close when you open the device menu.
 
 Open the URL directly in Quest Browser. Select **VR & phone**, choose a starting view and wait for the WebXR capability check. **Enter VR** becomes available when the browser reports immersive VR support and Babylon finishes initializing. Accept the browser's prompt.
 

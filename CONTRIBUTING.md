@@ -34,7 +34,8 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | Viewer, loading, camera and revision controls | [viewer.js](MaxLink/site/viewer.js), [index.html](MaxLink/site/index.html), [style.css](MaxLink/site/style.css) |
 | Quest, touch, orientation and stereo cameras | [immersive.js](MaxLink/site/immersive.js) |
 | Guided playback, viewpoints, color previews and links | [presentation.js](MaxLink/site/presentation.js) |
-| Dependency copies, font files and notices | [vendor.cjs](MaxLink/vendor.cjs), [package.json](MaxLink/package.json) |
+| Plans, cuts, exploded geometry and dimensions | [inspection.js](MaxLink/site/inspection.js) |
+| Engine modules, bundling, fonts and notices | [engine-entry.mjs](MaxLink/engine-entry.mjs), [vendor.cjs](MaxLink/vendor.cjs), [package.json](MaxLink/package.json) |
 
 When adding a runtime file, include it in the website snapshot and the isolated browser fixture. Update the snapshot test and test serving under a URL subdirectory. Keep runtime dependencies local and preserve their notices. Pin dependency changes in both package files. Recheck transform patch behavior after Babylon upgrades.
 
@@ -47,6 +48,7 @@ When adding a runtime file, include it in the website snapshot and the isolated 
 | [Material unit tests](MaxLink/tests/test_material_review.py) | Fake Max material trees, duplicate names, bitmap loss, UV overrides, texture indices and synthetic GLB parsing |
 | [Browser integration](MaxLink/tests/browser.cjs) | Isolated server and inbox, GLB validation, controls, pause and resume, patch reuse, full replacement, invalid input and camera continuity |
 | [Device integration](MaxLink/tests/devices.cjs) | Emulated touch, motion access, stereo spacing, Quest 3 WebXR entry and exit, controller detection and teleport feature initialization |
+| [Architectural review](MaxLink/tests/inspection.cjs) | Plan projection, walk placement, both unit systems, section direction, restoring mesh transforms, touch input and opening the device menu during a pending sync check |
 | [Presentation integration](MaxLink/tests/presentation.cjs) | Play, pause, handoff to the device dialog, color comparison, saving a viewpoint, exporting settings and opening a new snapshot from a copied link |
 
 The tests use synthetic assets. The device tests use IWER in the test browser only. The suite does not verify that a controller can reach a particular floor on hardware, optical comfort, physical frame rate, V-Ray shading or a live Max save callback.

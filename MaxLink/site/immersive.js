@@ -70,7 +70,7 @@ function prepareXR(){
             return;
         }
         if(!xr){
-            const candidate=await scene.createDefaultXRExperienceAsync({
+            const candidate=await B.WebXRDefaultExperience.CreateAsync(scene,{
                 floorMeshes:floors,disableTeleportation:!floors.length,
                 disableDefaultUI:true,disableNearInteraction:true,disableHandTracking:true,
                 inputOptions:{doNotLoadControllerMeshes:true,disableOnlineControllerRepository:true}

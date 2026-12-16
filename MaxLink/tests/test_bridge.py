@@ -40,7 +40,7 @@ class Preview(unittest.TestCase):
         example.make(self.path,.8)
         new=self.publish()
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js']: (self.site/name).touch()
         with patch.object(bridge,'SITE',self.site): bridge.snapshot(export)
         self.assertEqual([p.name for p in export.glob('*.glb')],['scene.glb'])
         self.assertEqual((export/'scene.glb').read_bytes(),self.path.read_bytes())
@@ -58,7 +58,7 @@ class Preview(unittest.TestCase):
         path=self.root/"settings.json"
         bridge.put_json(path,review)
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js']: (self.site/name).touch()
         bridge.snapshot(self.root/"pack",site=self.site,review=path)
         result=bridge.read_json(self.root/"pack"/"model.json")["review"]
         self.assertEqual(result["views"][0]["name"],"Lobby")

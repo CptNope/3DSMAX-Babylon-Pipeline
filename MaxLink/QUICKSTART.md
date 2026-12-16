@@ -45,6 +45,10 @@ Open [the alternative port](http://127.0.0.1:8876/). Run a single bridge per wor
 | --- | --- |
 | Orbit | Drag to rotate, scroll to zoom, right-drag to pan. On touchscreens, drag and pinch. |
 | Walk | Use WASD or arrow keys to move and drag to look around. Double-click a horizontal surface to relocate. Touch devices show a movement pad. |
+| Plan | Pick a level and adjust the cut height. Tap a named floor to walk there. |
+| Section | Pick X, Y or Z, move the cut and choose Flip to see the opposite side. |
+| Explode | Move the slider to separate parts. [Level names](docs/inspection.md#separate-the-building) control grouping in a prepared model. |
+| Measure | Pick two surfaces in 3D, or select Plan first for a horizontal distance. Select Done to leave the tool. |
 | Reset camera | Reframe in Orbit or return to an outside view in Walk. |
 | Sunlight, Cast shadows, Wireframe | Change the local inspection view. These settings do not edit the GLB. |
 | Pause sync | Hold the current browser view while new exports arrive. Resume to load the latest revision. |

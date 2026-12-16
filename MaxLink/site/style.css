@@ -131,3 +131,47 @@ body.stereo #stage::after{content:"";position:absolute;left:50%;width:2px;top:0;
 }
 @media(max-width:355px){.bar button{padding-inline:5px;font-size:12px}#more{margin-right:0}}
 @media(max-height:460px){dialog{padding:10px 16px}.choice{padding-top:8px;margin-top:8px}#hint{bottom:6px;max-width:58%;left:66%}}
+#loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;color:var(--secondary);gap:14px;background:#e9eceb}
+#loading::before{content:"";width:26px;aspect-ratio:1;border-radius:50%;border:3px solid #bacbce;border-top-color:var(--teal);animation:loadspin .9s linear infinite}
+@keyframes loadspin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#loading::before{animation:none}}
+#tools{position:absolute;top:12px;left:12px;max-width:calc(100% - 24px);z-index:2;display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;pointer-events:none}
+.toolRow,#toolOptions,#planZoom{display:flex;align-items:center;gap:2px;background:var(--surface,#fff);color:var(--ink);border:1px solid #d3dcde;border-radius:8px;padding:3px;pointer-events:auto}
+#tools button{gap:6px;height:34px;padding:0 10px;font-size:13px;font-weight:600;color:#333d40}
+#tools svg{stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none;width:17px;height:17px}
+#tools button[aria-pressed=true],#tools #closeTool{border:0;border-radius:5px;background:var(--teal);color:white}
+#tools button:disabled{cursor:default}
+#toolOptions{gap:6px;max-width:100%;flex-wrap:wrap}
+#toolOptions select{height:32px;max-width:150px;font:inherit;border:0;background:white;color:var(--ink)}
+#toolOptions input{width:112px;min-width:62px;flex:1}
+#toolOptions output{padding-inline:4px;font-size:13px;min-width:50px}
+#tools #reverse,#tools #clearMeasure{color:var(--teal);padding:0 6px}
+#cutLines{position:absolute;inset:0;pointer-events:none}
+#dimension{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--teal);stroke-width:3;fill:white}
+#dimension path{fill:none}
+#length{position:absolute;pointer-events:none;font-size:14px;line-height:1.4;padding:5px 9px;border-radius:5px;background:#104e5c;color:#fff;transform:translate(-50%,-115%);white-space:nowrap}
+#planZoom{position:absolute;bottom:12px;right:12px}
+#planZoom button{font-size:23px;min-width:38px}
+body.phone #tools,body.playing #tools{display:none}
+body.measuring canvas{cursor:crosshair}
+body.planning canvas{cursor:grab}
+body.planning.measuring canvas{cursor:crosshair}
+body.planning canvas:active{cursor:grabbing}
+#alert{z-index:3;pointer-events:none}
+@media(max-width:950px),(pointer:coarse){
+  #tools{top:8px;left:8px;max-width:calc(100% - 16px)}
+  #tools button,#planZoom button{min-height:42px}
+  #toolOptions select{max-width:108px;font-size:13px}
+}
+@media(max-width:600px){
+  #tools{width:calc(100% - 16px);gap:4px}
+  .toolRow{width:100%;justify-content:space-evenly}
+  #tools button{padding:0 5px;gap:3px;font-size:12px;flex:1}
+  #tools svg{width:15px;height:15px}
+  #toolOptions{gap:4px}
+  #toolOptions input{max-width:104px}
+  #toolOptions output{font-size:12px}
+  #tools #closeTool{flex:none;padding-inline:10px}
+}
+@media(max-width:375px){#tools .toolRow svg{display:none}#toolOptions input{width:65px}#toolOptions select{max-width:86px}}
+@media(max-height:480px){#tools button{min-height:34px}#tools{top:4px;left:4px}}

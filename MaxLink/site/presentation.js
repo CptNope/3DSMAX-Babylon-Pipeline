@@ -74,6 +74,7 @@ const presentation=(()=>{
     }
     function visit(i){
         if(navigating||!views()[i])return;
+        inspection.close();
         stop();index=i;apply(views()[i]);update();
     }
     function stop(){
@@ -211,6 +212,7 @@ const presentation=(()=>{
     }
     function loadLink(){
         if(!current?.static||navigating)return;
+        inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
         const i=Number(args.get("view")),color=Number(args.get("finish"));
         if(args.has("view")&&Number.isInteger(i)&&i>=0&&i<fixed.length)visit(i);

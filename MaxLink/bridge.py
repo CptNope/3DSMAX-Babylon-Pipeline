@@ -164,8 +164,8 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor")
-    for f in ["index.html","viewer.js","immersive.js","presentation.js","style.css"]: shutil.copy2(site/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("babylon.js","babylon.glTF2FileLoader.js"))
+    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
     if presentation: public["review"]=presentation
