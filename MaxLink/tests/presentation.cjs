@@ -38,6 +38,7 @@ module.exports=async function presentationTest(browser,url,dir,python){
     assert.equal(await p.locator("#shots option").count(),6);
     await p.selectOption("#shots","5");assert.deepEqual(before,await position());
     await p.click("[aria-label='Walnut']");
+    await p.selectOption("#scheme","B");
     const wait=p.waitForEvent("download");
     await p.click("#downloadReview");
     const download=await wait;
@@ -49,6 +50,7 @@ module.exports=async function presentationTest(browser,url,dir,python){
     const hosted=url+"present/";
     await p.goto(hosted);
     await p.waitForFunction(()=>current?.static);
+    assert.equal(await p.inputValue("#scheme"),"B");
     assert.deepEqual(walnut,await color());
     await p.selectOption("#shots","5");assert.deepEqual(before,await position());
     await p.context().grantPermissions(["clipboard-write","clipboard-read"]);

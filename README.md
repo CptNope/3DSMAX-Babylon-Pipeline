@@ -22,11 +22,17 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.5.0
+## What you can do in 0.6.0
+
+Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the pool](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B), open **Sun** and switch between timber fins and bronze louvers. On a phone, open **Options** to find these controls.
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Compare options | [Name alternatives in Max](MaxLink/docs/design.md#prepare-design-alternatives) | Switch geometry while keeping one camera. All options are downloadable in the same GLB. |
+| Check afternoon shade | Set the date, coordinates, UTC offset and north in **Sun** | Play through a day or drag the time slider for a visual shadow study. |
+| Try finishes | Select a material and open **Texture library** | Preview procedural wood, concrete or terrazzo on surfaces with UVs. |
+| Collect comments | Select **Add pin** and tap a surface | Save a camera and note locally. Exchange notes as a separate file for the same model revision. |
 | Check room layouts | [Open Plan](MaxLink/docs/inspection.md) and select a level | Adjust the cut height, measure a clearance or tap a named floor to start walking there. |
 | Explain building assemblies | Use Section or Explode | Cut along any world axis or separate parts vertically by level. Done restores the model. |
 | Check a distance | Select Measure and pick two points | Read a horizontal distance in Plan or a surface-to-surface distance in 3D, in metres or decimal feet. |
@@ -60,6 +66,7 @@ flowchart LR
 The automated suite covers synthetic GLBs, processing, browser updates, simulated phone input and an emulated Quest 3 session. Live 3ds Max 2027.3 export, V-Ray rendering and physical device performance still require project-specific checks. The CPU sky bake approximates local occlusion. It does not solve global illumination. Proxy conversion and animation playback are outside this release.
 
 - [Quick start and controls](MaxLink/QUICKSTART.md)
+- [Design alternatives, sun studies, textures and pinned notes](MaxLink/docs/design.md)
 - [Plans, sections, exploded views and dimensions](MaxLink/docs/inspection.md)
 - [3ds Max settings, materials and sync on save](MaxLink/docs/max-vray.md)
 - [Website delivery, Quest and mobile controls](MaxLink/docs/devices.md)

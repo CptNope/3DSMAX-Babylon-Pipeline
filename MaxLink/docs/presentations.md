@@ -25,6 +25,8 @@ The first swatch restores the source color. On desktop, **Original** and **Show 
 
 ## Share one view
 
+The [texture library and design alternatives](design.md) also work in shared views. The link includes the current scheme code and finish choice. Notes and site coordinates remain separate.
+
 On a hosted snapshot, **Copy link** includes your camera position and target, navigation mode and finish in the URL fragment. The recipient needs access to the same deployed site. A link to a personal viewpoint does not transfer its name or your stored list. Screen proportions can change the framing.
 
 Do not put confidential material names in a link you intend to share publicly. The link grants no access to a private host. A snapshot saved on localhost still requires HTTPS deployment before a different device can open it.
@@ -33,7 +35,7 @@ Do not put confidential material names in a link you intend to share publicly. T
 
 Saved stops live in browser storage scoped to the site path, project title and model hash. During a same-title live update, the open viewer carries personal stops to the new revision. If storage is unavailable, export before leaving the tab. Saving a view does not publish it.
 
-1. Resume sync and verify the model. Select **Export tour settings** to download `maxlink-review.json`. It includes all viewpoint names and poses, the active finish and the model hash. It contains no model geometry.
+1. Resume sync and verify the model. Select **Export tour settings** to download `maxlink-review.json`. It includes all viewpoint names and poses, the active finish, the selected scheme when available and the model hash. It contains no model geometry.
 2. Review the file for private names. Drag it onto **Create Website.cmd** in the same MaxLink working directory. Alternatively run the following PowerShell command with your actual file path and a new destination.
 
    ```powershell

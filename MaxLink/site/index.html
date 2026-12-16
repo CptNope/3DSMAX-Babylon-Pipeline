@@ -3,18 +3,38 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine.js"></script><script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="vendor/engine-06.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
 <button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span></header>
 <aside id="panel">
+<section id="design" hidden>
+<h2>Design study</h2>
+<select id="scheme" aria-label="Design alternative" hidden></select>
+<div id="studyButtons">
+<button id="daylight" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/></svg>Sun</button>
+<button id="pinMode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Add pin</button>
+</div>
+<details id="pinList"><summary>Notes on this device (<span id="pinCount">0</span>)</summary>
+<ol id="pinRows"></ol>
+<div id="pinFiles"><button id="savePins">Export notes</button><button id="loadPins">Import</button></div>
+<input type="file" id="pinFile" accept=".json" hidden>
+<div id="pinStatus" role="status"></div></details>
+</section>
 <section id="finishes" hidden>
 <h2>Finish comparison</h2>
 <select id="material" aria-label="Material to preview"></select>
 <div id="swatches" role="group" aria-label="Finish colors"></div>
 <div class="compare"><span id="finishName"></span><button id="compare" hidden>Original</button></div>
 </section>
+<div id="textureBox" hidden>
+<select id="texture" aria-label="Texture for selected material">
+<option value="">Texture library</option><option value="5">White oak</option><option value="6">Cast concrete</option><option value="7">Terrazzo</option>
+</select>
+<small id="textureHelp"></small>
+</div>
 <section id="reviewActions" hidden>
 <h2>Presentation</h2>
 <button id="saveView">+ Save current view</button>
@@ -63,6 +83,16 @@
 <canvas id="cutLines" hidden aria-hidden="true"></canvas>
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
+<div id="markers"></div>
+<button id="pinHint" hidden>Tap a surface to add a note · Cancel</button>
+<section id="sunBar" aria-label="Sun study" hidden>
+<div class="sunRow"><button id="sunSite">New York</button><span id="sunReading"></span>
+<button id="sunOff" aria-label="Exit sun study">×</button></div>
+<div class="sunRow"><button id="sunPlay" aria-label="Play day">▶</button>
+<div id="dayRange"><svg viewBox="0 0 288 30" preserveAspectRatio="none" aria-hidden="true"><path id="arc"/></svg>
+<input id="time" type="range" min="0" max="1435" step="5" value="900" aria-label="Local time"></div>
+<output for="time" id="clock"></output></div>
+</section>
 <div id="planZoom" hidden><button id="zoomIn" aria-label="Zoom plan in">+</button><button id="zoomOut" aria-label="Zoom plan out">−</button></div>
 <div id="pad" hidden aria-label="Movement controls">
 <button data-dz="1" aria-label="Move forward">↑</button><button data-dx="-1" aria-label="Strafe left">←</button>
@@ -84,6 +114,24 @@
 </nav>
 <footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
 </main>
+<dialog id="siteDialog" aria-labelledby="siteTitle">
+<form id="siteForm">
+<h2 id="siteTitle">Sun study</h2>
+<p>New York is the example site. Enter the project's coordinates and the UTC offset for your chosen date.</p>
+<label>Date<input type="date" id="day" required min="1900-01-01" max="2100-12-31"></label>
+<label>Latitude °<input id="lat" type="number" min="-90" max="90" step="any" required></label>
+<label>Longitude °<input id="lon" type="number" min="-180" max="180" step="any" required></label>
+<label>UTC offset (hours)<input id="offset" type="number" min="-12" max="14" step=".25" required></label>
+<label>True north °<input id="north" type="number" min="-360" max="360" step="any" required></label>
+<p>East is positive. Measure north clockwise from the top of Plan. Coordinates stay on this page.</p>
+<div class="dialogTitle"><button type="button" id="siteCancel">Cancel</button><button class="primary">Apply</button></div>
+</form></dialog>
+<dialog id="pinDialog" aria-labelledby="pinTitle"><form id="pinForm">
+<h2 id="pinTitle">Review note</h2>
+<textarea rows="4" id="pinText" required maxlength="500" aria-label="Review note" placeholder="What should the team review?"></textarea>
+<p>Saved in this browser for this model revision. Export notes to share them separately.</p>
+<div class="dialogTitle"><button type="button" id="pinCancel">Cancel</button><button type="button" id="pinDelete">Delete</button><button class="primary">Save note</button></div>
+</form></dialog>
 <dialog id="viewDialog" aria-labelledby="saveTitle">
 <form id="capture">
 <h2 id="saveTitle">Save current view</h2>

@@ -1,5 +1,6 @@
 // Bundle only the browser engine modules used by MaxLink. Processing stays in Node.
 export { Engine } from "@babylonjs/core/Engines/engine.js";
+export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 export { Scene } from "@babylonjs/core/scene.js";
 export { Vector3, Matrix, Quaternion } from "@babylonjs/core/Maths/math.vector.js";
 export { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";

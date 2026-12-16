@@ -74,6 +74,7 @@ const presentation=(()=>{
     }
     function visit(i){
         if(navigating||!views()[i])return;
+        pins.cancel();
         inspection.close();
         stop();index=i;apply(views()[i]);update();
     }
@@ -143,9 +144,13 @@ const presentation=(()=>{
         const mat=materials.get(selected);
         if(!mat)return;
         const useOriginal=shade<0||comparing;
-        const color=useOriginal?mat.original:B.Color3.FromHexString(colors[shade][1]).toLinearSpace();
-        mat.ref.albedoColor.copyFrom(color);
-        $("finishName").textContent=useOriginal?"Original":colors[shade][0];
+        textures.restore(mat);
+        if(!useOriginal){
+            if(shade<colors.length)mat.ref.albedoColor.copyFrom(B.Color3.FromHexString(colors[shade][1]).toLinearSpace());
+            else textures.apply(mat,shade);
+        }
+        $("texture").value=!useOriginal&&shade>=colors.length?String(shade):"";
+        $("finishName").textContent=useOriginal?"Original":colors[shade]?.[0]||$("texture").selectedOptions[0].text;
         $("compare").hidden=shade<0;
         $("compare").textContent=comparing?"Show option":"Original";
         Array.from($("swatches").children).forEach((button,i)=>{
@@ -154,12 +159,16 @@ const presentation=(()=>{
     }
     function selectMaterial(name,option=-1){
         const previous=materials.get(selected);
-        if(previous)previous.ref.albedoColor.copyFrom(previous.original);
+        if(previous)textures.restore(previous);
         if(!materials.has(name))name=materials.keys().next().value||"";
         selected=name;shade=option;comparing=false;
         $("material").value=name;
         const mat=materials.get(selected);
+        $("textureBox").hidden=!mat;
         if(!mat)return;
+        $("texture").disabled=!mat.uv;
+        $("textureHelp").textContent=mat.uv?"":"This material needs UV channel 1.";
+        if(!mat.uv&&shade>=colors.length)shade=-1;
         const options=[["Original",mat.original.toGammaSpace().toHexString()],...colors];
         $("swatches").replaceChildren(...options.map(([label,hex],i)=>{
             const button=document.createElement("button"),chip=document.createElement("span");
@@ -176,9 +185,12 @@ const presentation=(()=>{
             if(!m.name||!m.albedoColor||m.unlit||m.alpha<1||m.subSurface?.isRefractionEnabled)continue;
             groups.set(m.name,groups.has(m.name)?null:m);
         }
+        const uv=new Map();
+        for(const m of active.meshes)if(m.getTotalVertices())
+            uv.set(m.material,uv.get(m.material)!==false&&m.isVerticesDataPresent("uv"));
         materials=new Map();
         for(const [name,ref] of groups)if(ref)
-            materials.set(name,{ref,original:ref.albedoColor.clone()});
+            materials.set(name,textures.capture(ref,uv.get(ref)));
         $("finishes").hidden=!materials.size;
         const names=[...materials.keys()].sort((a,b)=>a.localeCompare(b));
         $("material").replaceChildren(...names.map(name=>new Option(name,name)));
@@ -201,7 +213,7 @@ const presentation=(()=>{
         }
         // Restore the original before collecting swatches on an in-place patch.
         const old=materials.get(selected);
-        if(old && active.materials.includes(old.ref))old.ref.albedoColor.copyFrom(old.original);
+        if(old && active.materials.includes(old.ref))textures.restore(old);
         const preferred=first?data.review?.material:selected;
         const option=first?(data.review?.shade??-1):comparing?-1:shade;
         bindFinishes(preferred,option);
@@ -214,6 +226,7 @@ const presentation=(()=>{
         if(!current?.static||navigating)return;
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
+        if(args.has("scheme"))study.select(args.get("scheme"));
         const i=Number(args.get("view")),color=Number(args.get("finish"));
         if(args.has("view")&&Number.isInteger(i)&&i>=0&&i<fixed.length)visit(i);
         if(args.has("pose")){
@@ -229,14 +242,14 @@ const presentation=(()=>{
                 }
             }
         }
-        if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<colors.length&&materials.has(args.get("material")))
+        if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<=7&&materials.has(args.get("material")))
             selectMaterial(args.get("material"),color);
     }
     function init(){
         const narrow=matchMedia("(max-width:950px)");
         function placeFinishes(){
             if(narrow.matches)$("tour").after($("finishes"));
-            else $("panel").prepend($("finishes"));
+            else $("textureBox").before($("finishes"));
         }
         narrow.addEventListener("change",placeFinishes);placeFinishes();
         $("shots").onchange=e=>visit(Number(e.target.value));
@@ -244,6 +257,7 @@ const presentation=(()=>{
         $("prev").onclick=()=>visit((index+views().length-1)%views().length);
         $("play").onclick=play;$("end").onclick=stop;
         $("material").onchange=e=>selectMaterial(e.target.value);
+        $("texture").onchange=e=>{shade=e.target.value===""?-1:Number(e.target.value);comparing=false;finish();study.collapse();};
         $("compare").onclick=()=>{comparing=!comparing;finish();};
         $("saveView").onclick=()=>{
             stop();$("viewName").value="";$("viewDialog").showModal();$("viewName").focus();
@@ -262,6 +276,7 @@ const presentation=(()=>{
         };
         $("downloadReview").onclick=()=>{
             const data={version:1,hash:current.hash,views:views(),material:selected,shade:comparing?-1:shade};
+            if(!$("scheme").hidden)data.scheme=$("scheme").value;
             const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
             const link=document.createElement("a");link.href=href;link.download="maxlink-review.json";link.click();
             setTimeout(()=>URL.revokeObjectURL(href),1000);
@@ -273,6 +288,7 @@ const presentation=(()=>{
             const params=new URLSearchParams({material:selected,finish:comparing?-1:shade,mode:view.mode,
                 pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});
             if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
+            if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
             url.hash=params.toString();
             try{
                 await navigator.clipboard.writeText(url.href);$("share").textContent="Copied";
@@ -286,6 +302,6 @@ const presentation=(()=>{
         });
         window.addEventListener("hashchange",loadLink);
     }
-    return {init,load,tick,stop,visit,running:()=>!!animation,
+    return {init,load,tick,stop,visit,currentPose,apply,valid,running:()=>!!animation,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();

@@ -56,9 +56,12 @@ Leave the three processing options off for the first export. To use them, follow
 | Sync now | Requests an export with no prompts. Test this before enabling automatic sync. |
 | Selected objects only | Sends the current selection as a complete replacement preview. Turn it off for a full scene. |
 | Sync full scene on save | Watches a saved scene while the panel is open. The callback is off by default. |
-| Open incoming folder | Opens the local handoff directory. |
+| Preview | Opens the default local viewer on port 8765. Start the bridge first. |
+| Incoming | Opens the local handoff directory. |
 
-First save the scene, run **Export with options**, and check **Sync now**. The panel looks for an exporter class whose name contains both `khr` and `gltf`. If this fails, export manually. Manual GLBs still work without a panel report.
+First save the scene, run **Export with options** in the panel toolbar, and check **Sync now**. The panel looks for an exporter class whose name contains both `khr` and `gltf`. If this fails, export manually. Manual GLBs still work without a panel report.
+
+For two façade options in one GLB, preserve [scheme node names](design.md#prepare-design-alternatives) and UV channel 1 on surfaces you want to retexture. The toolbar lives inside the optional panel and does not install a permanent Max startup script.
 
 For automatic updates enable **Sync full scene on save**. The panel waits 750 ms after a matching save, then runs a full export on Max's UI thread. Large scenes can pause Max. Disable the checkbox or close the panel to remove the callback. Check the binding again after **Save As**, opening another file, a reset or a new scene. Selection sync and automatic full-scene sync are separate modes.
 

@@ -13,7 +13,7 @@ All paths start in `MaxLink/`.
 | `incoming/*.glb` | Artist, exporter or Max panel | Complete self-contained model. The newest file by modification time is considered. |
 | `incoming/MaxLink.json` | Max panel | Optional report matched to `MaxLink.glb` by SHA-256. |
 | `state/cache.json` | Python bridge | Previous hash, structure signature and eligible node transforms. |
-| `state/Courtyard House.glb` | Sample generator | Synthetic first-run source. |
+| `state/<temporary folder>/Courtyard House.glb` | Sample generator | Temporary input for a first run or sample upgrade. Existing imported projects stay in place. |
 | `site/<sha256>.glb` | Python bridge | Full model available for a first visit, a missed update or an incompatible patch. |
 | `site/model.json` | Python bridge | Latest accepted revision, metadata and optional transform patch. |
 | `site/status.json` | Python bridge | Empty object on success or an error message for a skipped input. |

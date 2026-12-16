@@ -35,6 +35,7 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | Quest, touch, orientation and stereo cameras | [immersive.js](MaxLink/site/immersive.js) |
 | Guided playback, viewpoints, color previews and links | [presentation.js](MaxLink/site/presentation.js) |
 | Plans, cuts, exploded geometry and dimensions | [inspection.js](MaxLink/site/inspection.js) |
+| Solar direction, alternatives, temporary materials and private notes | [study.js](MaxLink/site/study.js), [textures.js](MaxLink/site/textures.js), [pins.js](MaxLink/site/pins.js) |
 | Engine modules, bundling, fonts and notices | [engine-entry.mjs](MaxLink/engine-entry.mjs), [vendor.cjs](MaxLink/vendor.cjs), [package.json](MaxLink/package.json) |
 
 When adding a runtime file, include it in the website snapshot and the isolated browser fixture. Update the snapshot test and test serving under a URL subdirectory. Keep runtime dependencies local and preserve their notices. Pin dependency changes in both package files. Recheck transform patch behavior after Babylon upgrades.
@@ -44,6 +45,7 @@ When adding a runtime file, include it in the website snapshot and the isolated 
 | Test | Coverage |
 | --- | --- |
 | [Bridge unit tests](MaxLink/tests/test_bridge.py) | Duplicate revisions, transform changes, binary replacement, failed input, stale reports, cache retention and snapshots |
+| [Sun calculations](MaxLink/tests/solar.test.mjs) and [design review](MaxLink/tests/study.cjs) | Seasonal direction, north rotation, leap dates, alternatives, shadow casters, finish restoration and separate note imports |
 | [Processor tests](MaxLink/tests/processor.test.mjs) and [adapter tests](MaxLink/tests/test_production.py) | Static optimization, GLB validation, material mapping, UV binding, per-instance shading and simulated bake queue cleanup |
 | [Material unit tests](MaxLink/tests/test_material_review.py) | Fake Max material trees, duplicate names, bitmap loss, UV overrides, texture indices and synthetic GLB parsing |
 | [Browser integration](MaxLink/tests/browser.cjs) | Isolated server and inbox, GLB validation, controls, pause and resume, patch reuse, full replacement, invalid input and camera continuity |

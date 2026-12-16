@@ -23,6 +23,9 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      viewer.js
      presentation.js
      inspection.js
+     study.js
+     pins.js
+     textures.js
      immersive.js
      style.css
      model.json

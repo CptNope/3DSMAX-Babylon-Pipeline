@@ -47,7 +47,13 @@ function occluders(nodes){
 export function skyBake(doc){
     const nodes=[];
     doc.getRoot().listScenes()[0].traverse(n=>{if(n.getMesh())nodes.push(n);});
-    const bvh=occluders(nodes),ray=new Ray(),n=new Vector3(),u=new Vector3(),v=new Vector3();
+    // A fixed sky bake must not retain shadows from a hidden design alternative.
+    const common=nodes.filter(node=>{
+        for(let p=node;p;p=p.getParentNode())if(/^Scheme_[a-z0-9]{1,16}_.{1,60}?__/i.test(p.getName()))return false;
+        return true;
+    });
+    const bvh=common.some(n=>n.getMesh().listPrimitives().some(opaque))?occluders(common):null;
+    const ray=new Ray(),n=new Vector3(),u=new Vector3(),v=new Vector3();
     const up=new Vector3(0,1,0),right=new Vector3(1,0,0);
     let count=0;
     for(const node of nodes){
@@ -68,7 +74,7 @@ export function skyBake(doc){
                     const r=Math.sqrt((j+.5)/samples),phi=j*2.399963229728653;
                     ray.direction.copy(n).multiplyScalar(Math.sqrt(1-r*r))
                         .addScaledVector(u,r*Math.cos(phi)).addScaledVector(v,r*Math.sin(phi));
-                    const hit=bvh.raycastFirst(ray,DoubleSide,.002,3);
+                    const hit=bvh?.raycastFirst(ray,DoubleSide,.002,3);
                     if(hit)blocked+=1-hit.distance/3;
                 }
                 const c=Math.round(255*(1-.68*blocked/samples));
@@ -79,7 +85,7 @@ export function skyBake(doc){
             count+=a.getCount();
         }
     }
-    bvh.geometry.dispose();
+    bvh?.geometry.dispose();
     if(!count)throw Error('No eligible sky receivers. Use opaque meshes with normals and no vertex colors.');
     return count;
 }

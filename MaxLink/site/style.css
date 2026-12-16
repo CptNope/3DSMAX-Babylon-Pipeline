@@ -175,3 +175,47 @@ body.planning canvas:active{cursor:grabbing}
 }
 @media(max-width:375px){#tools .toolRow svg{display:none}#toolOptions input{width:65px}#toolOptions select{max-width:86px}}
 @media(max-height:480px){#tools button{min-height:34px}#tools{top:4px;left:4px}}
+aside.show{z-index:6}
+#studyButtons,#pinFiles,.sunRow{display:flex;align-items:center;gap:6px}
+#studyButtons{margin-top:8px}
+#studyButtons button{flex:1;gap:7px;color:var(--teal);font-weight:600;background:#e5eff1;white-space:nowrap}
+#studyButtons button[aria-pressed=true]{background:var(--teal);color:white;border-radius:6px;border:0}
+#studyButtons svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+#pinList{margin:10px 0 0;font-size:13px}
+#pinRows{padding-left:22px;max-height:200px;overflow:auto;margin:4px 0}
+#pinRows button{display:block;height:auto;min-height:32px;text-align:left;overflow-wrap:anywhere;padding:3px;width:100%}
+#pinFiles button{color:var(--teal);padding-inline:6px}
+#pinText,#siteForm input{border:1px solid #bdc9cc;max-width:100%;border-radius:6px;padding:8px;font:inherit;font-size:16px;color:inherit;background:white}
+#pinText{width:100%;resize:vertical}
+#siteForm label{justify-content:space-between;margin:8px 0}
+#siteForm input{width:51%}
+dialog form .dialogTitle{margin-top:14px}
+button.primary,#pinHint{background:var(--teal);color:white}
+#pinDelete{color:#9d371a}
+#markers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#markers button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);border-radius:50%;width:30px;height:30px;background:#923e22;border:2px solid white;color:white;font-weight:600;box-shadow:0 1px 5px #0004}
+#pinHint,#sunBar{position:absolute;left:50%;transform:translateX(-50%);bottom:16px;max-width:calc(100% - 20px);z-index:2}
+#pinHint{width:max-content;padding-inline:15px}
+body.placing #view{cursor:crosshair}
+body.placing #pad,body.phone #sunBar,body.phone #markers,body.playing #markers,body:has(#toolOptions:not([hidden])) #markers{display:none}
+#sunBar{width:450px;color:var(--ink);background:white;border-radius:10px;padding:5px 10px 10px;box-shadow:0 2px 10px #2234371c;border:1px solid #d3dcde}
+.sunRow{justify-content:space-between}
+.sunRow button{font-weight:600;color:var(--teal);padding:0 6px;min-height:32px;height:auto}
+#sunPlay{width:32px;background:#e9eff0}
+#sunOff{font-size:22px;font-weight:400}
+#sunReading{font-size:13px;color:var(--secondary)}
+#clock{width:52px;font-weight:600;text-align:center;font-size:16px}
+#dayRange{position:relative;height:34px;flex:1}
+#dayRange svg,#time{position:absolute;width:100%;height:100%;inset:0;fill:#fae2b4}
+#time{cursor:ew-resize}
+#textureBox{margin-top:-13px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+aside:has(#textureBox:not([hidden])) #finishes{border:0}
+#textureHelp{display:block;color:var(--secondary)}
+@media(max-width:950px){
+  #textureBox{margin-top:12px}
+  #studyButtons button,#pinFiles button,.sunRow button{min-height:40px}
+  aside.show{top:104px}
+  body:has(#sunBar:not([hidden])) #pad{bottom:120px}
+}
+@media(max-width:620px){aside.show{top:135px}#sunBar{padding:2px 6px 5px;bottom:8px}#sunSite,#sunReading{font-size:12px}.sunRow{gap:1px}}
+@media(max-height:480px){aside.show{top:86px;bottom:4px}#sunBar{bottom:4px;padding:0 6px 4px;max-width:55%}.sunRow button{min-height:30px}body:has(#sunBar:not([hidden])) #pad{bottom:6px}}

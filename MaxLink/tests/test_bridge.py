@@ -40,7 +40,7 @@ class Preview(unittest.TestCase):
         example.make(self.path,.8)
         new=self.publish()
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js']: (self.site/name).touch()
         with patch.object(bridge,'SITE',self.site): bridge.snapshot(export)
         self.assertEqual([p.name for p in export.glob('*.glb')],['scene.glb'])
         self.assertEqual((export/'scene.glb').read_bytes(),self.path.read_bytes())
@@ -58,7 +58,7 @@ class Preview(unittest.TestCase):
         path=self.root/"settings.json"
         bridge.put_json(path,review)
         (self.site/'vendor').mkdir()
-        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js']: (self.site/name).touch()
+        for name in ['index.html','style.css','viewer.js','immersive.js','presentation.js','inspection.js','study.js','pins.js','textures.js']: (self.site/name).touch()
         bridge.snapshot(self.root/"pack",site=self.site,review=path)
         result=bridge.read_json(self.root/"pack"/"model.json")["review"]
         self.assertEqual(result["views"][0]["name"],"Lobby")
@@ -72,5 +72,13 @@ class Preview(unittest.TestCase):
         for mod in [dict(name="  "),dict(mode="invalid"),dict(eye=[1,2]),dict(target=[0,1,0]),dict(eye=[0,0,float('inf')])]:
             with self.assertRaises(ValueError):
                 bridge.validate_review(dict(version=1,hash=self.first["hash"],views=[dict(view,**mod)]),self.first)
+    def test_design_settings(self):
+        view=dict(name="Entry",mode="orbit",eye=[0,1,0],target=[0,0,0])
+        review=dict(version=1,hash=self.first["hash"],views=[view],scheme="b",shade=7,
+                    notes=["private"],lat=12,lon=42)
+        result=bridge.validate_review(review,self.first)
+        self.assertEqual(result,dict(views=[view],scheme="B",material="",shade=7))
+        for mod in [dict(scheme=" "),dict(scheme="../"),dict(scheme=12),dict(shade=8)]:
+            with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
 
 if __name__=='__main__': unittest.main()

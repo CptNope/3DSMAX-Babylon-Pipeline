@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -20,10 +20,12 @@ async function run(){
   for(let i=0;i<100&&!output.includes("Watching");i++)await sleep(100);
   assert.match(output,/Watching/);
   const url=output.match(/http:\/\/127.0.0.1:\d+\//)[0];
-  const report=await require("gltf-validator").validateBytes(new Uint8Array(fs.readFileSync(file("state/Courtyard House.glb"))));
+  const sample=JSON.parse(fs.readFileSync(file("site/model.json")));
+  const report=await require("gltf-validator").validateBytes(new Uint8Array(fs.readFileSync(file("site/"+sample.file))));
   assert.equal(report.issues.numErrors,0);
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||"C:/Program Files/Google/Chrome/Application/chrome.exe",
     args:["--enable-unsafe-swiftshader"]});
+  await require("./study.cjs")(browser,url);
   await require("./inspection.cjs")(browser,url);
   await require("./presentation.cjs")(browser,url,dir,py);
   const p=await browser.newPage({viewport:{width:1050,height:720}});
@@ -32,15 +34,24 @@ async function run(){
   await p.goto(url);
   const rev=n=>p.waitForFunction(n=>current?.revision===n,n,{timeout:14000});
   await rev(1);
+  await p.selectOption("#scheme","B");
+  await p.selectOption("#texture","6");
   await p.click("#walk");assert(await p.evaluate(()=>scene.activeCamera===walk));
   await p.click("#orbit");await p.click("#wire");assert(await p.evaluate(()=>scene.forceWireframe));
   await p.click("#follow");send(0);
   await sleep(3100);assert.equal(await p.evaluate(()=>current.revision),1);
   await p.click("#follow");await rev(2);
+  // The new project title resets the study. Same-title revisions preserve it.
+  assert.equal(await p.inputValue("#scheme"),"A");
+  assert.equal(await p.inputValue("#texture"),"");
+  await p.selectOption("#scheme","B");
+  await p.selectOption("#texture","6");
   await p.evaluate(()=>{orbit.alpha=2.45;window.originalContainer=active;});
   await p.click("#explodeTool");
   assert(await p.isVisible("#toolOptions"));
   send(.4);await rev(3);
+  assert.equal(await p.inputValue("#scheme"),"B");
+  assert.equal(await p.inputValue("#texture"),"6");
   assert(await p.isHidden("#toolOptions"));
   const [same,x,angle]=await p.evaluate(()=>[active===window.originalContainer,active.meshes.find(m=>m.name.startsWith("Book ")).position.x,orbit.alpha]);
   assert(same,"Transform update must reuse the same Babylon container");
@@ -53,6 +64,8 @@ async function run(){
   const bytes=fs.readFileSync(room);
   bytes.write("Panel",bytes.indexOf("Crown"));fs.writeFileSync(room,bytes);
   await rev(4);
+  assert.equal(await p.inputValue("#scheme"),"B");
+  assert.equal(await p.inputValue("#texture"),"6");
   assert(await p.evaluate(()=>active!==window.originalContainer && orbit.alpha===2.45));
   assert.deepEqual(errors,[]);
   console.log("PASS • GLB validation, walk, wireframe, pause, folder sync, node patch, rejected input, full replacement and camera continuity");

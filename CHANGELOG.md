@@ -1,5 +1,17 @@
 # MaxLink changes
 
+## 0.6.0
+
+[Compare façade options](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B) · [Design review guide](MaxLink/docs/design.md)
+
+- Added solar direction and a daily playback timeline with manual location, date, UTC offset and north settings.
+- Added named geometry alternatives, two façade designs in Courtyard House and UVs for its box geometry. Shared links and tour settings remember the scheme.
+- Added three procedural textures and reversible surface previews.
+- Added camera-linked local notes with separate import and export for each model revision.
+- Grouped sync, export, preview and folder access in the optional Max panel toolbar. Live workstation verification remains open.
+
+Restart **Start Preview.cmd** to refresh the engine and generated example. Existing imported projects retain their files. Export new website folders for the new viewer. Older GLBs can still open without alternative names or texture coordinates.
+
 ## 0.5.0
 
 [Explore Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Architectural review guide](MaxLink/docs/inspection.md)

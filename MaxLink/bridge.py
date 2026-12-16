@@ -141,7 +141,7 @@ def validate_review(review,current):
     shade=review.get("shade",-1)
     if not isinstance(views,list) or not 1<=len(views)<=40:
         raise ValueError("Expected 1 to 40 views.")
-    if not isinstance(material,str) or len(material)>512 or type(shade)!=int or not -1<=shade<=4:
+    if not isinstance(material,str) or len(material)>512 or type(shade)!=int or not -1<=shade<=7:
         raise ValueError("Invalid finish setting.")
     def triple(value):
         return isinstance(value,list) and len(value)==3 and all(type(x) in (int,float) and abs(x)<1e8 for x in value)
@@ -155,7 +155,13 @@ def validate_review(review,current):
         if not triple(eye) or not triple(target) or math.dist(eye,target)<=.001:
             raise ValueError("Invalid viewpoint coordinates.")
         clean.append(dict(name=name.strip(),mode=mode,eye=eye,target=target))
-    return dict(views=clean,material=material,shade=shade)
+    result=dict(views=clean,material=material,shade=shade)
+    if "scheme" in review:
+        code=review["scheme"]
+        if not isinstance(code,str) or not code.isascii() or not code.isalnum() or len(code)>16:
+            raise ValueError("Invalid design alternative.")
+        result["scheme"]=code.upper()
+    return result
 
 def snapshot(folder,site=None,review=None):
     site=SITE if site is None else site
@@ -164,8 +170,8 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("babylon.js","babylon.glTF2FileLoader.js"))
-    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","style.css"]: shutil.copy2(site/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine.js","babylon.js","babylon.glTF2FileLoader.js"))
+    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","style.css"]: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
     if presentation: public["review"]=presentation
@@ -184,13 +190,15 @@ if __name__=="__main__":
     if args.review and not args.snapshot: parser.error("--review requires --snapshot")
     if args.snapshot: snapshot(args.snapshot,review=args.review)
     else:
-        if not (SITE/"model.json").is_file():
+        previous=read_json(SITE/"model.json")
+        if not (SITE/"model.json").is_file() or (previous.get("sample") and previous.get("sampleVersion")!=6):
             from example import make
             STATE.mkdir(exist_ok=True)
-            demo=STATE/"Courtyard House.glb"
-            make(demo)
-            initial=publish(demo)
-            put_json(SITE/"model.json",dict(initial,sample=True))
+            with tempfile.TemporaryDirectory(dir=STATE) as tmp:
+                demo=Path(tmp)/"Courtyard House.glb"
+                make(demo)
+                initial=publish(demo)
+            put_json(SITE/"model.json",dict(initial,sample=True,sampleVersion=6))
             put_json(SITE/"status.json",{})
         with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Viewer,directory=str(SITE))) as http:
             url=f"http://127.0.0.1:{http.server_port}/"

@@ -26,7 +26,7 @@ scene.activeCamera=orbit;orbit.attachControl(canvas,true);
 function measure(){
     let lo=new V(Infinity,Infinity,Infinity),hi=lo.negate();
     for(const m of active.meshes){
-        if(!m.getTotalVertices())continue;
+        if(!m.isEnabled()||!m.getTotalVertices())continue;
         m.computeWorldMatrix(true);
         const box=m.getBoundingInfo().boundingBox;
         lo=V.Minimize(lo,box.minimumWorld);hi=V.Maximize(hi,box.maximumWorld);
@@ -75,7 +75,7 @@ canvas.ondblclick=()=>{
 };
 $("orbit").onclick=()=>mode(orbit);$("walk").onclick=()=>mode(walk);$("reset").onclick=reset;
 $("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classList.toggle("show"));
-$("sun").oninput=()=>sun.intensity=Number($("sun").value);
+$("sun").oninput=()=>{if(study.visible())study.render();else sun.intensity=Number($("sun").value);};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
     shadows?.dispose();shadows=null;
@@ -83,7 +83,15 @@ function lighting(){
     shadows=new B.ShadowGenerator(1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
-    for(const m of active.meshes)if(m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+    for(const m of active.meshes)if(m.isEnabled()&&m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+}
+function refreshGeometry(){
+    const next=active.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));
+    if(xr&&(next.length!==floors.length||next.some((m,i)=>m!==floors[i]))){xr.dispose();xr=null;}
+    floors=next;
+    measure();study.render();lighting();
+    const stat=$("floorCount");
+    if(stat)stat.textContent=floors.length;
 }
 $("shade").onchange=lighting;
 $("follow").onclick=()=>{
@@ -108,6 +116,7 @@ function paint(data,action){
     }
     for(const [label,value] of Object.entries(stats)){
         const term=document.createElement("dt"),val=document.createElement("dd");
+        if(label==="VR floors")val.id="floorCount";
         term.textContent=label;val.textContent=value.toLocaleString();$("details").append(term,val);
     }
     $("notes").replaceChildren();
@@ -145,7 +154,7 @@ function tryPatch(data){
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
     const first=!current || data.title!==current.title;
-    inspection.close();
+    inspection.close();study.close();pins.cancel();
     let action="Loaded";
     if(tryPatch(data))action="Transforms updated";
     else{
@@ -157,12 +166,12 @@ async function load(data){
         for(const l of staged.lights)l.setEnabled(false);
         staged.addAllToScene();scene.activeCamera=camera;
         active=staged; previous?.dispose();
-        floors=active.meshes.filter(m=>m.getTotalVertices() && /^(floor|walkable)/i.test(m.name));
         if(xr){xr.dispose();xr=null;}
         if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
     presentation.stop();
-    current=data;measure();if(first){mode(orbit);reset();}lighting();paint(data,action);
+    current=data;study.bind(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
+    pins.load(data);
     presentation.load(data,first);
     inspection.loaded();
     $("loading").hidden=true;
@@ -177,7 +186,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    return busy||!follow||navigating||current?.static||$("devices").open||$("viewDialog").open||presentation.running();
+    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running();
 }
 async function poll(){
     if(polling||deferPoll())return;
@@ -202,4 +211,6 @@ new ResizeObserver(()=>engine.resize()).observe(canvas);
 engine.runRenderLoop(()=>{presentation.tick();window.updateImmersive?.();scene.render();});
 presentation.init();
 inspection.init();
+study.init();
+pins.init();
 poll();setInterval(poll,1500);

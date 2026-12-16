@@ -8,13 +8,14 @@ def make(path,shift=0):
          "nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[]}
     data=bytearray()
     def stream(points):
+        dim=len(points[0])
         ix=len(doc["accessors"])
-        doc["bufferViews"].append(dict(buffer=0,byteOffset=len(data),byteLength=len(points)*12,target=34962))
-        for v in points: data.extend(struct.pack("<3f",*v))
-        doc["accessors"].append(dict(bufferView=ix,componentType=5126,type="VEC3",count=len(points),
+        doc["bufferViews"].append(dict(buffer=0,byteOffset=len(data),byteLength=len(points)*4*dim,target=34962))
+        for v in points: data.extend(struct.pack(f"<{dim}f",*v))
+        doc["accessors"].append(dict(bufferView=ix,componentType=5126,type=f"VEC{dim}",count=len(points),
             min=list(map(min,zip(*points))),max=list(map(max,zip(*points)))))
         return ix
-    box=[]; normals=[]
+    box=[]; normals=[]; uv=[]
     for side in (-1,1):
         for axis in range(3):
             for a,b in [(-1,-1),(1,-1),(1,1),(-1,-1),(1,1),(-1,1)]:
@@ -22,7 +23,8 @@ def make(path,shift=0):
                 normal=[side,0,0]
                 box.append(point[-axis:]+point[:-axis])
                 normals.append(normal[-axis:]+normal[:-axis])
-    cube=dict(POSITION=stream(box),NORMAL=stream(normals))
+                uv.append(((a+1)/2,(b+1)/2) if axis==2 else ((b+1)/2,(a+1)/2))
+    cube=dict(POSITION=stream(box),NORMAL=stream(normals),TEXCOORD_0=stream(uv))
     def pt(i,j):
         a=i*math.pi/4
         b=(j/5-.5)*math.pi
@@ -48,8 +50,10 @@ def make(path,shift=0):
             doc["meshes"].append(dict(name=m,primitives=[dict(attributes=leaf if round else cube,material=list(palette).index(m))]))
         i=len(doc["nodes"])
         doc["scenes"][0]["nodes"].append(i)
-        doc["nodes"].append(dict(name=name+" "+str(i),mesh=meshes[key],translation=[x,y,z],scale=[w,h,d],
-            rotation=[0,math.sin(angle/2),0,math.cos(angle/2)]))
+        # Keep revision hashes stable across small platform differences in sin/cos.
+        vector=lambda *values:[float(f"{v:.9f}") for v in values]
+        doc["nodes"].append(dict(name=name+" "+str(i),mesh=meshes[key],translation=vector(x,y,z),scale=vector(w,h,d),
+            rotation=vector(0,math.sin(angle/2),0,math.cos(angle/2))))
     block("Plinth","limestone",0,-.38,0,16,.45,12)
     block("Floor terrace","sand",0,-.09,-1.75,15.8,.14,8.3)
     block("Pool","pool",0,-.13,4.2,15.65,.075,3.23)
@@ -58,7 +62,9 @@ def make(path,shift=0):
     block("Rear wall","plaster",0,1.73,-4.39,11.4,3.06,.18)
     block("West wall","plaster",-5.52,1.73,-1.64,.18,3.06,5.5)
     block("East core","cedar",3.96,1.73,-2.2,2.78,3.06,4.32)
-    for i in range(18): block("Screen","oak",2.62+.16*i,1.72,.68,.067,3.05,.39,angle=.28)
+    for i in range(18): block("Scheme_A_Timber_fins__Screen","oak",2.62+.16*i,1.72,.68,.067,3.05,.39,angle=.28)
+    for i in range(10): block("Scheme_B_Bronze_louvers__Blade","bronze",3.98,.35+.31*i,.68,2.83,.07,.62)
+    for x in (2.58,5.38): block("Scheme_B_Bronze_louvers__Frame","bronze",x,1.73,.64,.07,3.06,.18)
     for i in range(7):
         x=-5.4+i*1.32
         block("Mullion","charcoal",x,1.73,1.07,.052,3.06,.08)
