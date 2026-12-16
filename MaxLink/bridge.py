@@ -89,7 +89,12 @@ def publish(source,site=SITE,state=STATE):
                   processing=report.get("processing"),identity=revisions.stamp(report.get("objects",{})),
                   project=report.get("project") or revisions.stamp([name,source.name]))
         target=site/meta["file"]
-        if all(old.get(k)==v for k,v in meta.items()) and target.exists():
+        if target.exists() and all(old.get(k)==v for k,v in meta.items() if k not in ("processing","warnings")):
+            # A freshly rendered image and a verified cache hit can produce identical bytes.
+            # Refresh the diagnostics without replacing the previous design revision.
+            if any(old.get(k)!=meta[k] for k in ("processing","warnings")):
+                old.update(meta,reportRevision=old.get("reportRevision",0)+1)
+                put_json(site/"model.json",old)
             return old
         meta.update(revision=old.get("revision",0)+1,updated=datetime.datetime.now(datetime.timezone.utc).isoformat())
         same=(old.get("hash")==cached.get("hash") and cached.get("revision")==old.get("revision")

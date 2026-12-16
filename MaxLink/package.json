@@ -1,12 +1,12 @@
 {
  "name": "maxlink-preview",
  "private": true,
- "version": "0.11.0",
+ "version": "0.12.0",
  "scripts": {
   "vendor": "node vendor.cjs",
   "test": "python -B -m unittest discover -s tests",
   "test:browser": "node tests/browser.cjs",
-  "test:process": "node --test tests/processor.test.mjs tests/solar.test.mjs tests/bakes.test.mjs",
+  "test:process": "node --test tests/processor.test.mjs tests/solar.test.mjs tests/bakes.test.mjs tests/budget.test.mjs",
   "process": "node process.mjs"
  },
  "dependencies": {

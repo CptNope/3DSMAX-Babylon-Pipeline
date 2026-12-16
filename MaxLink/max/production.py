@@ -243,7 +243,7 @@ def bake_selection(rt,root):
             api.outputPath=old_path
 
 
-def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False,surface=None):
+def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False,surface=None,quest=False):
     """Node runs as a child process on the staged GLB, never inside the Max scene."""
     out=source.with_name("processed.glb")
     args=["node",str(root/"process.mjs"),str(source),str(out)]
@@ -254,6 +254,7 @@ def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,trans
         profile_path.write_text(json.dumps(profile(rt,rt.selection if selected else rt.objects,stage if recover else None)),encoding="utf8")
         args.extend(["--materials",str(profile_path)])
         if transmission: args.extend(["--glass","transmission"])
+    if quest: args.append("--quest")
     if sky: args.append("--sky")
     if bakes: args.extend(["--bakes",str(bakes)])
     if surface: args.extend(["--surface-bakes",str(surface)])

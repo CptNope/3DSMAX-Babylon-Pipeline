@@ -116,6 +116,11 @@ function paint(data,action){
         if(job.mapsAdded)stats["Recovered map slots"]=job.mapsAdded;
         if(job.surfaceBakes?.length)stats["Baked finishes"]=job.surfaceBakes.length;
         if(job.completeMaps)stats["Complete maps"]=job.completeMaps;
+        if(job.bakeCache){
+            stats["Bakes reused"]=job.bakeCache.reused;
+            if(job.bakeCache.stale)stats["Need a new bake"]=job.bakeCache.stale;
+        }
+        if(job.gpu)stats["Est. GPU memory"]=(job.gpu.total/1048576).toFixed(1)+" MiB";
     }
     for(const [label,value] of Object.entries(stats)){
         const term=document.createElement("dt"),val=document.createElement("dd");
@@ -135,6 +140,27 @@ function paint(data,action){
     if(!floors.length)issues.push("Name walkable meshes Floor… or Walkable… in Max to enable VR teleportation.");
     if(!issues.length)issues.push(data.origin==="3ds Max"?"No material flags from the Max scan.":"GLB loaded. Materials have not been scanned in Max.");
     for(const s of issues){const p=document.createElement("p");p.textContent=s;$("notes").append(p);}
+    if(job?.gpu){
+        const g=job.gpu,mb=n=>(n/1048576).toFixed(1)+" MiB";
+        const budget=document.createElement("details"),header=document.createElement("summary");
+        header.textContent=g.quest?"Quest texture budget":"GPU memory estimate";
+        const amount=document.createElement("p");
+        amount.textContent=g.quest?mb(g.textures)+" of "+mb(g.limit)+" texture target. "+g.resized+" images reduced.":
+            mb(g.textures)+" in textures. "+g.images+" images.";
+        budget.append(header,amount);
+        if(g.quest){
+            const meter=document.createElement("meter");
+            meter.min=0;meter.max=g.limit;meter.value=Math.min(g.limit,g.textures);
+            meter.setAttribute("aria-label","Estimated texture memory against target");
+            budget.append(meter);
+        }
+        const detail=document.createElement("p");
+        detail.textContent=(g.resized?mb(g.original-g.textures)+" saved. ":"")+
+            (g.largest?"Longest edge "+g.largest+" px. ":"")+mb(g.geometry)+" in geometry. "+
+            "Estimate includes RGBA8 textures with mipmaps and mesh buffers for one revision. Excludes render targets and browser overhead.";
+        budget.append(detail);
+        $("notes").append(budget);
+    }
     if(job?.surfaceBakes?.length){
         const list=document.createElement("details"),title=document.createElement("summary");
         title.textContent="Baked finishes · "+job.surfaceBakes.length;
@@ -236,6 +262,8 @@ async function poll(){
         if(data.hash!==current?.hash||data.revision!==current?.revision){
             busy=true;
             try{await load(data);}finally{busy=false;}
+        }else if(data.reportRevision!==current.reportRevision){
+            current=data;paint(data,"Report updated");
         }
         if(!follow||navigating)return;
         $("sync").textContent=data.static?"Snapshot":status.error?"Check export":"Watching folder";

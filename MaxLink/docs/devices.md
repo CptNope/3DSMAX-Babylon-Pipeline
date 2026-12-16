@@ -2,6 +2,8 @@
 
 [Quick start](../QUICKSTART.md) · [Floor naming](max-vray.md#name-walking-surfaces) · [Troubleshooting](troubleshooting.md)
 
+Before publishing, try [Optimize textures for Quest](sync-and-memory.md#quest-texture-profile) on the Max panel or process the GLB with `--quest`. Review the texture estimate on the authoring PC. Check the headset under typical viewing conditions.
+
 One exported folder serves desktop, handheld and headset modes. Your workstation can go offline after you upload that folder to a suitable host. The hosted experience stays at the exported revision until you replace it.
 
 Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) first. Its [Pages workflow](../../.github/workflows/pages.yml) builds the generated pavilion on main-branch changes to MaxLink or the workflow. It can also run manually from Actions. Keep Pages set to **GitHub Actions**. The public build deliberately ignores local snapshots and the incoming directory. Host client work separately.

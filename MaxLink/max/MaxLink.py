@@ -15,13 +15,14 @@ def scene_id():
 review_tools=runpy.run_path(str(Path(__file__).with_name("material_review.py")))
 production=runpy.run_path(str(Path(__file__).with_name("production.py")))
 surface_tools=runpy.run_path(str(Path(__file__).with_name("surface_bake.py")))
+BakeCache=runpy.run_path(str(Path(__file__).with_name("bake_cache.py")))["BakeCache"]
 tracking=runpy.run_path(str(ROOT/"revisions.py"))
 
 def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None,reuse=True,quest=False):
     started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
@@ -39,12 +40,27 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         found=list(stage.glob("*.glb"))
         if len(found)!=1: raise RuntimeError("Use Export with options and choose GLB binary.")
         data=found[0]
-        surface=plan(data) if plan else None
-        if plan and not surface: return None
+        recover=convert and recover
+        transmission=convert and transmission
+        cache=BakeCache(ROOT,scene_id())
+        surface=None
+        if plan:
+            manifest=plan(data,cache)
+            if manifest is False: return None
+            surface=cache.assemble(data,manifest)
+            if not surface: return None
+        elif reuse and cache.records and not bakes:
+            scope=list(rt.selection if selected else rt.objects)
+            cache.split(rt,data,scope,tracking,[],allow_files=convert and recover)
+            surface=cache.assemble(data)
+            if surface or cache.stale: convert=True
+        if cache.stale:
+            issues=[name+" • cached finish changed or unavailable. Plan surface bakes again." for name in cache.stale]+issues
         stats=None
-        if optimize or convert or sky or bakes or surface:
+        if optimize or convert or sky or bakes or surface or quest or cache.stale:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest)
+            if surface or cache.stale: stats["bakeCache"]=cache.report()
             issues=stats["warnings"]+issues
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
         doc=review_tools["glb_header"](data)
@@ -67,8 +83,15 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
-        if surface:
-            message+=f"\nBaked finishes on {len(stats['surfaceBakes'])} objects.\n{surface}"
+        if stats and stats.get("gpu"):
+            mem=stats["gpu"]
+            message+=f"\nEstimated textures {mem['textures']/1048576:.1f} MiB. Geometry {mem['geometry']/1048576:.1f} MiB. Reduced {mem['resized']} images."
+            if mem["overBudget"]: message+=" Texture target exceeded."
+        if surface or cache.stale:
+            message+=f"\nBakes • {len(cache.reused)} reused, {cache.rendered} rendered, {len(cache.stale)} need review."
+            if plan and manifest: message+="\n"+str(manifest)
+            try: cache.commit()
+            except OSError: message+="\nPreview sent. Could not save the bake index."
         return message
 
 class Panel(W.QDialog):
@@ -103,6 +126,12 @@ class Panel(W.QDialog):
             self.convert.toggled.connect(setting.setEnabled)
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
         for check in (self.optimize,self.convert,self.recover,self.transmission,self.sky): layout.addWidget(check)
+        self.quest=W.QCheckBox("Optimize textures for Quest (1K, 96 MiB target)")
+        self.reuse=W.QCheckBox("Reuse verified surface bakes on sync")
+        self.reuse.setChecked(True)
+        self.reuse.setToolTip("Clear to bypass cached maps on sync or force a fresh render of the planned targets.")
+        layout.addWidget(self.quest)
+        layout.addWidget(self.reuse)
         row=W.QHBoxLayout()
         self.bake_size=W.QComboBox()
         self.bake_size.addItems(["512 px","1024 px","2048 px"])
@@ -154,23 +183,31 @@ class Panel(W.QDialog):
                 self.note.setPlainText("No automatic surface bakes needed or supported.\n"+
                                        surface_tools["describe"]([],notes))
                 return
-            def confirm(source):
+            def confirm(source,cache):
                 checked=surface_tools["preflight"](ROOT,source,jobs)
                 ready=checked["ready"]
                 notes.extend(s["node"]+" • "+s["reason"] for s in checked["skipped"])
-                summary=surface_tools["describe"](ready,notes)
+                missing=cache.split(rt,source,list(rt.objects),tracking,ready,
+                    reuse=self.reuse.isChecked(),allow_files=self.convert.isChecked() and self.recover.isChecked(),
+                    excluded={s["node"] for s in checked["skipped"]})
+                notes.extend(cache.notes)
+                notes.extend(name+" • reuse verified maps" for name in cache.reused)
+                notes.extend(name+" • stale, plan again" for name in cache.stale)
+                summary=f"{len(cache.reused)} reused • "+surface_tools["describe"](missing,notes)
                 self.note.setPlainText(summary)
-                if not ready: return None
+                if not ready: return False
                 dialog=W.QMessageBox(self)
                 dialog.setWindowTitle("V-Ray surface bake")
-                dialog.setText(f"Bake the eligible {scope} at {size} px and sync the full scene?\n"+summary.splitlines()[0])
-                dialog.setInformativeText("Show Details lists targets and exclusions. This runs material translation. Use a scene copy, as baking may mark it modified. Later syncs do not reuse these maps.")
+                action=f"Render changed finishes in the {scope} at {size} px" if missing else "Reuse existing bakes"
+                dialog.setText(action+" and sync the full scene?\n"+summary.splitlines()[0])
+                dialog.setInformativeText("Show Details lists targets and exclusions. This runs material translation. Use a scene copy, as baking may mark it modified. Verified bakes can be reused on later syncs.")
                 dialog.setDetailedText(summary)
                 dialog.setStandardButtons(W.QMessageBox.Yes|W.QMessageBox.No)
                 dialog.setDefaultButton(W.QMessageBox.No)
-                if dialog.exec()!=W.QMessageBox.Yes: return None
-                return surface_tools["render"](rt,ROOT,source,nodes,checked)
-            result=send(convert=True,plan=confirm,sky=self.sky.isChecked(),
+                if dialog.exec()!=W.QMessageBox.Yes: return False
+                if not missing: return None
+                return surface_tools["render"](rt,ROOT,source,nodes,dict(checked,ready=missing))
+            result=send(convert=True,plan=confirm,sky=self.sky.isChecked(),quest=self.quest.isChecked(),
                         recover=self.convert.isChecked() and self.recover.isChecked(),
                         transmission=self.convert.isChecked() and self.transmission.isChecked())
             if result: self.note.setPlainText(result+"\n"+self.note.toPlainText())
@@ -191,7 +228,7 @@ class Panel(W.QDialog):
         manifest=None
         try:
             manifest=production["bake_selection"](rt,ROOT)
-            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest,
+            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest,quest=self.quest.isChecked(),
                         recover=self.recover.isChecked(),transmission=self.transmission.isChecked())
             self.note.setPlainText(result+"\n"+str(manifest))
         except Exception as e:
@@ -258,7 +295,8 @@ class Panel(W.QDialog):
         if self.events is not None:self.events.enabled=False
         try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
                                          self.convert.isChecked(),self.sky.isChecked(),recover=self.recover.isChecked(),
-                                         transmission=self.transmission.isChecked()))
+                                         transmission=self.transmission.isChecked(),reuse=self.reuse.isChecked(),
+                                         quest=self.quest.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))

@@ -1,5 +1,14 @@
 # MaxLink changes
 
+## 0.12.0
+
+[Reuse and memory guide](MaxLink/docs/sync-and-memory.md) · [Live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)
+
+- Added project-local reuse for verified surface bakes. Object-space finishes can move with the furniture. Planning renders again only for targets that need it.
+- Added Quest texture sizing for embedded, recovered and baked images, including a configurable CLI memory target.
+- Added texture and geometry estimates to processed exports. Diagnostics-only updates preserve the previous design revision.
+- Max integration and physical headset performance still require workstation tests.
+
 ## 0.11.0
 
 [Surface baking guide](MaxLink/docs/surface-baking.md) · [Generated marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)

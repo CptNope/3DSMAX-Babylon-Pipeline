@@ -17,6 +17,19 @@ class Preview(unittest.TestCase):
         return bridge.publish(self.path,self.site,self.state)
     def test_noop(self):
         self.assertEqual(self.publish(),self.first)
+    def test_cache_hit_preserves_prior_revision(self):
+        example.make(self.path,.4)
+        second=self.publish()
+        for count in (0,1):
+            receipt=dict(sha256=second["hash"],processing=dict(bakeCache=dict(reused=count)))
+            bridge.put_json(self.path.with_suffix(".json"),receipt)
+            result=self.publish()
+            self.assertEqual(result["revision"],2)
+            self.assertEqual(result["processing"]["bakeCache"]["reused"],count)
+            self.assertEqual(result["audit"]["previous"],self.first["file"])
+            self.assertEqual(result["audit"]["history"],second["audit"]["history"])
+        self.assertEqual(result,self.publish())
+
     def test_transform(self):
         example.make(self.path,.3)
         result=self.publish()

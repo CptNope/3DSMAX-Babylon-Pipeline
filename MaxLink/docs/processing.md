@@ -34,6 +34,10 @@ Every processor path includes geometry optimization. Material conversion, comple
 
 For a processed panel export, **state/latest-raw.glb** keeps the latest unprocessed input. The next processed export replaces this recovery copy. Back up your original Max project separately. The panel sends the finished GLB and a matching digest report to **incoming**. Unprocessed exports still use the original handoff. The standalone CLI prints a JSON report and never updates an existing source file.
 
+## Texture memory
+
+Use [Quest texture optimization](sync-and-memory.md#quest-texture-profile) to limit image dimensions and estimate memory across embedded, recovered and baked maps. Add `--quest` to use the default 1,024 px and 96 MiB targets. The CLI report includes a `gpu` section even without resizing.
+
 ## Geometry
 
 The processor uses glTF Transform to index identical vertex data, share duplicate accessors and meshes, and remove unused mesh resources. It retains distinct UV seams, material boundaries, node identities and different vertex normals. It checks that the number of nodes and placed triangles stays constant. It stops if those counts change. It does not decimate geometry or generate LODs.
