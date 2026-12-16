@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","revisions.py","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -43,6 +43,7 @@ async function run(){
   await p.click("#follow");send(0);
   await sleep(3100);assert.equal(await p.evaluate(()=>current.revision),1);
   await p.click("#follow");await rev(2);
+  assert(await p.isHidden("#compareRevs"));
   // The new project title resets the study. Same-title revisions preserve it.
   assert.equal(await p.inputValue("#scheme"),"A");
   assert.equal(await p.inputValue("#texture"),"");
@@ -61,6 +62,11 @@ async function run(){
   assert.equal(await p.inputValue("#scheme"),"B");
   assert.equal(await p.inputValue("#texture"),"6");
   assert(await p.isHidden("#toolOptions"));
+  await p.click("#compareRevs");await p.waitForSelector("#revisionBar");
+  assert.equal(await p.locator("#changeFocus option").count(),2);
+  assert.match(await p.innerText("#changeFocus"),/Book.*moved/);
+  await p.click("#priorView");await p.click("#latestView");await p.click("#reviewDone");
+  assert(await p.evaluate(()=>!audit.running()&&!scene.meshes.some(m=>m.name.startsWith("Change "))));
   const [same,x,angle]=await p.evaluate(()=>[active===window.originalContainer,active.meshes.find(m=>m.name.startsWith("Book ")).position.x,orbit.alpha]);
   assert(same,"Transform update must reuse the same Babylon container");
   assert(Math.abs(x+1.18)<1e-5);assert.equal(angle,2.45);

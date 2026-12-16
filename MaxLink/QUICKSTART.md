@@ -68,6 +68,8 @@ The mesh and triangle counts describe the source GLB. Repeated instances and add
 
 ## 4. Prove that updates work
 
+You can [try the public comparison](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) first. For your own GLB, the first export is the baseline. After the second accepted change under the same name, open **Compare**. See [how matching works](docs/revisions.md).
+
 You can do this without Max. In a second PowerShell window in **MaxLink**, create two revisions of a synthetic room in an otherwise empty incoming folder. Use a fresh checkout so you do not interrupt another project's preview.
 
 ```powershell

@@ -36,6 +36,7 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | Guided playback, viewpoints, color previews and links | [presentation.js](MaxLink/site/presentation.js) |
 | Plans, cuts, exploded geometry and dimensions | [inspection.js](MaxLink/site/inspection.js) |
 | Presentation styles, environment and recording | [visual.js](MaxLink/site/visual.js), [film.js](MaxLink/site/film.js) |
+| Node matching, per-object hashes, layers and comparison rendering | [revisions.py](MaxLink/revisions.py), [audit.js](MaxLink/site/audit.js) |
 | Presentation layout, camera correction, exposure and QR codes | [client.js](MaxLink/site/client.js), [presentation.js](MaxLink/site/presentation.js) |
 | Solar direction, alternatives, temporary materials and private notes | [study.js](MaxLink/site/study.js), [textures.js](MaxLink/site/textures.js), [pins.js](MaxLink/site/pins.js) |
 | Engine modules, bundling, fonts and notices | [engine-entry.mjs](MaxLink/engine-entry.mjs), [vendor.cjs](MaxLink/vendor.cjs), [package.json](MaxLink/package.json) |
@@ -47,6 +48,7 @@ When adding a runtime file, include it in the website snapshot and the isolated 
 | Test | Coverage |
 | --- | --- |
 | [Bridge unit tests](MaxLink/tests/test_bridge.py) | Duplicate revisions, transform changes, binary replacement, failed input, stale reports, cache retention and snapshots |
+| [Revision tests](MaxLink/tests/test_revisions.py) | Handle matching, duplicate names, event filtering, interleaved attributes, textures, parent transforms, history and single-model delivery |
 | [Visual styles and recording](MaxLink/tests/visual.cjs) | Opaque surfaces, HDR loading, restoration, linework, shot editing, cancelling and decoding recorded frames |
 | [Client delivery](MaxLink/tests/client.cjs) | Vertical alignment and depth, automatic fill, saved finishes, branded snapshot, independent QR decoding with jsQR and reopening the encoded URL |
 | [Sun calculations](MaxLink/tests/solar.test.mjs) and [design review](MaxLink/tests/study.cjs) | Seasonal direction, north rotation, leap dates, alternatives, shadow casters, finish restoration and separate note imports |

@@ -1,0 +1,47 @@
+# Review a revision
+
+[Compare two pavilion designs](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) · [Connect Max](max-vray.md) · [Publish a snapshot](devices.md)
+
+Try **Before** and **After** from the same camera. Switch to **Changes** and choose **Roof inset** in **Locate a change**. The two generated models have one added path slab, one removed bench and 21 modified objects, including the roof inset, table, book and timber fins. On a phone, open **Options** for the revision panel.
+
+## Compare a project
+
+1. Start the local bridge and send a complete GLB. The first accepted revision establishes a baseline.
+2. Move one object, change a finish or adjust geometry. Export again with the same project, filename and selection scope.
+3. Open **Compare**. Orbit the building and switch between Before, Changes and After. The previous model loads only when you open the comparison. Both versions must fit in memory at once.
+4. Select an entry to center the camera on that object. Select **Done** or press Escape to release the earlier model and resume checking for revisions. The bridge continues watching the folder while the browser compares.
+
+| Color | Meaning | What you see |
+| --- | --- | --- |
+| Green | Added | Current geometry |
+| Amber | Modified | Current geometry, with the detected reasons in the list |
+| Red | Removed | Translucent geometry from the prior export |
+
+A change behind a wall can be hard to see. Orbit to another side, hide the obstructing layer or switch to Before. Counts include both design alternatives. Select the relevant scheme and make its layer visible before locating an item. Compare in **Materials** with temporary finish overrides cleared when checking source material changes. Comparison uses the Orbit camera. Shadows and sketch outlines pause during comparison.
+
+## Identify objects reliably
+
+The [Max panel](../max/MaxLink.py) matches unique Max node names to unique exported glTF names during each export. For matches it sends the Max node handle and layer in a local report bound to the GLB hash. The bridge uses the handle to recognize the same node after a rename. MaxLink never writes identifiers into the Max scene. The matching uses the [Max node handle](https://help.autodesk.com/cloudhelp/2026/ENU/MAXScript-Help/files/3ds-Max-Objects-and-Interfaces/Interfaces/Node-Interfaces/Node-Interfaces-Documentation/GUID-0BFEF796-5952-48B0-8929-88475F927649.html). Rebuilding a node, merging a scene, changing export scope or changing the project file can invalidate a match.
+
+Manual GLBs and nodes without a matching handle use exact, unique node names. A rename can then look like a removal and an addition. Duplicate or unnamed nodes are excluded from matching. Use stable, unique names, keep the same export settings and compare like scopes. Selection exports compare the exported subsets only. A scope change starts a new history.
+
+The bridge compares static mesh nodes. It checks transforms up the parent chain, vertex attributes and indices, material values, embedded texture data, layer membership and names. These are exported data differences. Welding, triangulation, vertex ordering, unit conversion, or switching processors can register a change even when the design looks identical. Recognized sky bakes exclude their generated vertex colors from the geometry comparison. Animation tracks, skin deformation and arbitrary extension data are outside the comparison.
+
+## Work with layers
+
+Open **Layers** to hide a group or restore it with **Show all layers**. Hidden parts are excluded from picking, collisions, active VR floors, shadow casters and the plan or section tools. Changes are local to the viewer. They do not change the source model.
+
+For manual exports, name a node or parent group `Layer_Furniture__Chairs`, or provide a string in `node.extras.layer`. The Max panel's layer takes precedence, followed by the closest named node or ancestor. Keep Floor and Walkable prefixes on the surface nodes themselves. Place them under a named layer group if needed.
+
+## Automatic updates in Max
+
+Enable **Sync full scene on save** for a saved project. Optionally enable **Also sync after edits settle**. This experimental mode uses [Max's node event system](https://help.autodesk.com/cloudhelp/2021/ENU/3DSMax-MAXScript/files/GUID-7C91D285-5683-4606-9F7C-B8D3A7CA508B.htm) through [Python callbacks](https://help.autodesk.com/cloudhelp/2025/ENU/MAXDEV-Python/files/using_pymxs/MAXDEV_Python_using_pymxs_pymxs_registering_callbacks_html.html). It waits for mouse release, coalesces notifications and schedules one export after a quiet interval. Selection-only changes are ignored. The export runs on the Max UI thread and can pause editing.
+
+Test on a copy. Move a chair, edit a vertex, change a material, then undo. Check each accepted revision. Plug-ins can omit change notifications. Use **Sync now** for an explicit export. Turn off the edit checkbox for save-only updates. Closing the panel or changing projects disarms automatic sync. Live Max and V-Ray verification is still required.
+
+## History and delivery
+
+- **Revision history** keeps up to ten consecutive summary entries for the current project and scope. The preview cache holds only the latest and preceding GLBs. Older entries are summaries. Keep separate source backups for rollback.
+- **Export diagnostics** shows size, triangle count, bridge analysis time, matched Max IDs and skipped nodes. Max export time appears when the panel supplies it. Times exclude the folder polling delay, download and browser rendering.
+- A normal website snapshot contains only the latest accepted GLB. It omits earlier geometry, the change log, source identifiers and the local report. To publish layer names and node assignments, enable **Include names in website**, export tour settings and create a website using that JSON.
+- Visibility is not access control. All layers are still downloadable in the GLB. The public demo deliberately includes a second synthetic model for comparison. Its build never reads the local inbox or revision cache.

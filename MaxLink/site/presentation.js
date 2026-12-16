@@ -75,6 +75,7 @@ const presentation=(()=>{
     }
     function visit(i){
         if(navigating||!views()[i])return;
+        audit.close();
         pins.cancel();
         inspection.close();
         stop();index=i;apply(views()[i]);update();
@@ -261,6 +262,7 @@ const presentation=(()=>{
     }
     function loadLink(){
         if(!current?.static||navigating||film.running())return;
+        audit.close();
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
         if(!busy&&args.has("style"))visual.set(args.get("style"));
@@ -339,6 +341,7 @@ const presentation=(()=>{
             visual.write(data);
             film.write(data);
             client.write(data);
+            if($("includeLayers").checked)data.includeLayers=true;
             if($("retain").checked)data.finishes=visibleChoices();
             const href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
             const link=document.createElement("a");link.href=href;link.download="maxlink-review.json";link.click();

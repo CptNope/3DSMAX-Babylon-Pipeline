@@ -308,3 +308,31 @@ body.fixedFilm #view{object-fit:contain;background:#15191a}
   body.presenting .bar{justify-content:center}
 }
 @media(max-width:350px){#sync{display:none}#tour #play{padding:0 5px}}
+
+#revisionPanel{font-size:13px}
+#revisionHeading,#counts,#compareModes,#legend{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#revisionHeading h2{margin:0}
+#compareRevs,#reviewDone{background:var(--teal);color:white;font-weight:600}
+#revisionPanel details{margin:8px 0 0}
+#counts,#legend{font-size:12px;gap:3px;flex-wrap:wrap}
+#counts{margin-block:10px}
+#counts span,#legend span{display:flex;align-items:center;gap:4px}
+#counts span:before,#legend span:before{content:"";width:7px;height:7px;border-radius:2px;background:var(--change)}
+.added{--change:#00835f}.modified{--change:#d28716}.removed{--change:#c43754}
+#layerRows,#logRows{max-height:216px;overflow:auto;margin:6px 0;padding:0}
+#layerRows label{color:var(--ink);overflow-wrap:anywhere}
+#layerRows span{margin-left:auto;color:var(--secondary)}
+#showAll{color:var(--teal);padding-left:0}
+#logRows li{list-style:none;padding-block:6px;color:var(--ink)}
+#logRows small{display:block;color:var(--secondary);font-size:12px}
+#timings{white-space:pre-line;line-height:1.65}
+#auditStatus{color:var(--secondary);margin-bottom:0}
+#auditStatus:empty{display:none}
+body.comparing :is(#tools,#markers){display:none}
+#revisionBar{position:absolute;z-index:3;left:14px;top:14px;width:328px;max-width:calc(100% - 28px);background:white;padding:6px;border-radius:9px;border:1px solid var(--line)}
+#compareModes button{font-size:13px;flex:auto;padding-inline:6px}
+#compareModes button[aria-pressed=true]{background:#e5eff1;border:0;border-radius:6px;color:var(--teal)}
+#changeFocus{width:100%;height:34px;font:inherit;color:var(--ink);border:1px solid #cbd3d6;border-radius:6px;padding:4px;margin-top:6px;background:white}
+#legend{padding:8px 5px 2px}
+@media(max-width:950px){#changeFocus{height:42px}#layerRows label{min-height:42px}}
+@media(max-height:500px){#revisionBar{max-width:55%;top:5px;left:5px}#compareModes button{height:30px}#changeFocus{height:30px}}

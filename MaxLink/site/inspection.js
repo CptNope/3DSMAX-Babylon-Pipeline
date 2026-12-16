@@ -35,7 +35,7 @@ const inspection=(()=>{
         instructions();
     }
     function loaded(){
-        meshes=active.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()>0);
+        meshes=active.meshes.filter(m=>m.isEnabled()&&m.isVisible&&m.getTotalVertices()>0);
         pickable=new Set(meshes);
         levels=[];
         for(const m of [...floors].sort((a,b)=>bounds(a).maximumWorld.y-bounds(b).maximumWorld.y)){

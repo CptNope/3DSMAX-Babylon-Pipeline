@@ -6,6 +6,7 @@ const client=(()=>{
     function toggle(yes){
         if(navigating||film.running())return;
         if(yes){
+            audit.close();
             inspection.close();study.close();pins.cancel();study.collapse();
             $("firmLabel").textContent=$("firm").value.trim()||"MaxLink";
         }

@@ -80,14 +80,14 @@ $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
     visual.edges();
     shadows?.dispose();shadows=null;
-    if(!$("shade").checked || !active || navigating)return;
+    if(!$("shade").checked || !active || navigating||audit.running())return;
     shadows=new B.ShadowGenerator(1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
-    for(const m of active.meshes)if(m.isEnabled()&&m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
 }
 function refreshGeometry(){
-    const next=active.meshes.filter(m=>m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));
+    const next=active.meshes.filter(m=>m.isVisible&&m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));
     if(xr&&(next.length!==floors.length||next.some((m,i)=>m!==floors[i]))){xr.dispose();xr=null;}
     floors=next;
     measure();study.render();lighting();
@@ -155,7 +155,7 @@ function tryPatch(data){
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
     const first=!current || data.title!==current.title;
-    inspection.close();study.close();pins.cancel();
+    audit.close();inspection.close();study.close();pins.cancel();
     let action="Loaded";
     if(tryPatch(data))action="Transforms updated";
     else{
@@ -173,7 +173,7 @@ async function load(data){
     }
     visual.restore();
     presentation.stop();
-    current=data;study.bind(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
+    current=data;study.bind(data,first);audit.load(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
     pins.load(data);
     presentation.load(data,first);
     inspection.loaded();
@@ -192,7 +192,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running();
+    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){
     if(polling||deferPoll())return;
@@ -223,4 +223,5 @@ pins.init();
 visual.init();
 film.init();
 client.init();
+audit.init();
 poll();setInterval(poll,1500);

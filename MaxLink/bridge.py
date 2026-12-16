@@ -2,6 +2,7 @@
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
+import revisions
 import argparse, datetime, hashlib, json, math, os, shutil, struct, tempfile, threading, time, webbrowser
 
 BASE = Path(__file__).resolve().parent
@@ -9,8 +10,10 @@ INBOX = BASE / "incoming"
 SITE = BASE / "site"
 STATE = BASE / "state"
 PORT = 8765
+RUNTIME=("index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js",
+         "pins.js","textures.js","visual.js","film.js","client.js","audit.js","style.css")
 
-def inspect_model(file):
+def inspect_model(file,report=None):
     size = file.stat().st_size
     with file.open("rb") as f:
         magic, version, length, count, kind = struct.unpack("<4sIII4s", f.read(20))
@@ -33,8 +36,10 @@ def inspect_model(file):
             if start<0 or view["byteLength"]<1 or start+view["byteLength"]>length:
                 raise ValueError("Invalid buffer view.")
         binary=hashlib.sha256()
+        offset=f.tell()
         for block in iter(lambda:f.read(1048576),b""): binary.update(block)
         digest=binary.hexdigest()
+        rows=revisions.index_scene(d,f,offset,report or {})
     triangles=0
     for mesh in d["meshes"]:
         for prim in mesh["primitives"]:
@@ -54,7 +59,7 @@ def inspect_model(file):
         t=[node.pop("translation",[0,0,0]),node.pop("rotation",[0,0,0,1]),node.pop("scale",[1,1,1])]
         transforms[str(i)]=t
     signature=hashlib.sha256((digest+json.dumps(d,sort_keys=True)).encode()).hexdigest() if simple else None
-    return info,signature,transforms
+    return info,signature,transforms,rows
 
 def put_json(path,data):
     temp=path.with_suffix(".tmp")
@@ -66,30 +71,45 @@ def read_json(path):
     except (ValueError,OSError): return {}
 
 def publish(source,site=SITE,state=STATE):
+    started=time.perf_counter()
     site.mkdir(exist_ok=True,parents=True)
     state.mkdir(exist_ok=True,parents=True)
     with tempfile.TemporaryDirectory(dir=state) as tmp:
         copy=Path(tmp)/"input.glb"
         shutil.copyfile(source,copy)
         with copy.open("rb") as f: key=hashlib.file_digest(f,"sha256").hexdigest()
-        info,sig,transforms=inspect_model(copy)
         report=read_json(source.with_suffix(".json"))
         if report.get("sha256")!=key: report={}
+        info,sig,transforms,rows=inspect_model(copy,report)
         name=report.get("title") or source.stem
         old=read_json(site/"model.json")
         cached=read_json(state/"cache.json")
         meta=dict(hash=key,file=key+".glb",title=name,info=info,warnings=report.get("warnings",[])[:80],
                   origin=report.get("origin","GLB folder"),scope=report.get("scope","File"),
-                  processing=report.get("processing"))
+                  processing=report.get("processing"),identity=revisions.stamp(report.get("objects",{})),
+                  project=report.get("project") or revisions.stamp([name,source.name]))
         target=site/meta["file"]
         if all(old.get(k)==v for k,v in meta.items()) and target.exists():
             return old
         meta.update(revision=old.get("revision",0)+1,updated=datetime.datetime.now(datetime.timezone.utc).isoformat())
-        if sig and sig==cached.get("signature") and old.get("hash")==cached.get("hash") and old.get("title")==name:
+        same=(old.get("hash")==cached.get("hash") and cached.get("revision")==old.get("revision")
+              and all(old.get(k)==meta[k] for k in ("title","project","scope","origin"))
+              and old.get("file")==old.get("hash","")+".glb" and (site/old["file"]).is_file())
+        if sig and same and sig==cached.get("signature"):
             changes={i:t for i,t in transforms.items() if cached["trs"].get(i)!=t}
             if 0<len(changes)<=500: meta["patch"]=dict(base=old["hash"],nodes=changes)
+        audit=revisions.review(rows,cached.get("objects") if same else None,
+            old.get("audit",{}).get("history",[]) if same else [],meta)
+        if same:
+            audit["previous"]=old["file"]
+            audit["previousLayers"]=old["audit"]["layers"]
+        audit["bridgeMs"]=round((time.perf_counter()-started)*1000,1)
+        if type(report.get("exportMs")) in (float,int) and 0<=report["exportMs"]<86400000:
+            audit["exportMs"]=report["exportMs"]
+        meta["audit"]=audit
         os.replace(copy,target)
-        put_json(state/"cache.json",dict(hash=key,signature=sig,trs=transforms if sig else {}))
+        put_json(state/"cache.json",dict(hash=key,revision=meta["revision"],signature=sig,
+                                        trs=transforms if sig else {},objects=rows))
         put_json(site/"model.json",meta)
         for path in site.glob("*.glb"):
             if len(path.stem)==64 and all(c in '0123456789abcdef' for c in path.stem) and path.name not in (target.name,old.get("file")):
@@ -204,6 +224,7 @@ def validate_review(review,current):
                 raise ValueError("Expected a unique material name and a valid finish.")
             choices[name]=choice
         result["finishes"]=[[name,choice] for name,choice in choices.items()]
+    if review.get("includeLayers") is True:result["includeLayers"]=True
     return result
 
 def snapshot(folder,site=None,review=None):
@@ -213,11 +234,14 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-07.js","engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
-    for f in ["index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js","pins.js","textures.js","visual.js","film.js","client.js","style.css"]: shutil.copy2(site/f,folder)
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-08.js","engine-07.js","engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
+    for f in RUNTIME: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}
-    if presentation: public["review"]=presentation
+    if presentation:
+        public["review"]=presentation
+        if presentation.get("includeLayers"):
+            public["audit"]={"layers":current.get("audit",{}).get("layers",{})}
     if current.get("sample"): public["sample"]=True
     put_json(folder/"model.json",dict(public,file="scene.glb",static=True,origin="Snapshot",warnings=[]))
     put_json(folder/"status.json",{})
@@ -234,14 +258,14 @@ if __name__=="__main__":
     if args.snapshot: snapshot(args.snapshot,review=args.review)
     else:
         previous=read_json(SITE/"model.json")
-        if not (SITE/"model.json").is_file() or (previous.get("sample") and previous.get("sampleVersion")!=6):
+        if not (SITE/"model.json").is_file() or (previous.get("sample") and previous.get("sampleVersion")!=9):
             from example import make
             STATE.mkdir(exist_ok=True)
             with tempfile.TemporaryDirectory(dir=STATE) as tmp:
                 demo=Path(tmp)/"Courtyard House.glb"
                 make(demo)
                 initial=publish(demo)
-            put_json(SITE/"model.json",dict(initial,sample=True,sampleVersion=6))
+            put_json(SITE/"model.json",dict(initial,sample=True,sampleVersion=9))
             put_json(SITE/"status.json",{})
         with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Viewer,directory=str(SITE))) as http:
             url=f"http://127.0.0.1:{http.server_port}/"

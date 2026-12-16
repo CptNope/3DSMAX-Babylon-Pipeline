@@ -56,6 +56,7 @@ Leave the three processing options off for the first export. To use them, follow
 | Sync now | Requests an export with no prompts. Test this before enabling automatic sync. |
 | Selected objects only | Sends the current selection as a complete replacement preview. Turn it off for a full scene. |
 | Sync full scene on save | Watches a saved scene while the panel is open. The callback is off by default. |
+| Also sync after edits settle | Optional node-event listener after save sync is enabled. See [automatic updates](revisions.md#automatic-updates-in-max). |
 | Preview | Opens the default local viewer on port 8765. Start the bridge first. |
 | Incoming | Opens the local handoff directory. |
 
@@ -65,7 +66,7 @@ For two façade options in one GLB, preserve [scheme node names](design.md#prepa
 
 For automatic updates enable **Sync full scene on save**. The panel waits 750 ms after a matching save, then runs a full export on Max's UI thread. Large scenes can pause Max. Disable the checkbox or close the panel to remove the callback. Check the binding again after **Save As**, opening another file, a reset or a new scene. Selection sync and automatic full-scene sync are separate modes.
 
-The panel writes `incoming/MaxLink.glb` and `incoming/MaxLink.json`. Reserve both names for the panel. The next sync replaces them. The viewer shows up to 80 matching warnings under **Export review**.
+The panel writes `incoming/MaxLink.glb` and `incoming/MaxLink.json`. Reserve both names for the panel. The next sync replaces them. The report includes matched node handles, layer names, a project-path hash and elapsed export time for [revision review](revisions.md). The viewer shows up to 80 matching warnings under **Export review**.
 
 ## Interpret the material report
 

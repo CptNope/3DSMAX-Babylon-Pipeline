@@ -1,5 +1,16 @@
 # MaxLink changes
 
+## 0.9.0
+
+[Compare the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) · [Revision guide](MaxLink/docs/revisions.md)
+
+- Added Max node handle matching for uniquely named exported nodes and exact name matching for manual GLBs.
+- Added comparison of the last two compatible models, color highlights, object navigation and a ten-entry summary history.
+- Added layer controls and export diagnostics. Layer names can be explicitly included in a website review. Earlier models and revision logs stay local.
+- Added experimental, opt-in node edit notifications to the Max panel. Each sync still exports a full GLB. Test on a scene copy before using automatic export.
+
+Restart the bridge via **Start Preview.cmd** and reload the optional Max panel. The first export after upgrading establishes a new baseline. Generate a fresh website to use the new viewer.
+
 ## 0.8.0
 
 [Client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1) · [Delivery guide](MaxLink/docs/client.md)

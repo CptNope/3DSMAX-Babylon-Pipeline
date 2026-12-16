@@ -71,7 +71,7 @@ const visual=(()=>{
         }catch{done(true);}
     }
     function edges(){
-        const show=!scene.clipPlane&&!navigating;
+        const show=!scene.clipPlane&&!navigating&&!audit.running();
         for(const m of outlines)if(m.edgesRenderer)m.edgesRenderer.isEnabled=show;
     }
     function restore(){

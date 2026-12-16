@@ -1,7 +1,7 @@
 {
  "name": "maxlink-preview",
  "private": true,
- "version": "0.8.0",
+ "version": "0.9.0",
  "scripts": {
   "vendor": "node vendor.cjs",
   "test": "python -B -m unittest discover -s tests",

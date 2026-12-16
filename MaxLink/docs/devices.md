@@ -29,6 +29,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      visual.js
      film.js
      client.js
+     audit.js
      immersive.js
      style.css
      model.json
@@ -48,6 +49,8 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
 **Which revision is included?** The export uses the bridge's latest accepted manifest. Pausing the browser or turning off shadows does not freeze the bridge or change the export. Include saved viewpoints and a finish by explicitly [exporting tour settings](presentations.md#export-an-entire-tour). The output excludes earlier GLBs, live monitoring and scan notes. It retains the project title, revision, timestamp, asset hash, counts and full model.
 
 ## Host only the snapshot
+
+Website exports omit earlier revisions and change reports. Layer names and assignments are opt-in through [tour settings](revisions.md#history-and-delivery). The generated public example also has a synthetic `previous.glb` so you can test comparison.
 
 Upload the **contents of the snapshot folder** to a static HTTPS host. Keep all filenames, relative paths and the vendor directory intact. A subfolder such as `/reviews/lobby-r01/` works when the URL resolves to its index document. Check that the host returns the GLB and JSON files instead of an HTML fallback. Use a fresh path per revision or refresh cached files together.
 

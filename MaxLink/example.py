@@ -2,7 +2,7 @@
 import json, math, random, struct
 from pathlib import Path
 
-def make(path,shift=0):
+def make(path,shift=0,earlier=False):
     rng=random.Random(34)
     doc={"asset":{"version":"2.0","generator":"MaxLink sample"},"scene":0,"scenes":[{"nodes":[]}],
          "nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[]}
@@ -87,6 +87,17 @@ def make(path,shift=0):
             a=i*2.4
             radius=r*rng.uniform(.15,1.04)
             block("Crown",rng.choice(["olive","pine","sage"]),x+math.cos(a)*radius,(3.4-radius+rng.uniform(-.5,.47))*r,z+math.sin(a)*radius,1.46*r,1.7*r,1.6*r,True,a)
+    if earlier:
+        for n in doc["nodes"]:
+            if n["name"].startswith("Floor path") and n["translation"][2]>4.5:
+                n.update(name="Pool bench",translation=[-4,.3,1.6],scale=[2.6,.5,.6])
+            if n["name"].startswith("Scheme_A_"):n["mesh"]=meshes[("bronze",False)]
+            if n["name"].startswith("Roof inset"):
+                # Same node and transform, different vertex data.
+                attr=dict(cube,POSITION=stream([(x*.64,y,z) for x,y,z in box]))
+                n["mesh"]=len(doc["meshes"])
+                doc["meshes"].append(dict(name="Inset",primitives=[dict(attributes=attr,material=list(palette).index("stone"))]))
+            if n["name"].startswith("Table"):n["translation"][0]-=.9
     doc["buffers"]=[dict(byteLength=len(data))]
     text=json.dumps(doc,separators=(",",":")).encode()
     text+=b" "*(-len(text)%4)

@@ -22,7 +22,9 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.8.0
+## What you can do in 0.9.0
+
+[Compare two pavilion revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1). Switch between Before, Changes and After, then locate the roof inset or the removed bench. The public demo includes two generated models. [Client snapshots](MaxLink/docs/revisions.md#history-and-delivery) include only the latest accepted model.
 
 [Open the client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1). Select **Exit** to explore the editor. For a project of your own, follow the [client delivery guide](MaxLink/docs/client.md).
 
@@ -33,6 +35,9 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Find changes | [Compare revisions](MaxLink/docs/revisions.md) | See additions, removals, moves, geometry, material and layer changes. Locate a changed object from the list. |
+| Isolate the structure | Open **Layers** and hide furniture or the roof | The viewer updates picking, shadows, floor plans and VR floors. |
+| Check export cost | Open **Export diagnostics** | Inspect file size, triangles, matched Max IDs, bridge time and Max export time when available. |
 | Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
 | Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
 | Keep a material palette | Enable **Keep finishes** | Reapply several finishes across same-title revisions by matching unique material names. |

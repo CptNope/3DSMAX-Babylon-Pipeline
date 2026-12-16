@@ -12,10 +12,10 @@ All paths start in `MaxLink/`.
 | --- | --- | --- |
 | `incoming/*.glb` | Artist, exporter or Max panel | Complete self-contained model. The newest file by modification time is considered. |
 | `incoming/MaxLink.json` | Max panel | Optional report matched to `MaxLink.glb` by SHA-256. |
-| `state/cache.json` | Python bridge | Previous hash, structure signature and eligible node transforms. |
+| `state/cache.json` | Python bridge | Latest accepted hash, structure signature, eligible node transforms and per-object fingerprints for the next comparison. |
 | `state/<temporary folder>/Courtyard House.glb` | Sample generator | Temporary input for a first run or sample upgrade. Existing imported projects stay in place. |
 | `site/<sha256>.glb` | Python bridge | Full model available for a first visit, a missed update or an incompatible patch. |
-| `site/model.json` | Python bridge | Latest accepted revision, metadata and optional transform patch. |
+| `site/model.json` | Python bridge | Latest accepted revision, metadata, local change summaries, layer assignments and optional transform patch. |
 | `site/status.json` | Python bridge | Empty object on success or an error message for a skipped input. |
 | `site/vendor/` | npm vendor script | Local Babylon.js runtime, loader, font files and notices. |
 | `Website-…/` | Snapshot command | Independent copy for a static host. |
@@ -55,6 +55,8 @@ The browser applies a patch only when the base matches its current model and eve
 A material edit, new texture, vertex change, reordered node graph or missed patch generally needs a replacement. The patch reduces browser transfers and reconstruction. Max still exports the full scene and the bridge still reads the full file. There is no partial mesh merge or persistent Max object ID mapping.
 
 ## Live preview versus a hosted review
+
+The [revision index](../revisions.py) hashes each referenced accessor, includes parent transforms and follows material texture references to their embedded bytes. This comparison is independent of the stricter whole-asset signature used for in-place transform patches. The [comparison overlay](revisions.md) fetches the previous GLB on demand. The browser holds sync while comparing and releases the second container when the review closes.
 
 The [presentation controller](../site/presentation.js) handles guided playback, local viewpoint storage, material color overrides and shared links. It pauses browser polling during playback and when saving a view. The optional snapshot settings file is tied to the GLB digest. Only validated viewpoint records, the chosen material and the finish index enter the public manifest. The Pages build never reads this file.
 

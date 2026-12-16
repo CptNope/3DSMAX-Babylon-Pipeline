@@ -1,6 +1,6 @@
 """Run from 3ds Max 2027.3 via Scripting > Run Script. No startup or scene changes."""
 from pathlib import Path
-import runpy, builtins, hashlib, json, os, tempfile, traceback
+import runpy, builtins, hashlib, json, os, tempfile, traceback, time
 from pymxs import runtime as rt
 from PySide6 import QtWidgets as W, QtCore
 import qtmax
@@ -14,12 +14,14 @@ def scene_id():
 
 review_tools=runpy.run_path(str(Path(__file__).with_name("material_review.py")))
 production=runpy.run_path(str(Path(__file__).with_name("production.py")))
+tracking=runpy.run_path(str(ROOT/"revisions.py"))
 
 def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
 def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None):
+    started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
     khr=[c for c in choices if "khr" in str(c).lower()]
@@ -49,12 +51,17 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
             for piece in iter(lambda:f.read(1048576),b""): digest.update(piece)
         meta=dict(title=Path(str(rt.maxFileName)).stem or "Untitled",sha256=digest.hexdigest(),
                   origin="3ds Max",scope="Selection" if selected else "Scene",warnings=issues)
+        meta["objects"]=tracking["source_nodes"](list(rt.selection if selected else rt.objects),doc)
+        meta["project"]=hashlib.sha256(scene_id().encode("utf-8")).hexdigest()
+        meta["exportMs"]=round(1000*(time.perf_counter()-started),1)
         if stats: meta["processing"]={k:v for k,v in stats.items() if k!="warnings"}
         note=stage/"report.json"
         note.write_text(json.dumps(meta),encoding="utf-8")
         os.replace(note,OUT/"MaxLink.json")
+        data_size=data.stat().st_size/1048576
         os.replace(data,OUT/"MaxLink.glb")
         message=f"Sent {meta['title']} to the local folder. {len(issues)} review notes."
+        message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
         return message
@@ -76,6 +83,11 @@ class Panel(W.QDialog):
         self.auto=W.QCheckBox("Sync full scene on save")
         layout.addWidget(self.selection)
         layout.addWidget(self.auto)
+        self.edits=W.QCheckBox("Also sync after edits settle (experimental)")
+        self.edits.setEnabled(False)
+        self.events=None
+        self.edits.toggled.connect(self.watch_edits)
+        layout.addWidget(self.edits)
         self.optimize=W.QCheckBox("Optimize static geometry")
         self.convert=W.QCheckBox("Convert simple VRayMtl values + optimize")
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
@@ -125,8 +137,25 @@ class Panel(W.QDialog):
             summary=f"{len(sources)} VRayMtl materials to compare on export."
             self.note.setPlainText("\n".join([summary]+issues))
         except Exception as e: self.note.setPlainText(str(e))
+    def watch_edits(self,enabled):
+        self.timer.stop()
+        if self.events is not None:
+            self.events.enabled=False
+            self.events=None
+        if not enabled or not self.bound:return
+        try:
+            self.events=rt.NodeEventCallback(mouseUp=True,delay=500,all=self.node_event)
+            self.note.setPlainText("Watching saves and edits. Full exports run on the Max UI thread.")
+        except Exception as err:
+            self.edits.setChecked(False)
+            self.note.setPlainText("Edit notifications unavailable. Save sync remains active. "+str(err))
+    def node_event(self,event,*args):
+        if not self.bound or self.busy or not self.edits.isChecked():return
+        if tracking["edit_event"](event):self.timer.start(1500)
     def toggle(self,enabled):
         self.timer.stop()
+        self.edits.setChecked(False)
+        self.edits.setEnabled(False)
         rt.callbacks.removeScripts(id=ID)
         self.selection.setEnabled(not enabled)
         self.bound=""
@@ -141,6 +170,7 @@ class Panel(W.QDialog):
                 for event in ("filePreOpen","systemPreReset","systemPreNew"):
                     rt.callbacks.addScript(rt.Name(event),self.disarm,id=ID)
                 self.note.setPlainText("Watching saves of "+str(rt.maxFileName))
+                self.edits.setEnabled(True)
             except Exception as e:
                 self.auto.setChecked(False)
                 self.note.setPlainText("Could not register save callback. "+str(e))
@@ -158,12 +188,15 @@ class Panel(W.QDialog):
         if self.busy: return
         self.timer.stop()
         self.busy=True
+        if self.events is not None:self.events.enabled=False
         try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
                                          self.convert.isChecked(),self.sky.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))
-        finally: self.busy=False
+        finally:
+            self.busy=False
+            if self.events is not None:self.events.enabled=True
     def closeEvent(self,event):
         self.toggle(False)
         super().closeEvent(event)
