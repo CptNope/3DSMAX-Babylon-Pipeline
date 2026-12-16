@@ -8,7 +8,7 @@ Begin with the [two-revision practice test](../QUICKSTART.md#4-prove-that-update
 
 | Symptom | Check and recovery |
 | --- | --- |
-| A command is missing | Run `python --version`, `node --version` and `npm.cmd --version` in a new PowerShell window. Use Python 3.11+ and Node.js 20+. npm.cmd also works when the PowerShell npm script is blocked. |
+| A command is missing | Run `python --version`, `node --version` and `npm.cmd --version` in a new PowerShell window. Use Python 3.11+ and Node.js 22 or 24. npm.cmd also works when the PowerShell npm script is blocked. |
 | Browser cannot connect | Keep the preview console open. Use its printed URL and port on the same PC. If the port is occupied, stop your earlier instance or use [a separate preview copy and another port](../QUICKSTART.md#2-start-the-local-preview). |
 | Blank canvas or missing Babylon.js | Open the browser console. Check WebGL2 support. In MaxLink run `npm.cmd ci --ignore-scripts` and `npm.cmd run vendor`. Reload the served URL. An HTML file opened from disk cannot reliably fetch the GLB. |
 | An old project appears on launch | Check the most recently modified GLB in incoming. The working folder retains its last accepted manifest even when incoming is empty. Start a new project in a separate copy. |

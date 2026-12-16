@@ -45,7 +45,9 @@ Wait for the viewer title and revision to change. Move a chair and overwrite the
 
 ## Optional Max panel
 
-Run [MaxLink.py](../max/MaxLink.py) **inside Max** using **Scripting → Run Script**. Keep [material_review.py](../max/material_review.py) beside it and preserve the surrounding folder structure. The script depends on Max's embedded Python, pymxs, PySide6 and qtmax. The desktop bridge runs in your separate system Python.
+Run [MaxLink.py](../max/MaxLink.py) **inside Max** using **Scripting → Run Script**. Keep [material_review.py](../max/material_review.py) and [production.py](../max/production.py) beside it and preserve the surrounding folder structure. The script depends on Max's embedded Python, pymxs, PySide6 and qtmax. The desktop bridge runs in your separate system Python.
+
+Leave the three processing options off for the first export. To use them, follow the [geometry, material and lighting guide](processing.md). Try a disposable scene before running a real V-Ray bake.
 
 | Control | Result |
 | --- | --- |
@@ -80,6 +82,6 @@ Matching uses assigned material names with surrounding whitespace and capitaliza
 
 Compare the room at a similar camera position. Check the reference cube, doorway height, tile spacing, mirrored normals, glass opacity and metal highlights. Test the same room in Walk mode under different sun intensities.
 
-MaxLink uses its own sun and sky and disables imported scene lights. The current workflow has no automatic GI baking, separate lightmap assignment, V-Ray exposure matching or proxy conversion. Exporting a shaded bitmap into a lit base-color slot can apply lighting twice. Check one material before adopting that workflow across the scene.
+MaxLink uses its own sun and sky and disables imported scene lights. The complete-map option puts already shaded images on unlit materials to avoid applying lighting twice. Separate GI lightmap assignment, V-Ray exposure matching and proxy conversion remain manual. Check one material before converting a whole room.
 
 Record the Max, V-Ray and exporter versions, conversion settings, remaining warnings and a list of materials requiring manual work before expanding to a larger building.

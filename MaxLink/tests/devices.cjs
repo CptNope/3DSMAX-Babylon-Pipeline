@@ -5,7 +5,7 @@ module.exports=async function devices(browser,url){
     const p=await browser.newPage(options);
     p.setDefaultTimeout(13000);
     p.on("pageerror",e=>errors.push(e.message));
-    p.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,200));});
+    p.on("console",m=>{if(m.type()==="error")errors.push(m.location().url+" "+m.text().slice(0,200));});
     return p;
   }
   const mobile=await open({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});

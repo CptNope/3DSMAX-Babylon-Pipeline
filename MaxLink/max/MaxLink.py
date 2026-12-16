@@ -13,12 +13,13 @@ def scene_id():
     return os.path.normcase(os.path.normpath(str(rt.maxFilePath)+str(rt.maxFileName))) if rt.maxFileName else ""
 
 review_tools=runpy.run_path(str(Path(__file__).with_name("material_review.py")))
+production=runpy.run_path(str(Path(__file__).with_name("production.py")))
 
 def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None):
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
     khr=[c for c in choices if "khr" in str(c).lower()]
@@ -34,6 +35,13 @@ def send(selected=False,prompt=False):
         found=list(stage.glob("*.glb"))
         if len(found)!=1: raise RuntimeError("Use Export with options and choose GLB binary.")
         data=found[0]
+        stats=None
+        if optimize or convert or sky or bakes:
+            raw=data
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes)
+            issues=stats["warnings"]+issues
+            (ROOT/"state").mkdir(exist_ok=True)
+            os.replace(raw,ROOT/"state"/"latest-raw.glb")
         doc=review_tools["glb_header"](data)
         issues=review_tools["compare"](sources,doc)+issues
         digest=hashlib.sha256()
@@ -41,23 +49,34 @@ def send(selected=False,prompt=False):
             for piece in iter(lambda:f.read(1048576),b""): digest.update(piece)
         meta=dict(title=Path(str(rt.maxFileName)).stem or "Untitled",sha256=digest.hexdigest(),
                   origin="3ds Max",scope="Selection" if selected else "Scene",warnings=issues)
+        if stats: meta["processing"]={k:v for k,v in stats.items() if k!="warnings"}
         note=stage/"report.json"
         note.write_text(json.dumps(meta),encoding="utf-8")
         os.replace(note,OUT/"MaxLink.json")
         os.replace(data,OUT/"MaxLink.glb")
-        return f"Sent {meta['title']} to the local folder. {len(issues)} review notes."
+        message=f"Sent {meta['title']} to the local folder. {len(issues)} review notes."
+        if stats:
+            message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+        return message
 
 class Panel(W.QDialog):
     def __init__(self):
         super().__init__(qtmax.GetQMaxMainWindow())
         self.setWindowTitle("MaxLink   /   Babylon.js")
-        self.resize(365,320)
+        self.resize(410,560)
         layout=W.QVBoxLayout(self)
         layout.addWidget(W.QLabel("Khronos glTF  •  Local preview"))
         self.selection=W.QCheckBox("Selected objects only (manual export)")
         self.auto=W.QCheckBox("Sync full scene on save")
         layout.addWidget(self.selection)
         layout.addWidget(self.auto)
+        self.optimize=W.QCheckBox("Optimize static geometry")
+        self.convert=W.QCheckBox("Convert simple VRayMtl values + optimize")
+        self.sky=W.QCheckBox("Bake sky visibility + optimize")
+        for check in (self.optimize,self.convert,self.sky): layout.addWidget(check)
+        bake=W.QPushButton("Bake selected V-Ray complete maps and sync…")
+        bake.clicked.connect(self.bake)
+        layout.addWidget(bake)
         self.bound=""
         self.busy=False
         self.timer=QtCore.QTimer(self)
@@ -76,6 +95,25 @@ class Panel(W.QDialog):
     def open_folder(self):
         OUT.mkdir(exist_ok=True)
         os.startfile(str(OUT))
+    def bake(self):
+        if self.busy: return
+        if self.auto.isChecked() or self.selection.isChecked():
+            self.note.setPlainText("Turn off automatic sync and selection-only export before baking.")
+            return
+        confirm=W.QMessageBox.question(self,"Bake selected geometry",
+            "Use a scene copy with clear UV channel 1. Render 1024 px V-Ray complete maps for the selection, then export the entire scene? This can take time and may mark the scene modified.",
+            W.QMessageBox.Yes|W.QMessageBox.No,W.QMessageBox.No)
+        if confirm!=W.QMessageBox.Yes: return
+        self.busy=True
+        manifest=None
+        try:
+            manifest=production["bake_selection"](rt,ROOT)
+            result=send(convert=self.convert.isChecked(),sky=self.sky.isChecked(),bakes=manifest)
+            self.note.setPlainText(result+"\n"+str(manifest))
+        except Exception as e:
+            traceback.print_exc()
+            self.note.setPlainText(str(e)+("\n"+str(manifest) if manifest else ""))
+        finally: self.busy=False
     def review(self):
         try:
             sources,issues=diagnostics(self.selection.isChecked())
@@ -115,7 +153,8 @@ class Panel(W.QDialog):
         if self.busy: return
         self.timer.stop()
         self.busy=True
-        try: self.note.setPlainText(send(self.selection.isChecked(),prompt))
+        try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
+                                         self.convert.isChecked(),self.sky.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))

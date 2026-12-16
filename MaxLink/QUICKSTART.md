@@ -7,7 +7,7 @@ Start with the included Courtyard House. This separates browser setup from Max a
 | Component | Needed for |
 | --- | --- |
 | Windows and Python 3.11+ available as `python` | Local preview, file watching and website creation |
-| Node.js 20+ and npm | Downloading and preparing Babylon.js and fonts in a fresh checkout |
+| Node.js 22 or 24 and npm | Preparing Babylon.js and fonts in a fresh checkout, plus optional scene processing |
 | WebGL2 browser | Desktop 3D preview. Chrome is used by the browser tests. |
 | 3ds Max 2027.3 with the Khronos exporter | Optional panel workflow |
 | V-Ray for your Max version | Opening and reviewing V-Ray scenes in Max |
@@ -20,6 +20,8 @@ python --version
 node --version
 npm.cmd --version
 ```
+
+You can first [explore the live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) on any supported device. To process your own static GLBs after upgrading or using a prepared ZIP, run **Enable Processing.cmd** once. See the [processing guide](docs/processing.md).
 
 ## 2. Start the local preview
 

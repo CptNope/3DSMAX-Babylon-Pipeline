@@ -4,7 +4,7 @@
 
 ## Set up a development checkout
 
-Use Python 3.11+, Node.js 20+, npm and Chrome. The Python bridge uses the standard library. Only the optional Max panel requires Autodesk's embedded Python modules. Use a disposable working copy for tests involving real models.
+Use Python 3.11+, Node.js 22 or 24, npm and Chrome. The Python bridge uses the standard library. Only the optional Max panel requires Autodesk's embedded Python modules. Use a disposable working copy for tests involving real models.
 
 From the repository root in PowerShell, run
 
@@ -13,6 +13,7 @@ Set-Location MaxLink
 npm.cmd ci --ignore-scripts
 npm.cmd run vendor
 npm.cmd test
+npm.cmd run test:process
 npm.cmd run test:browser
 ```
 
@@ -26,6 +27,8 @@ For interactive testing, run `python -B bridge.py --no-browser --port 8765` and 
 | --- | --- |
 | Max UI, file handoff and callbacks | [MaxLink.py](MaxLink/max/MaxLink.py) |
 | Material graph checks and GLB comparison | [material_review.py](MaxLink/max/material_review.py) |
+| Scalar conversion, geometry and sky shading | [process.mjs](MaxLink/process.mjs), [sky-bake.mjs](MaxLink/sky-bake.mjs), [Max adapter](MaxLink/max/production.py) |
+| Public sample generation | [build_demo.py](MaxLink/build_demo.py) and [Pages workflow](.github/workflows/pages.yml) |
 | GLB inspection, patch rules, HTTP preview and snapshot creation | [bridge.py](MaxLink/bridge.py) |
 | Synthetic Courtyard House fixture | [example.py](MaxLink/example.py) |
 | Viewer, loading, camera and revision controls | [viewer.js](MaxLink/site/viewer.js), [index.html](MaxLink/site/index.html), [style.css](MaxLink/site/style.css) |
@@ -39,6 +42,7 @@ When adding a runtime file, include it in the website snapshot and the isolated 
 | Test | Coverage |
 | --- | --- |
 | [Bridge unit tests](MaxLink/tests/test_bridge.py) | Duplicate revisions, transform changes, binary replacement, failed input, stale reports, cache retention and snapshots |
+| [Processor tests](MaxLink/tests/processor.test.mjs) and [adapter tests](MaxLink/tests/test_production.py) | Static optimization, GLB validation, material mapping, UV binding, per-instance shading and simulated bake queue cleanup |
 | [Material unit tests](MaxLink/tests/test_material_review.py) | Fake Max material trees, duplicate names, bitmap loss, UV overrides, texture indices and synthetic GLB parsing |
 | [Browser integration](MaxLink/tests/browser.cjs) | Isolated server and inbox, GLB validation, controls, pause and resume, patch reuse, full replacement, invalid input and camera continuity |
 | [Device integration](MaxLink/tests/devices.cjs) | Emulated touch, motion access, stereo spacing, Quest 3 WebXR entry and exit, controller detection and teleport feature initialization |

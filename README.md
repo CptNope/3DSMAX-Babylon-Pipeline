@@ -2,15 +2,15 @@
 
 Review an architectural model in a browser while you keep working in 3ds Max. Export a GLB, move a chair in Max, then export again. MaxLink updates the scene and keeps your viewing position when the project title stays the same.
 
-**[Start with the sample](MaxLink/QUICKSTART.md)** · [Export from Max](MaxLink/docs/max-vray.md) · [Quest and phones](MaxLink/docs/devices.md) · [Troubleshooting](MaxLink/docs/troubleshooting.md)
+**[Open the live 3D demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/)** · [Get started](MaxLink/QUICKSTART.md) · [Processing guide](MaxLink/docs/processing.md) · [Release notes](CHANGELOG.md)
 
 ![MaxLink showing the included Courtyard House model with orbit, walk, lighting controls and a scene inspection sidebar](MaxLink/docs/images/courtyard.jpg)
 
-*Courtyard House is a generated sample. You can try the entire browser workflow without Autodesk software or a client file.*
+*Courtyard House is a generated sample. Open the demo on a desktop, phone or Quest. Select **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
 
 ## Run it on Windows
 
-Install Python 3.11+ and Node.js 20+ with npm. Use a WebGL2 browser. From PowerShell with Git installed, run
+Install Python 3.11+ and Node.js 22 or 24 with npm. Use a WebGL2 browser. From PowerShell with Git installed, run
 
 ```powershell
 git clone https://github.com/CptNope/3DSMAX-Babylon-Pipeline.git
@@ -22,12 +22,14 @@ Alternatively, download the [source ZIP](https://github.com/CptNope/3DSMAX-Babyl
 
 Open [the local viewer](http://127.0.0.1:8765/) on the same PC. Drop a self-contained, uncompressed GLB into `MaxLink/incoming/`. The most recently modified GLB becomes the preview. Press **Ctrl+C** in the console to stop.
 
-## What you can do in 0.2.0
+## What you can do in 0.3.0
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
 | Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
 | Check V-Ray materials | Run the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel) | Flags include bitmap connections that disappeared in export and missing UV channels. Rendering uses Babylon.js preview lighting. |
+| Prepare a smaller static model | [Run the processor](MaxLink/docs/processing.md) | Weld identical vertices, share geometry data and convert eligible VRayMtl values. |
+| Add baked shading | Choose sky visibility or embed V-Ray complete maps | The sky bake runs locally without Max. The optional V-Ray render adapter requires a licensed workstation and live testing. |
 | Walk or inspect | Use Orbit, Walk, wireframe, sun and shadow controls | Mesh collision checks are included. Desktop walking does not simulate gravity or stairs. |
 | Present on a Quest | Host a [website snapshot](MaxLink/docs/devices.md) over HTTPS and select **VR & phone** | WebXR supports controller teleportation on named floor meshes. |
 | Present on a phone | Choose handheld or landscape split view | Touch movement, optional orientation input and fixed 64 mm stereo. Phone stereo tracks rotation only. |
@@ -51,7 +53,7 @@ flowchart LR
 
 ## Verification and limits
 
-The automated suite covers synthetic GLBs, browser updates, simulated phone input and an emulated Quest 3 session. Live 3ds Max 2027.3 export, V-Ray appearance and physical device performance still require project-specific checks. MaxLink does not bake V-Ray global illumination, optimize proxies or play imported animations.
+The automated suite covers synthetic GLBs, processing, browser updates, simulated phone input and an emulated Quest 3 session. Live 3ds Max 2027.3 export, V-Ray rendering and physical device performance still require project-specific checks. The CPU sky bake approximates local occlusion. It does not solve global illumination. Proxy conversion and animation playback are outside this release.
 
 - [Quick start and controls](MaxLink/QUICKSTART.md)
 - [3ds Max settings, materials and sync on save](MaxLink/docs/max-vray.md)

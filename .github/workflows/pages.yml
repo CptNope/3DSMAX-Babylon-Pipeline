@@ -37,6 +37,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run vendor
       - run: npm test
+      - run: npm run test:process
       - name: Generate only the public sample
         run: python -B build_demo.py ../pages-output
       - name: Validate generated GLB

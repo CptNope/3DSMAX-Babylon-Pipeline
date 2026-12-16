@@ -1,16 +1,23 @@
 {
  "name": "maxlink-preview",
  "private": true,
- "version": "0.2.0",
+ "version": "0.3.0",
  "scripts": {
   "vendor": "node vendor.cjs",
   "test": "python -B -m unittest discover -s tests",
-  "test:browser": "node tests/browser.cjs"
+  "test:browser": "node tests/browser.cjs",
+  "test:process": "node --test tests/processor.test.mjs",
+  "process": "node process.mjs"
  },
  "dependencies": {
   "@fontsource/ibm-plex-sans": "5.3.1",
+  "@gltf-transform/core": "4.5.1",
+  "@gltf-transform/extensions": "4.5.1",
+  "@gltf-transform/functions": "4.5.1",
   "babylonjs": "9.40.0",
-  "babylonjs-loaders": "9.40.0"
+  "babylonjs-loaders": "9.40.0",
+  "three": "0.187.0",
+  "three-mesh-bvh": "0.10.1"
  },
  "devDependencies": {
   "gltf-validator": "2.0.0-dev.3.10",

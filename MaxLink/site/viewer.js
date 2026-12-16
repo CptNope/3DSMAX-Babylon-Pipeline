@@ -99,12 +99,26 @@ function paint(data,action){
     $("details").replaceChildren();
     const stats={"Meshes":info.meshes,"Source triangles":info.triangles,Materials:info.materials,Textures:info.images,
         "GLB size":(info.bytes/1048576).toFixed(2)+" MB","VR floors":floors.length};
+    const job=data.processing;
+    if(job){
+        stats["Position rows"]=job.before.positionRows.toLocaleString()+" → "+job.after.positionRows.toLocaleString();
+        if(job.skyVertices)stats["Sky bake vertices"]=job.skyVertices;
+        if(job.converted)stats["PBR conversions"]=job.converted;
+        if(job.completeMaps)stats["Complete maps"]=job.completeMaps;
+    }
     for(const [label,value] of Object.entries(stats)){
         const term=document.createElement("dt"),val=document.createElement("dd");
         term.textContent=label;val.textContent=value.toLocaleString();$("details").append(term,val);
     }
     $("notes").replaceChildren();
     const issues=[...data.warnings];
+    if(data.demo){
+        issues.push("Generated pavilion with baked sky shading. Choose VR & phone to start on the path by the pool.");
+        const link=document.createElement("a");
+        link.href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline";
+        link.textContent="MaxLink on GitHub";link.style.color="var(--teal)";
+        $("notes").append(link);
+    }
     if(data.title==="Courtyard House"&&data.origin==="GLB folder")issues.unshift("Sample model. Drop your GLB into incoming to see your project.");
     if(!floors.length)issues.push("Name walkable meshes Floor… or Walkable… in Max to enable VR teleportation.");
     if(!issues.length)issues.push(data.origin==="3ds Max"?"No material flags from the Max scan.":"GLB loaded. Materials have not been scanned in Max.");

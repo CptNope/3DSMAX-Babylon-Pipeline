@@ -2,6 +2,7 @@
 import argparse
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -23,10 +24,20 @@ def build(destination):
             if src.is_symlink() or not src.is_file():
                 raise ValueError(f"Missing or linked dependency {rel}. Run npm run vendor first.")
             shutil.copyfile(src, out / rel)
+        source = root / "pavilion.glb"
         model = root / "Courtyard House.glb"
-        example.make(model)
+        example.make(source)
+        result = subprocess.run(["node", str(bridge.BASE / "process.mjs"), str(source), str(model), "--sky"],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+        report = json.loads(result.stdout)
         bridge.publish(model, out, root / "cache")
         bridge.snapshot(destination, site=out)
+        manifest = bridge.read_json(destination / "model.json")
+        manifest.update(origin="MaxLink demo", demo=True,
+                        processing={key: report[key] for key in ("before","after","skyVertices")})
+        bridge.put_json(destination / "model.json", manifest)
         expected = {*ASSETS, *("vendor/" + name for name in VENDOR),
                     "scene.glb", "model.json", "status.json"}
         actual = {p.relative_to(destination).as_posix() for p in destination.rglob("*") if p.is_file()}

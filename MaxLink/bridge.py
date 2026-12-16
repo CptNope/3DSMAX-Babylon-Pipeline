@@ -79,7 +79,8 @@ def publish(source,site=SITE,state=STATE):
         old=read_json(site/"model.json")
         cached=read_json(state/"cache.json")
         meta=dict(hash=key,file=key+".glb",title=name,info=info,warnings=report.get("warnings",[])[:80],
-                  origin=report.get("origin","GLB folder"),scope=report.get("scope","File"))
+                  origin=report.get("origin","GLB folder"),scope=report.get("scope","File"),
+                  processing=report.get("processing"))
         target=site/meta["file"]
         if all(old.get(k)==v for k,v in meta.items()) and target.exists():
             return old

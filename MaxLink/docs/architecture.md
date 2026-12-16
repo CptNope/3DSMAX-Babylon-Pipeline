@@ -24,6 +24,8 @@ Do not place source code or irreplaceable assets inside generated directories. T
 
 ## Revision lifecycle
 
+When enabled, the [static processor](processing.md) runs inside the staged export step. It writes a new GLB and a metrics report. The panel retains the most recent raw input under `state/latest-raw.glb`. Bake outputs are in `state/bakes/`. The bridge uses the processed file digest to match the report. Sky baking can turn a small transform edit into a full reload because world-space shading changes the binary data.
+
 1. The [Max panel](../max/MaxLink.py) can scan source material slots and export to a temporary folder. It replaces the report before the GLB. The report contains title, scope, origin, digest and warnings. It is optional. A manual exporter can deliver just a GLB.
 2. The [bridge](../bridge.py) samples the incoming directory every 0.8 seconds. The newest candidate must have the same modification time, byte size and path on two successive scans. A changed file is copied to temporary storage before inspection. An unchanged rejected file is not retried on every poll.
 3. The bridge checks the GLB header, JSON and binary lengths, one embedded buffer, buffer views, basic mesh data and triangle count. It rejects external buffer or image URIs and the unsupported compressed formats in the [export settings](max-vray.md#manual-export). This is a structural check. It does not replace a complete glTF validator or a rendering test.
