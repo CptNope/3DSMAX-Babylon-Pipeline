@@ -98,6 +98,18 @@ class Profiles(unittest.TestCase):
         self.assertEqual(len(list(self.folder.glob("map-*"))),1)
         self.assertNotIn("client finish",str(row))
 
+    def test_fractional_repeat_and_flipped_vertical_offset(self):
+        tex=self.connect()
+        tex.coords.U_Tiling=.75
+        tex.coords.V_Tiling=1.5
+        tex.coords.U_Offset=.125
+        tex.coords.V_Offset=-.25
+        entry=self.read()["maps"]["baseColor"]
+        self.assertEqual(entry["tile"],[.75,1.5])
+        self.assertEqual(entry["offset"],[.125,-.25])
+        tex.coords.U_Tiling=-1
+        self.assertIn("baseColor",self.read()["blocked"])
+
     def test_tangent_normal_and_shared_unsupported_map(self):
         tex=self.connect()
         normal=Obj(kind="Normal_Bump",normal_map=tex,method=0,mult_spin=.6)

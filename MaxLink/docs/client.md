@@ -26,7 +26,7 @@ These choices can travel with the snapshot and the viewpoint link. [Video export
 
 With **Keep finishes** off, changing materials restores the previous material. Turn it on to keep several choices at once. For example, choose Walnut for oak, then choose Cast concrete for stone. Use the first swatch to clear one finish, **Reset finishes** to clear all, or uncheck **Keep finishes** to return to single-material comparisons.
 
-The live preview remembers up to 100 choices in this browser for the same site path and project title. Re-export with the same title and stable, unique material names. Names match exactly. A missing, ambiguous or ineligible material is skipped. Texture choices also require UVs. Give unrelated projects distinct names, especially when switching between files called Untitled.
+The live preview remembers up to 100 choices in this browser, scoped to the preview site, project, origin, title and export scope. A [tracked finish](revisions.md#keep-a-finish-through-a-rename) follows the same Max object assignment through a rename. Other finishes require exact, unique material names. A missing, ambiguous or ineligible material is skipped. Texture choices also require UVs. Save a Max file before relying on recall. Older title-only palettes are left untouched and must be selected again.
 
 Hosted sites start with the exported choices or the ones encoded in a link. Use a new review JSON and snapshot to update the published defaults. The Max file and source GLB are untouched.
 

@@ -63,7 +63,8 @@ const pins=(()=>{
         catch{message("Storage unavailable. Export before closing.");$("pinList").open=true;}
     }
     function load(data){
-        const next="maxlink:pins:1:"+JSON.stringify([location.pathname,data.hash]);
+        const next=data.static?"maxlink:pins:1:"+JSON.stringify([location.pathname,data.hash]):
+            "maxlink:pins:2:"+projectKey(data)+":"+data.hash;
         if(next!==key){
             key=next;rows=[];message("");
             try{rows=JSON.parse(localStorage.getItem(key)||"[]").slice(0,limit).map(clean);}

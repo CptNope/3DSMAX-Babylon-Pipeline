@@ -8,7 +8,11 @@ const presentation=(()=>{
     const maxViews=40;
     let fixed=[],personal=[],index=0,animation=null,selected="",shade=-1,comparing=false;
     let materials=new Map(),key="",shareTimer,basePose,paused=false;
-    let kept=new Map(),finishKey="";
+    let kept=new Map(),finishKey="",bindings=new Map();
+    // Snapshots and share links always use human-readable names. Live projects
+    // keep a private assignment key, including while a finish is absent.
+    const finishId=name=>bindings.get(name)??(current.static?name:"name:"+name);
+    const choiceFor=name=>kept.get(finishId(name));
     const views=()=>fixed.concat(personal);
     const status=message=>$("reviewStatus").textContent=message;
     const vector=a=>V.FromArray(a);
@@ -165,13 +169,14 @@ const presentation=(()=>{
         if(Array.isArray(rows))for(const pair of rows.slice(0,100)){
             if(!Array.isArray(pair))continue;
             const [name,id]=pair;
-            if(typeof name==="string"&&name.length<=512&&Number.isInteger(id)&&id>=0&&id<=7)kept.set(name,id);
+            if(typeof name==="string"&&name.length<=(current.static?512:517)&&Number.isInteger(id)&&id>=0&&id<=7)kept.set(name,id);
         }
         $("retain").checked=Array.isArray(rows);
         $("resetFinishes").hidden=!$("retain").checked;
     }
     function visibleChoices(){
-        return [...kept].filter(([name,id])=>materials.has(name)&&(id<colors.length||materials.get(name).uv));
+        return [...materials.keys()].map(name=>[name,choiceFor(name)])
+            .filter(([name,id])=>id!==undefined&&(id<colors.length||materials.get(name).uv));
     }
     function finish(save=false){
         const mat=materials.get(selected);
@@ -179,8 +184,9 @@ const presentation=(()=>{
         const useOriginal=shade<0||comparing;
         paintFinish(mat,useOriginal?-1:shade);
         if(save&&$("retain").checked){
-            if(shade<0)kept.delete(selected);
-            else if(kept.has(selected)||kept.size<100)kept.set(selected,shade);
+            const id=finishId(selected);
+            if(shade<0)kept.delete(id);
+            else if(kept.has(id)||kept.size<100)kept.set(id,shade);
             else status("Up to 100 finishes can be kept. Reset a finish before adding another.");
             retain();
         }
@@ -192,9 +198,9 @@ const presentation=(()=>{
             button.setAttribute("aria-pressed",String(i===(useOriginal?0:shade+1)));
         });
     }
-    function selectMaterial(name,option=kept.get(name)??-1){
+    function selectMaterial(name,option=choiceFor(name)??-1){
         const previous=materials.get(selected);
-        if(previous)paintFinish(previous,kept.get(selected)??-1);
+        if(previous)paintFinish(previous,choiceFor(selected)??-1);
         if(!materials.has(name))name=materials.keys().next().value||"";
         selected=name;shade=option;comparing=false;
         $("material").value=name;
@@ -229,18 +235,22 @@ const presentation=(()=>{
         $("finishes").hidden=!materials.size;
         const names=[...materials.keys()].sort((a,b)=>a.localeCompare(b));
         $("material").replaceChildren(...names.map(name=>new Option(name,name)));
-        const choice=materials.has(preferred)?preferred:materials.has("oak")?"oak":names[0];
-        for(const [name,id] of kept)if(materials.has(name))paintFinish(materials.get(name),id);
+        const choice=materials.has(preferred)?preferred:
+            names.find(name=>choiceFor(name)!==undefined)??(materials.has("oak")?"oak":names[0]);
+        for(const [name,id] of visibleChoices())paintFinish(materials.get(name),id);
         selectMaterial(choice,preferred===choice?option:undefined);
     }
-    function load(data,first){
+    function load(data,first,surfaces){
+        const prior=first?null:finishId(selected);
+        bindings=new Map(Object.entries(data.finishBindings||{}).map(([name,id])=>[name,"max:"+id]));
         if(first){
-            finishKey="maxlink:finishes:1:"+JSON.stringify([location.pathname,data.title]);
+            finishKey="maxlink:finishes:2:"+projectKey(data);
             let saved=data.review?.finishes;
             if(!data.static)try{saved=JSON.parse(localStorage.getItem(finishKey));}catch{}
             readKept(saved);
         }
-        const nextKey="maxlink:views:v1:"+JSON.stringify([location.pathname,data.title,data.hash]);
+        const nextKey=data.static?"maxlink:views:v1:"+JSON.stringify([location.pathname,data.title,data.hash]):
+            "maxlink:views:v2:"+projectKey(data);
         if(first){
             status("");index=0;key=nextKey;
             fixed=makeViews(data);
@@ -256,7 +266,13 @@ const presentation=(()=>{
         // Restore the original before collecting swatches on an in-place patch.
         const refs=new Set(active.materials);
         for(const mat of materials.values())if(refs.has(mat.ref))textures.restore(mat);
-        const preferred=first?(data.review?.material??kept.keys().next().value):selected;
+        // Rebase the original before reapplying the viewer's palette. Reset
+        // must reveal the most recent Max value, even under a texture override.
+        for(const [ref,[r,g,b,metal,rough]] of surfaces||[]){
+            ref.albedoColor.set(r,g,b);ref.metallic=metal;ref.roughness=rough;
+        }
+        const preferred=first?data.review?.material:finishId(selected)===prior?selected:
+            [...bindings].find(([,id])=>id===prior)?.[0];
         const option=first?data.review?.shade:comparing?-1:shade;
         bindFinishes(preferred,option);
         $("share").hidden=!data.static;
@@ -291,7 +307,7 @@ const presentation=(()=>{
                 const values=JSON.parse(args.get("kept"));
                 if(Array.isArray(values)){
                     readKept(values);
-                    for(const [name,mat] of materials)paintFinish(mat,kept.get(name)??-1);
+                    for(const [name,mat] of materials)paintFinish(mat,choiceFor(name)??-1);
                 }
             }catch{}
         }

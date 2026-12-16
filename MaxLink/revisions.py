@@ -152,6 +152,52 @@ def index_scene(doc,stream,offset,report):
     return rows
 
 
+def finish_bindings(doc,rows):
+    """Identify a finish by its unambiguous, single-material Max owners.
+
+    A Max animation handle can change between sessions. Use saved node handles
+    instead, without writing GUIDs or custom attributes into an artist's file.
+    Never infer a slot from the order of multi-material glTF primitives.
+    """
+    materials=doc.get("materials",[])
+    names=Counter(m.get("name") for m in materials)
+    owners={}
+    for row in rows:
+        if not (row["id"] or "").startswith("max:"): continue
+        node=doc["nodes"][row["node"]]
+        parts=doc["meshes"][node["mesh"]]["primitives"]
+        slots={p.get("material") for p in parts}
+        if len(slots)!=1 or None in slots: continue
+        index=slots.pop()
+        name=materials[index].get("name")
+        if name and names[name]==1: owners.setdefault(name,[]).append(row["id"])
+    return {name:stamp(sorted(ids)) for name,ids in owners.items()}
+
+
+# These extensions leave core base color and metallic/roughness semantics intact.
+# Their own parameters, images and transforms always stay in the signature.
+PATCH_EXTENSIONS={"KHR_texture_transform","KHR_materials_clearcoat","KHR_materials_specular",
+                  "KHR_materials_ior","KHR_materials_emissive_strength"}
+
+
+def patch_factors(doc):
+    """Extract only values which the live viewer can apply to an opaque PBR material."""
+    factors={}
+    names=Counter(m.get("name") for m in doc.get("materials",[]))
+    for m in doc.get("materials",[]):
+        name=m.get("name")
+        if (not name or names[name]!=1 or m.get("alphaMode","OPAQUE")!="OPAQUE"
+                or set(m.get("extensions",{}))-PATCH_EXTENSIONS): continue
+        pbr=m.get("pbrMetallicRoughness",{})
+        rgba=pbr.get("baseColorFactor",[1,1,1,1])
+        if not isinstance(rgba,list) or len(rgba)!=4 or rgba[3]!=1: continue
+        values=rgba[:3]+[pbr.get("metallicFactor",1),pbr.get("roughnessFactor",1)]
+        if not all(type(n) in (int,float) and 0<=n<=1 for n in values): continue
+        factors[name]=values
+        for k in ("baseColorFactor","metallicFactor","roughnessFactor"):pbr.pop(k,None)
+    return factors
+
+
 def diff(before,after):
     a={r["id"]:r for r in before if r["id"]}
     b={r["id"]:r for r in after if r["id"]}

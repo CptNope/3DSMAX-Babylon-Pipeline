@@ -21,7 +21,8 @@ const film=(()=>{
         refs=list;
     }
     function load(data,first){
-        key="maxlink:film:1:"+JSON.stringify([location.pathname,data.hash]);
+        key=data.static?"maxlink:film:1:"+JSON.stringify([location.pathname,data.hash]):
+            "maxlink:film:2:"+projectKey(data);
         if(first){
             refs=[];custom=false;
             let saved;

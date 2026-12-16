@@ -39,7 +39,7 @@ Do not put confidential material names in a link you intend to share publicly. T
 
 ## Export an entire tour
 
-Saved stops live in browser storage scoped to the site path, project title and model hash. During a same-title live update, the open viewer carries personal stops to the new revision. If storage is unavailable, export before leaving the tab. Saving a view does not publish it.
+Live saved stops and shot lists use the same browser, preview address, project and export scope. They survive a changed GLB even if the tab was closed. Snapshots retain revision-specific storage. After a layout change, check that saved cameras still have a clear sightline. If storage is unavailable, export before leaving the tab. Saving a view does not publish it.
 
 1. Resume sync and verify the model. Select **Export tour settings** to download `maxlink-review.json`. It includes all viewpoint names and poses, the active finish, the selected scheme when available and the model hash. It contains no model geometry.
 2. Review the file for private names. Drag it onto **Create Website.cmd** in the same MaxLink working directory. Alternatively run the following PowerShell command with your actual file path and a new destination.

@@ -36,6 +36,46 @@ class Preview(unittest.TestCase):
         self.assertEqual(result['patch']['base'],self.first['hash'])
         self.assertEqual(len(result['patch']['nodes']),1)
         self.assertEqual(result['revision'],2)
+    def test_surface_patch_and_refusal(self):
+        import struct
+        raw=self.path.read_bytes()
+        size=struct.unpack_from("<I",raw,12)[0]
+        doc=json.loads(raw[20:20+size])
+        def update():
+            payload=json.dumps(doc).encode()
+            payload+=b' '*(-len(payload)%4)
+            self.path.write_bytes(raw[:8]+struct.pack('<II',len(raw)+len(payload)-size,len(payload))
+                                  +raw[16:20]+payload+raw[20+size:])
+            return self.publish()
+        mat=doc["materials"][0]
+        mat["pbrMetallicRoughness"].update(baseColorFactor=[.4,.3,.2,1],metallicFactor=.2,roughnessFactor=.6)
+        doc["nodes"][0]["translation"]=[5,6,7]
+        second=update()
+        self.assertNotIn("patch",second)
+        patch=second['surfacePatch']
+        self.assertEqual(patch['nodes']['0'][0],[5,6,7])
+        self.assertEqual(patch['materials'][mat['name']],[.4,.3,.2,.2,.6])
+        self.assertEqual(patch['base'],self.first['hash'])
+        mat["alphaMode"]="BLEND"
+        self.assertNotIn("surfacePatch",update())
+        mat["pbrMetallicRoughness"]["roughnessFactor"]=.7
+        self.assertNotIn("surfacePatch",update())
+        mat.pop("alphaMode")
+        doc["extensionsUsed"]=["KHR_materials_clearcoat"]
+        mat["extensions"]={"KHR_materials_clearcoat":{"clearcoatFactor":.8}}
+        self.assertNotIn("surfacePatch",update())
+        mat["pbrMetallicRoughness"]["roughnessFactor"]=.4
+        self.assertIn("surfacePatch",update())
+        mat["extensions"]["KHR_materials_clearcoat"]["clearcoatFactor"]=.3
+        self.assertNotIn("surfacePatch",update())
+
+    def test_lighting_settings(self):
+        review=dict(version=1,hash=self.first["hash"],views=[dict(name="Seat",mode="orbit",
+                    eye=[0,1,0],target=[0,1,1])],sunlight=2.25,shadows=False)
+        self.assertEqual(bridge.validate_review(review,self.first)["sunlight"],2.25)
+        for bad in [dict(sunlight=True),dict(sunlight=4.5),dict(shadows="false")]:
+            with self.assertRaises(ValueError):bridge.validate_review({**review,**bad},self.first)
+
     def test_binary_change(self):
         b=bytearray(self.path.read_bytes())
         b[-4]^=1

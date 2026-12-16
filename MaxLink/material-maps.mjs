@@ -6,10 +6,12 @@ import sharp from 'sharp';
 import {KHRTextureTransform} from '@gltf-transform/extensions';
 
 function mapping(map) {
-    const uv=map.uv??0, tile=map.tile??[1,1];
+    const uv=map.uv??0, tile=map.tile??[1,1],offset=map.offset??[0,0];
     if(!Number.isInteger(uv)||uv<0||uv>7||!Array.isArray(tile)||tile.length!==2||
         !tile.every(n=>Number.isFinite(n)&&n>0&&n<=1024))throw Error('unsupported UV mapping');
-    return {uv,tile};
+    if(!Array.isArray(offset)||offset.length!==2||!offset.every(n=>Number.isFinite(n)&&Math.abs(n)<=2048))
+        throw Error('unsupported UV offset');
+    return {uv,tile,offset};
 }
 async function readMap(folder,map,limit,color) {
     const file=map.file;
@@ -89,9 +91,9 @@ export function mapWriter(doc,folder,limit=2048){
             [role==='normal'?slots.normal||slots.height:slots[role]];
         const first=items.find(Boolean);
         if(!first)return null;
-        const {uv,tile}=mapping(first);
-        if(items.some(m=>m&&JSON.stringify(mapping(m))!==JSON.stringify({uv,tile})))
-            throw Error('roughness and metalness need matching UVs and tiling');
+        const {uv,tile,offset}=mapping(first);
+        if(items.some(m=>m&&JSON.stringify(mapping(m))!==JSON.stringify({uv,tile,offset})))
+            throw Error('roughness and metalness need matching UVs and tiling, including offsets');
         if(primitives.some(p=>!p.getAttribute('TEXCOORD_'+uv)))throw Error('missing UV set '+uv);
         if(role==='normal'&&primitives.some(p=>!p.getAttribute('NORMAL')))throw Error('missing vertex normals');
         const strength=first.scale??1;
@@ -106,8 +108,8 @@ export function mapWriter(doc,folder,limit=2048){
         }
         return {texture:shared.get(key),strength,bind(info){
             info.setTexCoord(uv);
-            if(tile.some(n=>n!==1))info.setExtension('KHR_texture_transform',
-                doc.createExtension(KHRTextureTransform).createTransform().setScale(tile));
+            if(tile.some(n=>n!==1)||offset.some(n=>n!==0))info.setExtension('KHR_texture_transform',
+                doc.createExtension(KHRTextureTransform).createTransform().setScale(tile).setOffset(offset));
         }};
     };
 }

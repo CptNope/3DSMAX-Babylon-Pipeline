@@ -63,7 +63,7 @@ def publish_portfolio(root, runtime, vendor):
     customize("index.html", [
         ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
         ('<span id="firmLabel">', '<a href="../" id="workLink">Project &amp; credits</a><span id="firmLabel">'),
-        ('value="1.55" step=".1" id="sun"', 'value="3.15" step=".1" id="sun"'),
+        ('value="1.55" step=".05" id="sun"', 'value="3.2" step=".05" id="sun"'),
         ('</head>', '<script defer src="house.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
         ("sky.intensity=1.04", "sky.intensity=.61"),

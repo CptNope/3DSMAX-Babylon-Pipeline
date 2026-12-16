@@ -1,6 +1,6 @@
 """Run from 3ds Max 2027.3 via Scripting > Run Script. No startup or scene changes."""
 from pathlib import Path
-import runpy, builtins, hashlib, json, os, tempfile, traceback, time
+import runpy, builtins, hashlib, json, os, tempfile, traceback, time, uuid
 from pymxs import runtime as rt
 from PySide6 import QtWidgets as W, QtCore
 import qtmax
@@ -71,7 +71,8 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         meta=dict(title=Path(str(rt.maxFileName)).stem or "Untitled",sha256=digest.hexdigest(),
                   origin="3ds Max",scope="Selection" if selected else "Scene",warnings=issues)
         meta["objects"]=tracking["source_nodes"](list(rt.selection if selected else rt.objects),doc)
-        meta["project"]=hashlib.sha256(scene_id().encode("utf-8")).hexdigest()
+        # Unsaved scenes have no durable identity. Never share the empty path's digest.
+        meta["project"]=hashlib.sha256(scene_id().encode("utf-8")).hexdigest() if scene_id() else uuid.uuid4().hex
         meta["exportMs"]=round(1000*(time.perf_counter()-started),1)
         if stats: meta["processing"]={k:v for k,v in stats.items() if k!="warnings"}
         note=stage/"report.json"

@@ -51,16 +51,18 @@ def inspect_model(file,report=None):
     if not triangles: raise ValueError("No triangles exported.")
     info=dict(meshes=len(d["meshes"]),materials=len(d.get("materials",[])),images=len(d.get("images",[])),
               triangles=triangles,bytes=size,animations=len(d.get("animations",[])))
-    # Diff only translation, rotation and scale. Changes to hierarchy, order, material,
-    # vertex data or any texture force a full asset swap.
+    # Keep all geometry, textures and unsupported material fields in the signature.
+    bindings=revisions.finish_bindings(d,rows)
     transforms={}
-    simple=not d.get("animations") and not d.get("skins") and not d.get("extensionsUsed")
+    extensions=set(d.get("extensionsUsed",[]))|set(d.get("extensionsRequired",[]))
+    simple=not d.get("animations") and not d.get("skins") and extensions<=revisions.PATCH_EXTENSIONS
     for i,node in enumerate(d["nodes"]):
         if "matrix" in node or "extensions" in node: simple=False
         t=[node.pop("translation",[0,0,0]),node.pop("rotation",[0,0,0,1]),node.pop("scale",[1,1,1])]
         transforms[str(i)]=t
-    signature=hashlib.sha256((digest+json.dumps(d,sort_keys=True)).encode()).hexdigest() if simple else None
-    return info,signature,transforms,rows
+    factors=revisions.patch_factors(d) if simple else {}
+    signature=revisions.stamp(["patch-v2",digest,d,sorted(factors)]) if simple else None
+    return info,signature,transforms,rows,bindings,factors
 
 def put_json(path,data):
     temp=path.with_suffix(".tmp")
@@ -81,14 +83,15 @@ def publish(source,site=SITE,state=STATE):
         with copy.open("rb") as f: key=hashlib.file_digest(f,"sha256").hexdigest()
         report=read_json(source.with_suffix(".json"))
         if report.get("sha256")!=key: report={}
-        info,sig,transforms,rows=inspect_model(copy,report)
+        info,sig,transforms,rows,bindings,factors=inspect_model(copy,report)
         name=report.get("title") or source.stem
         old=read_json(site/"model.json")
         cached=read_json(state/"cache.json")
         meta=dict(hash=key,file=key+".glb",title=name,info=info,warnings=report.get("warnings",[])[:80],
                   origin=report.get("origin","GLB folder"),scope=report.get("scope","File"),
                   processing=report.get("processing"),identity=revisions.stamp(report.get("objects",{})),
-                  project=report.get("project") or revisions.stamp([name,source.name]))
+                  project=report.get("project") or revisions.stamp([name,source.name]),
+                  finishBindings=bindings)
         target=site/meta["file"]
         if target.exists() and all(old.get(k)==v for k,v in meta.items() if k not in ("processing","warnings")):
             # A freshly rendered image and a verified cache hit can produce identical bytes.
@@ -103,7 +106,13 @@ def publish(source,site=SITE,state=STATE):
               and old.get("file")==old.get("hash","")+".glb" and (site/old["file"]).is_file())
         if sig and same and sig==cached.get("signature"):
             changes={i:t for i,t in transforms.items() if cached["trs"].get(i)!=t}
-            if 0<len(changes)<=500: meta["patch"]=dict(base=old["hash"],nodes=changes)
+            finishes={k:v for k,v in factors.items() if cached.get("factors",{}).get(k)!=v}
+            if 0<len(changes)+len(finishes)<=500:
+                # Older viewers only understand transform patches. They must
+                # reload the GLB when even one material has changed.
+                delta=dict(base=old["hash"],nodes=changes)
+                if finishes:meta["surfacePatch"]=dict(delta,materials=finishes)
+                else:meta["patch"]=delta
         audit=revisions.review(rows,cached.get("objects") if same else None,
             old.get("audit",{}).get("history",[]) if same else [],meta)
         if same:
@@ -115,7 +124,7 @@ def publish(source,site=SITE,state=STATE):
         meta["audit"]=audit
         os.replace(copy,target)
         put_json(state/"cache.json",dict(hash=key,revision=meta["revision"],signature=sig,
-                                        trs=transforms if sig else {},objects=rows))
+                                        trs=transforms if sig else {},objects=rows,factors=factors))
         put_json(site/"model.json",meta)
         for path in site.glob("*.glb"):
             if len(path.stem)==64 and all(c in '0123456789abcdef' for c in path.stem) and path.name not in (target.name,old.get("file")):
@@ -182,6 +191,14 @@ def validate_review(review,current):
             raise ValueError("Invalid viewpoint coordinates.")
         clean.append(dict(name=name.strip(),mode=mode,eye=eye,target=target))
     result=dict(views=clean,material=material,shade=shade)
+    if "sunlight" in review:
+        level=review["sunlight"]
+        if type(level) not in (int,float) or not 0<=level<=4:
+            raise ValueError("Invalid sun intensity.")
+        result["sunlight"]=level
+    if "shadows" in review:
+        if type(review["shadows"])!=bool:raise ValueError("Invalid shadow setting.")
+        result["shadows"]=review["shadows"]
     if "scheme" in review:
         code=review["scheme"]
         if not isinstance(code,str) or not code.isascii() or not code.isalnum() or len(code)>16:

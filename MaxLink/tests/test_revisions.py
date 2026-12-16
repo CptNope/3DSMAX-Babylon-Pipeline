@@ -46,6 +46,24 @@ class Revisions(unittest.TestCase):
         self.assertEqual(self.publish(objects=new,exportMs=340)["revision"],2)
         self.assertFalse("previous" in self.publish(objects=new,scope="Selection")["audit"])
 
+    def test_finish_identity_tracks_assignment_across_renames(self):
+        first=self.publish(objects={"Plinth 0":{"handle":"42"}})
+        self.rename(b'"name":"limestone","pbrMetallicRoughness"',b'"name":"travertin","pbrMetallicRoughness"')
+        self.rename(b"Plinth 0",b"Footing1")
+        new=self.publish(objects={"Footing1":{"handle":"42"}})
+        self.assertEqual(first["finishBindings"]["limestone"],new["finishBindings"]["travertin"])
+        self.assertNotIn("surfacePatch",new)
+        self.assertNotEqual(new["finishBindings"],self.publish(objects={"Footing1":{"handle":"43"}})["finishBindings"])
+
+    def test_ambiguous_assignments_are_not_tracked(self):
+        doc=dict(nodes=[dict(mesh=0)],meshes=[dict(primitives=[dict(material=0)])],
+                 materials=[dict(name="Paint"),dict(name="Paint")])
+        rows=[dict(node=0,id="max:12")]
+        self.assertFalse(revisions.finish_bindings(doc,rows))
+        doc["materials"][1]["name"]="Metal"
+        doc["meshes"][0]["primitives"].append(dict(material=1))
+        self.assertFalse(revisions.finish_bindings(doc,rows))
+
     def test_event_filter_and_unique_names(self):
         def fake(name,h):
             return NS(name=name,inode=NS(handle=h),layer=NS(name="Lobby"))
@@ -108,4 +126,6 @@ class Revisions(unittest.TestCase):
             self.assertEqual("Internal layer" in json.dumps(result),opted)
             self.assertNotIn("history",json.dumps(result))
             self.assertNotIn("previous",json.dumps(result))
+            self.assertNotIn("finishBindings",result)
+            self.assertNotIn("project",result)
             self.assertEqual(len(list(directory.glob("*.glb"))),1)

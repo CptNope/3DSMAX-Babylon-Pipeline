@@ -32,12 +32,17 @@ def _bitmap(rt,tex,folder,files):
     if (_first(coords,"UVW_Type",default=0)!=0 or _first(coords,"realWorldScale",default=False) or _first(tex,"apply",default=False)
         or any(_first(coords,k,default=False) for k in ("U_Mirror","V_Mirror","noise_on"))
         or any(not _first(coords,k,default=True) for k in ("U_Tile","V_Tile"))
-        or any(_first(coords,k,default=0)!=0 for k in ("U_Offset","V_Offset","U_Angle","V_Angle","W_Angle"))
+        or any(_first(coords,k,default=0)!=0 for k in ("U_Angle","V_Angle","W_Angle"))
         or _first(coords,"mappingType",default=0)!=0 or _first(coords,"mapping",default=0)!=0):
         raise ValueError("bake nonstandard UV mapping or crop")
     tile=[float(_first(coords,k,default=1)) for k in ("U_Tiling","V_Tiling")]
-    if any(not v.is_integer() or not 1<=v<=1024 for v in tile):
-        raise ValueError("check fractional or mirrored tiling")
+    if not all(0<v<=1024 for v in tile):
+        raise ValueError("check zero, mirrored or excessive tiling")
+    u,v=[float(_first(coords,k,default=0)) for k in ("U_Offset","V_Offset")]
+    if not all(abs(n)<=1024 for n in (u,v)): raise ValueError("check UV offsets")
+    # Match vrmat_uv.py. A vertical flip precedes and follows Max's UV transform.
+    # Whole repeat shifts are equivalent for the tiled sources allowed above.
+    offset=[u,1-tile[1]-v]
     path=Path(str(_first(tex,"HDRIMapName","fileName",default="")))
     if not path.is_absolute() or path.suffix.lower() not in (".png",".jpg",".jpeg"):
         raise ValueError("use an absolute PNG or JPEG source")
@@ -51,7 +56,9 @@ def _bitmap(rt,tex,folder,files):
             files[path]=filename
         except OSError:
             raise ValueError("bitmap unavailable") from None
-    return dict(file=files[path],uv=0,tile=tile)
+    entry=dict(file=files[path],uv=0,tile=tile)
+    if any(not x.is_integer() for x in offset):entry["offset"]=offset
+    return entry
 
 
 def _normal(rt,wrapper,folder,files,amount):

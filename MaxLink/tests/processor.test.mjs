@@ -128,6 +128,17 @@ test('packs linear gloss/metal bytes, shares identical maps and carries UV tilin
     assert.equal(doc.getRoot().listTextures().length,2);
     assert.equal(r.mapsAdded,4);
 });
+test('fractional repeat and offsets stay on each texture slot',async()=>{
+    const map=await imageData('offset.png',[100,110,120]);
+    const [doc]=await translateFixture('offsets',[
+        {...basic,maps:{baseColor:{...map,tile:[.75,1.5],offset:[.125,-.25]}}},
+        {...basic,name:'clay',maps:{baseColor:{...map,offset:[.5,0]}}}]);
+    const transform=m=>m.getBaseColorTextureInfo().getExtension('KHR_texture_transform');
+    assert.deepEqual(transform(find(doc)).getScale(),[.75,1.5]);
+    assert.deepEqual(transform(find(doc)).getOffset(),[.125,-.25]);
+    assert.deepEqual(transform(doc.getRoot().listMaterials().find(m=>m.getName()==='clay')).getOffset(),[.5,0]);
+    assert.equal(doc.getRoot().listTextures().length,1);
+});
 test('preserves texture factors and transforms while recovering a different slot',async()=>{
     const baseColor={...await imageData('kept.png',[24,60,80]),tile:[4,3]};
     const [input]=await translateFixture('kept',[{...basic,maps:{baseColor}}]);

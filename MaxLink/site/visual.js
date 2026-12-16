@@ -127,10 +127,21 @@ const visual=(()=>{
     function replace(file){
         restore();environment?.dispose();environment=null;local=file;set("hdr");
     }
+    const lightKey=()=>"maxlink:light:1:"+projectKey(current);
+    function remember(){
+        if(!current||current.static||study.visible()||busy)return;
+        const settings={style:style(),intensity:Number($("envLevel").value),
+            rotation:Number($("envAngle").value),glass:$("glass").checked,
+            sunlight:Number($("sun").value),shadows:$("shade").checked};
+        try{localStorage.setItem(lightKey(),JSON.stringify(settings));}
+        catch{report("Could not save lighting on this device.");}
+    }
     function init(){
         $("look").onchange=e=>set(e.target.value);
         $("envLevel").oninput=$("envAngle").oninput=()=>{if(style()!=="hdr")set("hdr");else tune();};
         $("glass").onchange=()=>set("hdr");
+        for(const id of ["look","glass","shade"])$(id).addEventListener("change",remember);
+        for(const id of ["envLevel","envAngle","sun"])$(id).addEventListener("input",remember);
         $("openHdr").onclick=()=>$("hdrFile").click();
         $("resetHdr").onclick=()=>replace(null);
         $("hdrFile").onchange=async e=>{
@@ -148,7 +159,14 @@ const visual=(()=>{
         $("look").disabled=false;
         if(first){
             if(local){environment?.dispose();environment=null;local=null;}
-            const review=current.review||{};
+            let review=current.review||{};
+            if(!current.static)try{
+                const saved=JSON.parse(localStorage.getItem(lightKey()));
+                if(saved&&["original","hdr","white","clay","ink"].includes(saved.style))review=saved;
+            }catch{}
+            $("sun").value=Number.isFinite(review.sunlight)?review.sunlight:$("sun").defaultValue;
+            sun.intensity=Number($("sun").value);
+            if(typeof review.shadows==="boolean")$("shade").checked=review.shadows;
             $("envLevel").value=review.intensity??.3;
             $("envAngle").value=review.rotation??0;
             $("glass").checked=review.glass??true;
@@ -158,6 +176,8 @@ const visual=(()=>{
     }
     function write(data){
         data.style=style();
+        data.sunlight=Number($("sun").value);
+        if(!study.visible())data.shadows=$("shade").checked;
         if(style()==="hdr")Object.assign(data,{intensity:Number($("envLevel").value),
             rotation:Number($("envAngle").value),glass:$("glass").checked});
     }

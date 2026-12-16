@@ -88,6 +88,7 @@ async function run(){
   console.log("PASS • GLB validation, walk, wireframe, pause, folder sync, node patch, rejected input, full replacement and camera continuity");
   await p.close();
   await require("./devices.cjs")(browser,url);
+  await require("./sync.cjs")(browser,url,dir,py);
 }
 run().catch(e=>{console.error(e,output);process.exitCode=1}).finally(async()=>{
   await browser?.close();server.kill();await sleep(400);

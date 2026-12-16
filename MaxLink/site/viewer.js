@@ -110,6 +110,8 @@ function paint(data,action){
     const stats={"Meshes":info.meshes,"Source triangles":info.triangles,Materials:info.materials,Textures:info.images,
         "GLB size":(info.bytes/1048576).toFixed(2)+" MB","VR floors":floors.length};
     const job=data.processing;
+    const tracked=Object.keys(data.finishBindings||{}).length;
+    if(tracked)stats["Tracked finishes"]=tracked;
     if(job){
         stats["Position rows"]=job.before.positionRows.toLocaleString()+" → "+job.after.positionRows.toLocaleString();
         if(job.skyVertices)stats["Sky bake vertices"]=job.skyVertices;
@@ -193,29 +195,41 @@ function paint(data,action){
     }
     $("follow").hidden=$("help").hidden=!!data.static;
 }
+function projectKey(data){
+    return JSON.stringify([location.pathname,data.static?"snapshot":"live",
+        data.project??data.hash,data.origin,data.scope,data.title]);
+}
 function tryPatch(data){
-    if(!current || !data.patch || current.hash!==data.patch.base || !active)return false;
+    const patch=data.surfacePatch||data.patch;
+    if(!current || !patch || current.hash!==patch.base || !active)return null;
     const nodes=[...active.transformNodes,...active.meshes];
-    const updates=[];
-    for(const [i,trs] of Object.entries(data.patch.nodes)){
+    const updates=[],surfaces=[];
+    for(const [i,trs] of Object.entries(patch.nodes)){
         // 9.40 stores node pointers internally. Missing or ambiguous mappings
         // always fall back to loading the new GLB before retiring the old one.
         const hits=nodes.filter(n=>(n._internalMetadata?.gltf??n.metadata?.gltf)?.pointers?.includes("/nodes/"+i));
-        if(hits.length!==1 || !hits[0].rotationQuaternion)return false;
+        if(hits.length!==1 || !hits[0].rotationQuaternion)return null;
         updates.push([hits[0],trs]);
+    }
+    for(const [name,values] of Object.entries(patch.materials||{})){
+        const hits=active.materials.filter(m=>m.name===name);
+        if(hits.length!==1||!hits[0].albedoColor||hits[0].alpha!==1||hits[0].unlit||
+            !Array.isArray(values)||values.length!==5||!values.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return null;
+        surfaces.push([hits[0],values]);
     }
     for(const [node,[t,r,s]] of updates){
         node.position.copyFromFloats(...t);node.rotationQuaternion.copyFromFloats(...r);
         node.scaling.copyFromFloats(...s);node.computeWorldMatrix(true);
     }
-    return true;
+    return surfaces;
 }
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
-    const first=!current || data.title!==current.title;
+    const first=!current || projectKey(data)!==projectKey(current);
     audit.close();inspection.close();study.close();pins.cancel();
     let action="Loaded";
-    if(tryPatch(data))action="Transforms updated";
+    const surfaces=first?null:tryPatch(data);
+    if(surfaces)action=surfaces.length?"Finishes updated":"Transforms updated";
     else{
         const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
         if(navigating || !follow){staged.dispose();return;}
@@ -227,13 +241,13 @@ async function load(data){
         staged.addAllToScene();scene.activeCamera=camera;
         geometryReview.dispose();active=staged; previous?.dispose();
         if(xr){xr.dispose();xr=null;}
-        if(!current)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
+        if(first)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
     visual.restore();
     presentation.stop();
     current=data;study.bind(data,first);audit.load(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
     pins.load(data);
-    presentation.load(data,first);
+    presentation.load(data,first,surfaces);
     inspection.loaded();
     visual.loaded(first);
     geometryReview.bind(first);

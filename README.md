@@ -56,7 +56,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Check export cost | Open **Export diagnostics** | Inspect file size, triangles, matched Max IDs, bridge time and Max export time when available. |
 | Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
 | Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
-| Keep a material palette | Enable **Keep finishes** | Reapply several finishes across same-title revisions by matching unique material names. |
+| Keep a material palette | Enable **Keep finishes** | [Track material assignments across renames](MaxLink/docs/revisions.md#keep-a-finish-through-a-rename) and restore saved views and lighting per project. |
 | Inspect model cost | [Scene performance](MaxLink/docs/geometry.md#read-the-performance-panel) | Rank objects and repeated shapes, frame a placement and compare active triangle counts. |
 | Publish two device versions | [Create Device Websites.cmd](MaxLink/docs/geometry.md#publish-both-versions) | Export a desktop site and a lighter Quest site from the same preview. |
 | Tune Quest rendering | Choose a profile under **VR & phone** | Request 70%, 85% or 100% of the headset runtime's normal framebuffer dimensions. |
@@ -95,7 +95,7 @@ flowchart LR
     F -->|HTTPS host| G[Desktop, Quest or phone]
 ```
 
-**The preview is one-way.** The browser never edits the Max scene. Every Max sync writes a complete GLB. The browser can reuse geometry for eligible changes. Website exports are independent snapshots and only change when you deploy a new copy.
+**The preview is one-way.** The browser never edits the Max scene. Every Max sync writes a complete GLB. The browser can apply eligible transforms, base colors, roughness and metallic changes in place. Website exports are independent snapshots and only change when you deploy a new copy.
 
 **Keep projects private.** The viewer needs the GLB to render it, so anyone with access to the site can download the model. Publish only the reviewed snapshot folder. Use access controls that cover every file for confidential projects. Never publish your working folder.
 

@@ -4,6 +4,17 @@
 
 Try **Before** and **After** from the same camera. Switch to **Changes** and choose **Roof inset** in **Locate a change**. The two generated models have one added path slab, one removed bench and 21 modified objects, including the roof inset, table, book and timber fins. On a phone, open **Options** for the revision panel.
 
+## Keep a finish through a rename
+
+1. Save the Max scene. Use unique object and material names. Send the full scene twice to establish a baseline with the current bridge.
+2. In the viewer, check **Tracked finishes** in the export report, enable **Keep finishes** and choose a swatch. Save a camera and adjust sunlight.
+3. Rename the material in Max on the same objects and sync. The finish stays selected. Try changing a color or roughness in Max and select **Original** to check the latest source value.
+4. Close the tab, sync a changed model and revisit the same local address. Check the saved view and lighting. A new Max path or a different export scope opens separate settings.
+
+For single-material mesh nodes, the bridge hashes the sorted set of verified Max owner handles. The override follows that assignment, including a new material substituted on the same owners. Adding or removing a tracked owner creates a different key. Multi-material primitives are excluded from the owner calculation. When no owner can be tracked, the viewer matches unique names instead. Manual GLBs use the filename and title for project identity. Use distinct filenames for unrelated jobs.
+
+The preview stores the palette, personal views, shot list, look, HDR intensity and rotation, glazing setting, sunlight and shadows locally in the browser. A local HDR image must be selected again after reopening. Pins stay revision-specific. New live storage keys keep old title-only settings separate. Export existing reviews before upgrading. A snapshot contains only explicitly exported settings and uses material names. It omits Max handles and assignment keys.
+
 ## Compare a project
 
 1. Start the local bridge and send a complete GLB. The first accepted revision establishes a baseline.
