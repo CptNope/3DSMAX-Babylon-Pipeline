@@ -80,6 +80,9 @@ $("sun").oninput=()=>{if(study.visible())study.render();else sun.intensity=Numbe
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
     visual.edges();
+    // A previous PCF shader expects a depth-comparison sampler. When its
+    // shadow map is retired, wait for the new shader before drawing again.
+    if(shadows)for(const material of scene.materials)material.allowShaderHotSwapping=false;
     shadows?.dispose();shadows=null;
     if(!$("shade").checked || !active || navigating||audit.running())return;
     shadows=new B.ShadowGenerator(1536,sun);
