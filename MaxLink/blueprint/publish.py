@@ -31,13 +31,12 @@ def publish_portfolio(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "landscape.js", "light.png", "light-uv.bin"):
+    for name in ("model.json", "house.js", "landscape.js", "interior.js", "light.png", "evening.webp", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
     data = json.loads((tour / "model.json").read_text(encoding="utf8"))
     data["review"].update(contact=True,room=True)
-    (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     with gzip.open(source("model.gz"), "rb") as stream:
         model = stream.read(24 * 1024 * 1024)
     if (hashlib.sha256(model).hexdigest() != MODEL or data["hash"] != MODEL or
@@ -49,6 +48,11 @@ def publish_portfolio(root, runtime, vendor):
         raise ValueError("Portfolio content must be self-contained")
     (tour / "scene.glb").write_bytes(model)
     lighting = data["bakedLight"]
+    evening = source("evening.webp").read_bytes()
+    if hashlib.sha256(evening).hexdigest() != "a02778d03b7763006eccf863314f1f8eba2e9633ba950f488c8eda0f7328883a":
+        raise ValueError("Mismatched Blueprint evening bake")
+    lighting["eveningBytes"] = len(evening)
+    (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     if (lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size
             or lighting["bytes"] != source("light.png").stat().st_size):
         raise ValueError("Mismatched Blueprint lightmap")
@@ -66,8 +70,9 @@ def publish_portfolio(root, runtime, vendor):
         ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
         ('<span id="firmLabel">', '<a href="../" id="workLink">Project &amp; credits</a><span id="firmLabel">'),
         ('value="1.55" step=".05" id="sun"', 'value="3.2" step=".05" id="sun"'),
-        ('</head>', '<script defer src="landscape.js"></script><script defer src="house.js"></script><script defer src="baked-light.js"></script></head>')])
+        ('</head>', '<script defer src="landscape.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
+        ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.61"),
         ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
         ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),

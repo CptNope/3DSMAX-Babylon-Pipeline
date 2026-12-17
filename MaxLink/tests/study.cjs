@@ -30,6 +30,9 @@ module.exports=async function studyTest(browser,url){
         assert.deepEqual(await dir(),golden);
         await p.selectOption("#lightPreset","cloud");
         assert.ok(await p.evaluate(()=>sun.intensity<Number($("sun").value)*.25));
+        await p.selectOption("#lightPreset","evening");
+        assert.ok(await p.evaluate(()=>sun.intensity<Number($("sun").value)*.1&&presentation.viewURL().hash.includes("light=evening")));
+        assert.equal((await download("#downloadReview")).light,"evening");
         await p.selectOption("#lightPreset","day");
         assert.deepEqual(await dir(),initial);
         assert.deepEqual(await p.evaluate(()=>sun.diffuse.asArray()),originalColor);

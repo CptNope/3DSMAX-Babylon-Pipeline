@@ -17,6 +17,21 @@ const png=values=>sharp(Buffer.from(values),{raw:{width:1,height:1,channels:3}})
 const pixels=tex=>sharp(tex.getImage()).raw().toBuffer();
 const row={node:'East',material:'Oak',maps:{baseColor:'color.png',glossiness:'gloss.png'},metalness:.24};
 const square=[0,0,1,0,1,1,0,1];
+
+test('Blueprint bakes share the same UV atlas and leave unbaked surfaces neutral',async()=>{
+    const asset=name=>fs.readFileSync(new URL('../blueprint/'+name,import.meta.url));
+    const {size,vertices}=JSON.parse(asset('model.json')).bakedLight;
+    assert.equal(asset('light-uv.bin').length,vertices*8);
+    for(const [file,level] of [['light.png',2.5],['evening.webp',5]]){
+        const map=sharp(asset(file));
+        const {width,height}=await map.metadata();
+        assert.deepEqual([width,height],[size,size]);
+        // The shared-material fallback samples (.999,.999) with bilinear filtering.
+        const corner=Math.floor(.999*size-.5);
+        const values=await map.extract({left:corner,top:corner,width:2,height:2}).raw().toBuffer();
+        for(const v of values)assert.ok(Math.abs(v*level/255-1)<.025,file);
+    }
+});
 async function fixture(name,uv=square,mode='OPAQUE',indices=[0,1,2,0,2,3]){
     const doc=new Document(),buf=doc.createBuffer(),scene=doc.createScene();
     const attr=(type,list)=>doc.createAccessor().setBuffer(buf).setType(type).setArray(Float32Array.from(list));

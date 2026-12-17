@@ -7,12 +7,13 @@ const visual=(()=>{
     const report=text=>$("lookStatus").textContent=text;
     // Capture the host project's own daylight settings, including custom tours.
     let daylight;
-    const presets=["day","golden","cloud"];
+    const presets=["day","golden","cloud","evening"];
     const preset=()=>["hdr","original"].includes(style())&&!study.visible()?$("lightPreset").value:"day";
     function illuminate(id=preset()){
-        const warm=id==="golden",cloud=id==="cloud";
+        const warm=id==="golden",cloud=id==="cloud",evening=id==="evening";
         sun.direction.copyFrom(daylight.direction);
         if(warm)sun.direction.set(.91,-.32,-.56);
+        if(evening)sun.direction.set(-.64,-.51,.82);
         sun.position=center.subtract(sun.direction.scale(Math.max(1,extent.length())));
         sun.diffuse.copyFrom(daylight.sun);
         sun.specular.copyFrom(daylight.specular);
@@ -25,12 +26,18 @@ const visual=(()=>{
             sky.diffuse.set(.78,.82,1);sky.groundColor.set(.63,.41,.29);
             sky.intensity*=.84;
             scene.clearColor.set(.99,.78,.60,1);
+        }else if(evening){
+            sun.diffuse.set(.46,.59,1);sun.specular.set(.48,.63,1);
+            sky.diffuse.set(.62,.70,.93);sky.groundColor.set(.53,.38,.30);
+            sky.intensity*=.56;
+            scene.clearColor.set(.18,.24,.38,1);
         }else if(cloud){
             sun.diffuse.set(.88,.94,1);sky.diffuse.set(.92,.965,1);
             sky.groundColor.set(.54,.54,.52);sky.intensity*=1.6;
             scene.clearColor.set(.81,.86,.88,1);
         }
-        sun.intensity=Number($("sun").value)*(warm?1.17:cloud ? .18 : 1);
+        sun.intensity=Number($("sun").value)*(evening ? .09 : warm ? 1.17 : cloud ? .18 : 1);
+        tune(id);
         shadows?.getShadowMap().resetRefreshCounter();
         invalidate();
     }
@@ -79,10 +86,10 @@ const visual=(()=>{
             }else list.push(m);
         }
         if(!receivers.size||!list.length){receivers.clear();return false;}
-        const room=probe=new B.ReflectionProbe("MaxLink room",128,scene,true,false,false);
+        const room=probe=new B.ReflectionProbe("MaxLink room",256,scene,true,false,false);
         room.position.copyFrom(eye);room.refreshRate=0;room.renderList=list;
         const cube=room.cubeTexture;
-        cube.level=.55;
+        cube.level=preset()==="evening"?1.25:.78;
         cube.onAfterUnbindObservable.addOnce(()=>{
             if(probe!==room)return;
             for(const [mat] of receivers)mat.reflectionTexture=cube;
@@ -127,7 +134,8 @@ const visual=(()=>{
         if(swatches.has(id))return swatches.get(id);
         if(id==="glass"){
             const glass=new B.PBRMaterial("Review glass",scene);
-            glass.roughness=.055;glass.metallic=0;glass.alpha=.13;
+            glass.roughness=.038;glass.metallic=0;glass.alpha=.11;
+            glass.metallicF0Factor=1.35;
             glass.indexOfRefraction=1.52;glass.useRadianceOverAlpha=true;glass.useSpecularOverAlpha=true;
             glass.backFaceCulling=false;glass.albedoColor.set(.62,.76,.79);
             swatches.set(id,glass);
@@ -162,10 +170,10 @@ const visual=(()=>{
         }
         return new Blob(["#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y "+h+" +X "+w+"\n",pixels]);
     }
-    function tune(){
+    function tune(id=preset()){
         if(!environment||style()!=="hdr")return;
         environment.rotationY=Number($("envAngle").value)*Math.PI/180;
-        scene.environmentIntensity=Number($("envLevel").value);
+        scene.environmentIntensity=Number($("envLevel").value)*(id==="evening" ? .5 : 1);
     }
     function light(){
         if(environment){

@@ -44,10 +44,10 @@ const landscape=(()=>{
             }
         }
         return id=>{
-            const warm=id==="golden",grey=id==="cloud";
-            const horizon=warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
-            const top=warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
-            const white=warm?[255,218,172]:grey?[244,246,245]:[255,255,255];
+            const warm=id==="golden",grey=id==="cloud",evening=id==="evening";
+            const horizon=evening?[166,131,131]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
+            const top=evening?[20,42,85]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
+            const white=evening?[87,103,150]:warm?[255,218,172]:grey?[244,246,245]:[255,255,255];
             const elevation=warm?.285:.66;
             // Below the horizon a solid haze color is sufficient.
             const packed=new Uint32Array(data.buffer);
@@ -59,7 +59,7 @@ const landscape=(()=>{
                 for(let i=0;i<width;i++){
                     const index=row*width+i,off=(j*width+i)*4;
                     const dot=Math.max(0,azimuth[i]*r+h*elevation);
-                    const haze=grey?0:dot**7*(warm?72:39)+dot**180*82+dot**6800*235;
+                    const haze=grey||evening?0:dot**7*(warm?72:39)+dot**180*82+dot**6800*235;
                     const value=bands[index]||0;
                     const coverage=clamp((value-(grey?.29:.485))*4.8)*clamp(h*9)*clamp((1.05-h)*2);
                     const shade=clamp((value-.49)*1.4+(value-(bands[index+width*3]??value))*.72);
@@ -259,7 +259,7 @@ const landscape=(()=>{
             planting.isVisible=visible&&(!navigating||compact);
             if(!visible||previous===visual.preset())return;
             previous=visual.preset();renderSky(previous);
-            const tint=previous==="golden"?[.88,.61,.44]:previous==="cloud"?[.82,.86,.93]:[1,1,1];
+            const tint=previous==="evening"?[.17,.22,.40]:previous==="golden"?[.88,.61,.44]:previous==="cloud"?[.82,.86,.93]:[1,1,1];
             ridge.material.albedoColor.set(...tint);terrain.albedoColor.set(...tint);
         }};
     }

@@ -226,7 +226,7 @@ def validate_review(review,current):
         clean.append(dict(name=name.strip(),mode=mode,eye=eye,target=target))
     result=dict(views=clean,material=material,shade=shade)
     if "light" in review:
-        if review["light"] not in ("day","golden","cloud"):raise ValueError("Invalid lighting preset.")
+        if review["light"] not in ("day","golden","cloud","evening"):raise ValueError("Invalid lighting preset.")
         result["light"]=review["light"]
     if "sunlight" in review:
         level=review["sunlight"]

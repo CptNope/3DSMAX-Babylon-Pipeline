@@ -1,0 +1,106 @@
+"use strict";
+// Public Blueprint House only. Material names and metre coordinates refer to
+// the specific reconstruction checked by publish.py.
+const interior=(()=>{
+    function coverlet(){
+        // Small repeating herringbone with a pair of selvedge stripes.
+        const size=512,cloth=new B.DynamicTexture("Woven ticking",size,scene,true);
+        const ctx=cloth.getContext(),pixels=ctx.createImageData(size,size);
+        let seed=1765;
+        const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296-.5);
+        const warp=Array.from({length:size},()=>noise()*15);
+        for(let y=0;y<size;y++){
+            const thread=noise()*10;
+            for(let x=0;x<size;x++){
+                const u=x%64,v=u<32?u:63-u,d=Math.abs(x%256-128);
+                const stripe=d<6||d>10&&d<13;
+                const yarn=(y+v)%8<4?12:-12;
+                const t=(stripe?235:181)+thread+warp[x]+noise()*28+yarn;
+                const i=(size*y+x)*4;
+                pixels.data[i]=t+(stripe?12:0);
+                pixels.data[i+1]=t+12;
+                pixels.data[i+2]=t+17;
+                pixels.data[i+3]=255;
+            }
+        }
+        cloth.wrapU=cloth.wrapV=1;
+        ctx.putImageData(pixels,0,0);cloth.update(false);
+        return cloth;
+    }
+    function textile(m){
+        if(m.name==="rough_linen"){
+            if(m.albedoColor.r<.4){
+                m.name="Indigo coverlet";
+                m.albedoTexture=coverlet();
+                m.albedoColor.set(.16,.265,.285);
+            }else{
+                m.name="Flax linen";
+                m.albedoColor.set(.94,.63,.39);
+            }
+        }else if(m.name==="sofa_03"||m.name==="sofa_03_fringe"){
+            if(m.name==="sofa_03")m.albedoColor.set(.78,.686,.557);
+            else m.albedoColor.set(.375,.267,.16);
+        }else return;
+        m.roughness=.87;
+        m.albedoTexture.anisotropicFilteringLevel=4;
+        if(m.bumpTexture){
+            // Keep the grain registered with the colour without changing
+            // other users of the embedded normal.
+            const n=m.bumpTexture=m.bumpTexture.clone();
+            n.uScale=m.albedoTexture.uScale;n.vScale=m.albedoTexture.vScale;
+            n.level=.46;n.anisotropicFilteringLevel=4;
+        }
+        if(m.sheen){
+            m.sheen.isEnabled=true;m.sheen.intensity=.13;
+            m.sheen.color.set(.83,.74,.63);
+        }
+    }
+    // Furniture has no second UV set. Approximate bounce on these pieces
+    // once, without attaching extra point lights to the mobile render loop.
+    const sources=[
+        [[-4.4,1.98,-1.65],[-4.4,1.98,-3.2],[-3,2.35,-2.1],[3.35,2.35,-1.53],
+         [4.38,1.43,-3.7],[-.7,1.6,.27],[.7,1.6,.27],[-1,2.35,-9.9],[3,2.35,-8]],
+        [[-1.36,4.18,-11.58],[1.11,4.18,-11.58],[0,5.38,-9.76],[-4.28,4.18,-3.24],
+         [-1.81,4.18,-3.24],[1.81,4.18,-2.61],[4.28,4.18,-2.61],[0,5.35,-6]]
+    ];
+    function bounce(owner){
+        const walls=new Set(current.bakedLight.receivers.map(r=>r.name)),pieces=[];
+        for(const m of owner.meshes){
+            const mat=m.material;
+            if(!mat||mat.unlit||mat.alpha<1||m.sourceMesh||m.instances?.length||walls.has(m.name)||
+               m.isVerticesDataPresent("color")||!m.getTotalVertices()||
+               !/^(Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
+            const world=m.computeWorldMatrix(true),pos=m.getVerticesData("position");
+            const rgba=new Float32Array(m.getTotalVertices()*4),p=new V();
+            for(let i=0,j=0;i<pos.length;i+=3,j+=4){
+                V.TransformCoordinatesFromFloatsToRef(pos[i],pos[i+1],pos[i+2],world,p);
+                let f=0;
+                for(const [x,y,z] of sources[Number(p.y>3)])
+                    f+=1/(.35+(x-p.x)**2+(y-p.y)**2+(z-p.z)**2);
+                f=Math.min(4,f);
+                rgba[j]=1.28+f;rgba[j+1]=1.1+.41*f;rgba[j+2]=.86+.08*f;rgba[j+3]=1;
+            }
+            m.setVerticesData("color",rgba,false,4);
+            pieces.push(m);
+        }
+        return pieces;
+    }
+    function install(owner){
+        for(const mat of owner.materials)textile(mat);
+        const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
+        const fire=owner.materials.find(m=>m.name==="Joinery 28").emissiveColor;
+        const off=bulbs.clone(),coal=fire.clone();
+        let pieces;
+        document.addEventListener("bakechange",e=>{
+            const lit=e.detail==="evening";
+            if(lit){
+                bulbs.set(2.6,1.25,.48);fire.set(1.9,.28,.03);
+                pieces??=bounce(owner);
+            }else{
+                bulbs.copyFrom(off);fire.copyFrom(coal);
+            }
+            for(const mesh of pieces||[])mesh.useVertexColors=lit;
+        });
+    }
+    return {install};
+})();

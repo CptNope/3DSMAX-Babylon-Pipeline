@@ -148,7 +148,7 @@ class Preview(unittest.TestCase):
         result=bridge.validate_review(review,self.first)
         self.assertEqual(result,dict(views=[view],scheme="B",material="",shade=7))
         self.assertEqual(bridge.validate_review(dict(review,shade=23),self.first)["shade"],23)
-        for preset in ("day","golden","cloud"):
+        for preset in ("day","golden","cloud","evening"):
             self.assertEqual(bridge.validate_review(dict(review,light=preset),self.first)["light"],preset)
         for mod in [dict(scheme=" "),dict(scheme="../"),dict(scheme=12),dict(shade=24),dict(light="bad"),dict(light=True)]:
             with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)

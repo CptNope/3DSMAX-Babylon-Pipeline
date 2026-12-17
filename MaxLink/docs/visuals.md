@@ -16,13 +16,19 @@ The three conceptual styles temporarily hide finish controls. Return to **Materi
 
 Sketch skips additional mesh outlines after 150,000 triangles or 600 meshes to bound processing cost. Plan and Section use their own cut lines. Sketch outlines turn off during a phone or Quest session. For a large export, try the [static processor](processing.md) and test on the target device.
 
-## Compare exterior lighting
+## Compare lighting
 
-Open Blueprint House in [Daylight](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=day), [Golden hour](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=golden) or [Overcast](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=cloud). Use the lighting menu in the presentation toolbar to compare the same view. In the editor, look under **Preview → Light**. Select **Materials** or **HDR studio** first.
+Open Blueprint House in [Daylight](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=day), [Golden hour](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=golden), [Overcast](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=cloud) or [Evening](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening). Use the lighting menu in the presentation toolbar to compare the same view. In the editor, look under **Preview → Light**. Select **Materials** or **HDR studio** first.
 
 Daylight restores the project's usual sun and sky. Golden hour lowers the sun and warms the direct light. Overcast softens the direct light and increases the sky contribution. **Sunlight** adjusts the strength within a preset. The viewer remembers the preset for a live project and includes it in copied view links and tour settings.
 
-These are artistic presets. For a site, date and time, use the [sun study](design.md). The study temporarily takes control of the lights. Closing it restores the preset. A fixed daylight bake pauses in Golden hour and Overcast, then resumes when you select Daylight.
+Evening dims the sun, cools the sky and halves the HDR environment strength. These are artistic presets. For a site, date and time, use the [sun study](design.md). The study temporarily takes control of the lights. Closing it restores the preset. A fixed daylight bake pauses outside Daylight.
+
+### Blueprint House interiors
+
+Compare the [kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&light=evening) and [bedroom](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=6&light=evening). In Evening, click **Evening light** to isolate the cool outdoor light. Click **Live light** to restore the warm fixtures. A copied link carries the lighting preset. Add `&baked=0` to start with the bake off.
+
+This house has a second 2048 × 2048 Cycles lightmap. The viewer downloads it on first use, reuses the daylight UVs and switches the pixels in one GPU texture. The published model hash and UV layout tie both maps to this house. The lamps, stove glow and approximate bounce on furniture switch with the evening bake. If the map cannot load, the viewer keeps the live sky and sun. Other projects get the Evening preset automatically and need their own fixture lighting.
 
 Blueprint House also includes a custom procedural cloud sky, woodland edge, meadow grasses, flowers, porch pots and surface variation. These additions belong to the portfolio walkthrough. They stay outside the source GLB, camera collision and teleportation geometry. Touch devices use fewer blades and flowers and a smaller sky texture.
 
@@ -39,7 +45,7 @@ The browser never uploads your local HDR. **Copy link** includes the style and d
 [Visit the Blueprint House living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2) or [open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3). The portfolio enables both effects by default. Choose **Tools → Environment lighting** to compare. For your own project, select **HDR studio → Walk** and turn on the effects individually.
 
 - **Walk contact shadows** uses nearby depth and surface normals to darken narrow gaps between visible surfaces. Look along the sofa cushions and under the cabinets. The short range avoids shading distant architecture. Off-screen objects cannot cast this effect.
-- **Room reflections** captures a 128-pixel cube face in each of six directions from the walking camera after a short pause. It supplies nearby scenery to enhanced windows and polished metals. The capture excludes the reflective surfaces themselves. Walk at least 3.5 meters and pause to refresh, or switch the option off and on. Each capture costs additional rendering time. A single viewpoint approximates the room and can misalign nearby objects.
+- **Room reflections** captures a 256-pixel cube face in each of six directions from the walking camera after a short pause. It supplies nearby scenery to enhanced windows and polished metals. The capture excludes the reflective surfaces themselves. Walk at least 3.5 meters and pause to refresh, or switch the option off and on. Each capture costs additional rendering time. A single viewpoint approximates the room and can misalign nearby objects.
 - **Enhance unconverted glazing** uses a clearer, lightly tinted pane with angle-dependent highlights. Translated glass, transmission materials and registered baked emitters retain their own materials.
 
 Contact shadows and room reflections require desktop WebGL 2. They pause in Orbit, inspection tools, sun studies, comparisons and immersive sessions. Touch devices and the Quest build keep the lighter path. If navigation slows, disable contact shadows first. Both options are saved with project lighting preferences. Static links accept `contact=0` and `room=0` in the hash for a lighter comparison.

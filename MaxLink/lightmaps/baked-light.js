@@ -37,7 +37,12 @@
         if(current!==model||active!==owner){img.close();return;}
         const tex=new B.DynamicTexture("Diffuse lighting",info.size,scene,false);
         tex.gammaSpace=false;tex.coordinatesIndex=1;tex.level=2.5;
-        tex.wrapU=tex.wrapV=0;tex.getContext().drawImage(img,0,0);tex.update(false);img.close();
+        tex.wrapU=tex.wrapV=0;
+        function upload(bitmap){
+            tex.getContext().drawImage(bitmap,0,0);tex.update(false);
+        }
+        upload(img);
+        if(!info.eveningBytes)img.close();
         for(const [mesh,uv] of receivers)mesh.setVerticesData("uv2",uv,false,2);
         const lamps=[];
         for(const emitter of info.emitters||[]){
@@ -50,13 +55,44 @@
         toggle.style.cssText="font-weight:600;font-size:13px;border:1px solid #cad5d4;border-radius:6px;white-space:nowrap";
         $("present").before(toggle);
         let enabled=new URLSearchParams(location.hash.slice(1)).get("baked")!=="0",applied;
+        // Both bakes share UVs and one GPU texture. A late response must never
+        // replace daylight after the visitor has changed presets.
+        let requested=false,failed=false,evening=null,displayed="day";
+        async function fetchEvening(){
+            requested=true;
+            const data=await bytes("evening.webp",info.eveningBytes);
+            const bitmap=await createImageBitmap(new Blob([data],{type:"image/webp"}));
+            if(bitmap.width!==info.size||bitmap.height!==info.size){
+                bitmap.close();throw Error("Incorrect evening resolution");
+            }
+            if(current!==model||active!==owner){bitmap.close();return;}
+            evening=bitmap;
+        }
         function render(){
-            const available=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&
-                ["original","hdr"].includes($("look").value)&&visual.preset()==="day";
-            const on=enabled&&available;
-            if(toggle.disabled===available)toggle.disabled=!available;
-            if(applied===on)return;
-            applied=on;
+            const preset=visual.preset(),dusk=preset==="evening";
+            const eligible=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&
+                ["original","hdr"].includes($("look").value);
+            const available=eligible&&(preset==="day"||Boolean(dusk&&info.eveningBytes));
+            if(available&&enabled&&dusk&&!requested)
+                fetchEvening().catch(e=>{
+                    failed=true;console.warn("Using live evening light.",e.message);
+                });
+            const on=enabled&&available&&(!dusk||Boolean(evening));
+            const loading=available&&enabled&&dusk&&!evening&&!failed;
+            const disabled=!available||loading;
+            if(toggle.disabled!==disabled)toggle.disabled=disabled;
+            const label=on?(dusk?"Evening light":"Baked light"):
+                loading?"Loading…":available&&dusk&&failed?"Retry lighting":"Live light";
+            if(toggle.textContent!==label)toggle.textContent=label;
+            const next=on?preset:"off";
+            if(applied===next)return;
+            applied=next;
+            if(on&&displayed!==preset){
+                // Linear neutral texels are 51 in the evening and 102 by day.
+                tex.level=dusk?5:2.5;
+                upload(dusk?evening:img);displayed=preset;
+            }
+            visual.invalidate();
             for(const mat of materials){
                 mat.useLightmapAsShadowmap=on;
                 mat.lightmapTexture=on?tex:null;
@@ -66,12 +102,17 @@
                 else mat.emissiveColor.copyFrom(original);
                 mat.alpha=on?emitter.alpha:alpha;
             }
-            toggle.textContent=on?"Baked light":"Live light";
+            toggle.dispatchEvent(new CustomEvent("bakechange",{detail:next,bubbles:true}));
             toggle.setAttribute("aria-pressed",String(on));
             toggle.style.background=on?"#e1efeb":"#fff";
             toggle.style.color=on?"#175948":"#384544";
         }
-        toggle.onclick=()=>{enabled=!enabled;render();};
+        toggle.onclick=()=>{
+            if(failed&&visual.preset()==="evening"){
+                failed=requested=false;enabled=true;
+            }else enabled=!enabled;
+            render();
+        };
         render();scene.onBeforeRenderObservable.add(render);
     }
     const obs=scene.onBeforeRenderObservable.add(()=>{
