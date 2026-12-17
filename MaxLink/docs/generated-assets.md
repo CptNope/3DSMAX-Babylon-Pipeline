@@ -1,6 +1,6 @@
 # Concept-to-GLB review workflow
 
-The [Blueprint House build](../blueprint/README.md#furnished-edition) uses eleven local ComfyUI and TRELLIS.2 outputs. The MOSS-Image concept workflow generates a 1024 px product view. A selected image is passed through background removal and the TRELLIS.2 mesh and texture workflow. The web preparation script reduces triangle counts and recompresses the color, normal and material maps. Blueprint keeps its generated assets separate from the CC0 catalog.
+The [Blueprint House build](../blueprint/README.md#furnished-edition) uses 21 local ComfyUI and TRELLIS.2 outputs. The MOSS-Image concept workflow generates a 1024 px product view. A selected image is passed through background removal and the TRELLIS.2 mesh and texture workflow. The web preparation script reduces triangle counts and recompresses the color, normal and material maps. It also removes embedded workflow metadata. Inspect the final GLB and preview images before publishing. Blueprint keeps its generated assets separate from the CC0 catalog.
 
 Generation runs outside the viewer. MaxLink currently accepts the final GLB through **Web assets → Local GLB**. It does not submit jobs or manage a generation queue.
 

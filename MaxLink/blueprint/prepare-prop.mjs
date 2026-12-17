@@ -15,7 +15,12 @@ if(root.listMeshes().length!==1||mesh.listPrimitives().length!==1||root.listMate
 await MeshoptSimplifier.ready;
 await doc.transform(weld(),simplify({simplifier:MeshoptSimplifier,
  ratio:Math.min(1,3*Number(budget)/prim.getIndices().getCount()),error:.012}),prune());
+// ComfyUI can store its entire private prompt graph in asset.extras.
+delete root.getAsset().extras;
 root.setExtras({});
+for(const item of [...root.listScenes(),...root.listBuffers(),...root.listAccessors(),mesh,prim,mat,...root.listTextures()]){
+ item.setExtras({}).setName('');
+}
 for(const node of root.listNodes())node.setName(name).setExtras({});
 mesh.setName(name);mat.setName(name).setDoubleSided(false);
 for(const map of root.listTextures()){

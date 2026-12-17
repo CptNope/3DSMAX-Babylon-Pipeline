@@ -38,7 +38,7 @@ https://polyhaven.com/a/weathered_brown_planks
 The web adaptation adds original procedural skies, distant woodland, grasses,
 flower borders, porch planters and alternate daylight treatments.
 
-Eleven original prop models generated locally for Jeremy Anderson’s farmhouse
+Twenty-one original prop models generated locally for Jeremy Anderson’s farmhouse
 study using MOSS-Image and TRELLIS.2 through ComfyUI
 https://github.com/OpenMOSS/MOSS-Image
 https://github.com/microsoft/TRELLIS.2
@@ -46,8 +46,9 @@ https://github.com/Comfy-Org/ComfyUI
 
 The web edition simplifies the geometry, resizes the embedded material maps
 and fits the models to the measured rooms. The stove, log basket, rocker,
-two tubs, pedestal sink, toilet, schoolhouse light, sconce, linen chair and blue SUV
-are included in the CC BY-SA 4.0 adaptation. No model weights, private Max
+two tubs, pedestal sink, toilet, schoolhouse light, sconce, linen chair, blue SUV,
+sofa, wicker chair, two plants, two beds, stoneware, nightstand, glass table
+lamp and bronze floor lamp are included in the CC BY-SA 4.0 adaptation. No model weights, private Max
 files, vendor furniture or original offline renders are distributed here.
 
 The furnished edition adds a graded driveway, an approach road, 32 editable
@@ -61,9 +62,9 @@ floor mosaic, textile relief and revised wood, hearth and quartz finishes.
 The individual Blueprint model downloads are shared under CC BY-SA 4.0.
 Credit Jeremy Anderson for the Blueprint House props and note modifications.
 
-Additional modeled details include dining chairs, sofas, cabinetry, a
-corner sink, shower, hearth, porch lights and new bedding. The lamps,
-books, bowl and vase from the MaxLink collection are CC0. See
+Additional modeled details include dining chairs, sofa cushions, cabinetry, a
+corner sink, shower, hearth, porch lights and new bedding. The books,
+bowl and fluted vase from the MaxLink collection are CC0. See
 tour/vendor/collection.txt for the collection credits.
 
 Third-party software and fonts retain their own licenses.

@@ -8,7 +8,7 @@ The published example follows the measured 3ds Max adaptation of Jay Osborne’s
 
 The public entry point opens this house. [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) retains the revision comparison. This is a new GLB revision. Browser layouts and saved project files are tied to the model hash.
 
-The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The four CC0 decor models come from the vendored collection. The other eleven are generated assets for this house. They can be moved, duplicated, hidden and refinished through the hierarchy.
+The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The three CC0 decor models come from the vendored collection. The other 21 are generated models used in 56 places. The sofas have a separate finish for the loose accent cushion. The primary duvet uses a shaped fabric surface over the measured bed. They can be moved, duplicated, hidden and refinished through the hierarchy.
 
 After validating the base snapshot, [furnish.mjs](furnish.mjs) replaces the original placeholders, compacts their vertex batches and shares repeated meshes. [details.mjs](details.mjs) builds the custom furniture and joinery, including a recessed basin and angled window frames from [measured spans](corner.json). The build validates the new GLB and compares every baked receiver’s transform, triangle indices, positions and normals before reusing the lightmaps. Lighting baked into fixed surfaces does not follow moved furniture. The stove surround and flue are approximations of the latest saved project.
 
@@ -44,9 +44,9 @@ The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky 
 
 ## Asset library
 
-[Open the library](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/library/) to search 21 downloadable models and 30 finish choices. Blueprint House also includes four starter shapes in **Assets**. Use **Place in scene**, then click a floor. Imported assets and other projects retain their own terms. Blueprint-specific layout IDs need the hosted Blueprint catalog. Import the downloadable GLBs for other projects.
+[Open the library](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/library/) to search 31 downloadable models and 30 finish choices. Blueprint House also includes four starter shapes in **Assets**. Use **Place in scene**, then click a floor. Imported assets and other projects retain their own terms. Blueprint-specific layout IDs need the hosted Blueprint catalog. Import the downloadable GLBs for other projects.
 
-[grounds.mjs](grounds.mjs) uses the 32 measured planting positions and shared procedural meshes. The blue SUV follows the graded drive. [details.mjs](details.mjs) also generates two vanity fittings, two shower sets and two towels. These use the measured layout with new geometry. The web edition exposes 209 editable entries, including extra groups for custom joinery.
+[grounds.mjs](grounds.mjs) uses the 32 measured planting positions and shared procedural meshes. The blue SUV follows the graded drive. [details.mjs](details.mjs) also generates two vanity fittings, two shower sets and two towels. These use the measured layout with new geometry. The web edition exposes 208 editable entries, including extra groups for custom joinery.
 
 ## Exterior checks
 

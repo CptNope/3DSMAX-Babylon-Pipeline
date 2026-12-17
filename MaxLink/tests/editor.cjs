@@ -37,11 +37,13 @@ const {chromium}=require("playwright-core");
   await dragHandle();
   assert(Number(await p.inputValue("#objectY"))>.01,"vertical drag");
   await click("objectUndo");assert.equal(await p.inputValue("#objectY"),"-0.025");
+  // The woven porch chair now has a single atlas. Exercise batched finishes on the dresser.
+  await choose("Dressing Cabinet");await click("objectFocus");
   const part=await p.evaluate(()=>$("objectPart").querySelectorAll("option").length);
   assert(part>=4);
-  const upholstery=await p.evaluate(()=>Array.from($("objectPart").options).find(o=>o.text.includes("velvet")).value);
-  await p.selectOption("#objectPart",upholstery);
-  const indices=()=>p.evaluate(()=>active.meshes.find(m=>m.name==="Furniture velvet").getTotalIndices());
+  const hardware=await p.evaluate(()=>Array.from($("objectPart").options).find(o=>o.text.includes("brass")).value);
+  await p.selectOption("#objectPart",hardware);
+  const indices=()=>p.evaluate(()=>active.meshes.find(m=>m.name==="Furniture brass").getTotalIndices());
   const before=await indices();
   await p.selectOption("#objectFinish","15");
   const after=await indices();assert(after<before&&after>0);

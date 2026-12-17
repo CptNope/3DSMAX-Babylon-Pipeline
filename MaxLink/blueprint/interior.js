@@ -69,7 +69,7 @@ const interior=(()=>{
             const mat=m.material;
             if(!mat||mat.unlit||mat.alpha<1||m.sourceMesh||m.instances?.length||walls.has(m.name)||
                m.isVerticesDataPresent("color")||!m.getTotalVertices()||
-               !/^(Natural linen|Ivory canvas|Linen cushions|Oatmeal|Stonewashed|Willow|Honey oak|Armchair|Juniper|Paper|Stained|Painted|Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
+               !/^(Natural linen|Ivory canvas|Linen cushions|Linen sofa|Sage oak|Walnut platform|Oak nightstand|Stoneware|Oatmeal|Stonewashed|Willow|Honey oak|Armchair|Juniper|Paper|Stained|Painted|Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
             const world=m.computeWorldMatrix(true),pos=m.getVerticesData("position");
             const rgba=new Float32Array(m.getTotalVertices()*4),p=new V();
             for(let i=0,j=0;i<pos.length;i+=3,j+=4){
@@ -92,7 +92,7 @@ const interior=(()=>{
         const props=owner.meshes.filter(m=>m.name==="Prop"&&m.getTotalVertices());
         const footprints=[];
         for(const {label,props:ids} of current.objects){
-            if(!ids.length||!/(armchair|Sofa|Table|Dining Chair|Rocker|Main Bed|ClawTub|Woodstove|GasStove|Log basket|Blue SUV|Family Cabinet|^Yard )/.test(label))continue;
+            if(!ids.length||!/(armchair|Sofa|Table|Dining Chair|Rocker|Porch Chair|Living Plant|Snake plant| Bed$|ClawTub|Woodstove|GasStove|Log basket|Blue SUV| Cabinet|^Yard )/.test(label))continue;
             const source=props[ids[0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
             if(!source||label==="Yard Drive and lane"||label==="Yard Garage apron")continue;
             const box=source.getBoundingInfo().boundingBox;
@@ -148,28 +148,31 @@ const interior=(()=>{
         contactPass(owner);
         for(const mat of owner.materials){
             textile(mat);
-            if(["Ivory canvas","Linen cushions"].includes(mat.name))mat.albedoColor.set(2.53,1.53,.83);
+            if(mat.name==="Ivory canvas")mat.albedoColor.set(2.53,1.53,.83);
+            if(mat.name==="Linen cushions")mat.albedoColor.set(1.35,.93,.57);
 
             if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
             if(mat.name==="Persian wool"){
                 mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
                 mat.albedoColor.set(.33,.195,.116);
             }
-            if(mat.name.startsWith("Dome lamp")&&mat.albedoColor.r>mat.albedoColor.b*2)mat.albedoColor.set(.85,.76,.59);
             if(mat.name==="Zinc roof")mat.albedoColor.set(.061,.062,.081);
             if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
             if(mat.name==="Terry cotton")mat.albedoColor.set(2.1,1.34,.76);
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
-            if(mat.name==="Dome lamp 3")mat.emissiveColor.set(.33,.247,.128);
+            if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
+                mat.emissiveTexture=mat.albedoTexture;
+                mat.emissiveColor.set(.38,.26,.12);
+            }
             if(mat.name==="Stainless"||mat.name==="Polished nickel")mat.environmentIntensity=1.85;
             if(mat.name==="Dark walnut")mat.environmentIntensity=.6;
-            if(["Natural linen","Ivory canvas","Linen cushions","Stonewashed flax","Oatmeal wool"].includes(mat.name)){
+            if(["Natural linen","Ivory canvas","Linen cushions","Linen sofa","Stonewashed flax","Oatmeal wool"].includes(mat.name)){
                 mat.roughness=.91;
                 mat.sheen.isEnabled=true;mat.sheen.intensity=.105;
                 mat.sheen.color.set(.91,.74,.56);
             }
-            if(mat.name==="Stonewashed flax")mat.albedoColor.set(.9,.56,.38);
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.05,.69,.42);
             if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
             if(mat.name==="Natural linen")mat.albedoColor.set(1.04,.98,.91);
             if(mat.name==="Citrus bowl 1")mat.albedoColor.set(.92,.87,.78);

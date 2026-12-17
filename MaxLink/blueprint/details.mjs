@@ -91,12 +91,18 @@ export function detail(doc,objects,placed){
  for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,18,2.6,x,9,z,.11));
  const coffee=mesh(espresso,...stack);
  place('Living Table',-110,112,0,half,coffee);place('Family Table',-4,238,0,0,coffee);
- const sofaBase=mesh(cream,box(87,10,34,0,8,0,2),box(86,19,7,0,21,-14,2),
-   ...[-39.5,39.5].map(x=>box(9,20,35,x,14.5,0,3.7)));
- const pillows=mesh(cream.clone().setName('Linen cushions'),...[-23.1,0,23.1].flatMap(x=>[
-   box(23,6.1,28,x,15.49,3,2.5),box(23,17,8,0,0,0,3.6).rotateX(-.18).translate(x,24,-8.8)]));
- place('Living Sofa',-70,112,0,-half,sofaBase,pillows);
- place('Family Sofa',-4,278,0,0,sofaBase,pillows);
+ // Loose pillows have their own finish and move with the catalog sofa.
+ const cushion=cream.clone().setName('Linen cushions');
+ const pillow=(s)=>{
+  const g=new RoundedBoxGeometry(15.8,15.2,5.9,5,2.92),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i)/8,y=p.getY(i)/7.6;
+   p.setZ(i,p.getZ(i)*(1.25-.49*(x*x+y*y)));
+  }
+  g.computeVertexNormals();
+  return g.rotateX(-.28).rotateZ(-.32*s).rotateY(-.45*s);
+ };
+ const throws=mesh(cushion,pillow(1).translate(25,23.8,0));
  const drawers=[];
  for(let j=0;j<4;j++)for(const x of [-17,17])drawers.push(box(33.75,7.45,1.6,x,5.85+7.6*j,9.3,.16));
  place('Family Cabinet',-44,210,0,Math.PI,mesh(oak,box(68,31,18,0,17.5,-.8,.4)),mesh(nut,...drawers));
@@ -105,9 +111,24 @@ export function detail(doc,objects,placed){
    ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
  const sheets=mesh(cream,box(62,8,80,0,17,1,3),...[-15,15].map(x=>
    box(27,18,7,0,0,0,3.4).rotateX(-.18).translate(x,29,-32)));
- const blanket=mesh(flax,box(65,6,58,0,21,13,2.9),box(65,17,3,0,14.4,42,1.4),
-   ...[-31.7,31.7].map(x=>box(2,16,57,x,15,13,.9)),
-   ...[-12,8].map(x=>box(16,15,6,0,0,0,2.8).rotateX(-.23).translate(x,28,-24)));
+ // Roll the fabric over the sides and foot. Blend the two drops at
+ // the corners and gather the hem, keeping the fabric clear of the floor.
+ const duvet=new T.PlaneGeometry(1,1,76,62),cloth=duvet.attributes.position;
+ for(let i=0;i<cloth.count;i++){
+  const x=cloth.getX(i)*98,z=-3+(.5-cloth.getY(i))*58;
+  const dx=Math.sign(x)*Math.max(0,Math.abs(x)-30),dz=Math.max(0,z-40);
+  const d=Math.hypot(dx,dz),t=Math.min(half,d/3);
+  const fold=Math.sin(.62*x+.53*z)+.45*Math.sin(1.31*x-.8*z);
+  const drop=Math.min(1,d/16),radius=3.45*Math.sin(t)+drop*(.82+.56*fold);
+  const y=21.6+3*Math.cos(t)-Math.max(0,d-3*half)*(1-.22*Math.abs(dx*dz)/(d*d||1))
+     +.105*fold+.14*Math.sin(.35*z+.12*x)+.53*Math.exp(-((z-1)**2)/6);
+  cloth.setXYZ(i,x-dx+radius*dx/(d||1),y,z-dz+radius*dz/(d||1));
+ }
+ duvet.computeVertexNormals();
+ const accent=pillow(-1).rotateZ(-.32).rotateY(.32).translate(0,28,-16);
+ const folded=box(17,2.7,12,0,0,0,1.32).rotateY(-.32).translate(10,25.72,19);
+ const blanket=mesh(flax.setDoubleSided(true),duvet,accent,folded,
+   ...[-14,14].map(x=>box(16,15,6,0,0,0,2.8).rotateX(-.23).translate(x,28,-21)));
  place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket);
 
  // An editable row for each new group. All of these share the same selection
@@ -116,12 +137,6 @@ export function detail(doc,objects,placed){
   objects.set(label,{label,parts:[],props:[]});
   place(label,...args);
  }
- // Grouped stoneware on the low dresser.
- const crock=(x,z,r,h)=>new T.LatheGeometry([[.02,0],[.79,0],[1,.15],[.94,.61],[.54,.83],[.57,.97],[.52,1],[.46,.96],[.45,.76],[.01,.72]]
-  .map(([u,v])=>new T.Vector2(u*r,v*h)),20).translate(x,0,z);
- add('Family Stoneware',-26,209,33,0,
-   mesh(finish('Smoke glaze',0x605451,.41),crock(-8,2,4,10),crock(7,-3,3.5,7)),
-   mesh(finish('Speckled grey',0x918374,.59),crock(7,4,4.2,13),crock(-6,-4,2.5,5.2)));
  const slate=[];
  for(let x=0;x<3;x++)for(let j=0;j<4;j++)
   slate.push(box(14.34,.32,19.8,7.24+14.51*x,.16,19.98*(j-1.5),.09));
@@ -252,5 +267,6 @@ export function detail(doc,objects,placed){
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat});
+ return {throws};
 
 }

@@ -7,6 +7,16 @@ import {Matrix4} from 'three';
 import validator from 'gltf-validator';
 
 const labels={
+ sofa:['Linen sofa','Furniture','seat couch three seater lounge'],
+ wicker:['Wicker porch chair','Furniture','patio rattan armchair'],
+ fig:['Fiddle leaf fig','Plants','tree greenery pot'],
+ snake:['Snake plant','Plants','pot foliage succulent'],
+ guest:['Sage oak bed','Furniture','bedroom guest linen'],
+ platform:['Walnut platform bed','Furniture','bedroom slats stripe'],
+ stoneware:['Stoneware trio','Decor','ceramic vase pottery'],
+ bedside:['Oak nightstand','Furniture','bedside cabinet drawer'],
+ glasslamp:['Glass bedside lamp','Lighting','table shade bedroom'],
+ floorlamp:['Bronze floor lamp','Lighting','reading shade standing'],
  suv:['Blue SUV','Transport','car vehicle garage crossover'],
  rocker:['Oak rocker','Furniture','chair patio porch rocking'],
  reading:['Linen armchair','Furniture','seat lounge textile'],

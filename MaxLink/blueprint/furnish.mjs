@@ -33,15 +33,15 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
    .map(a=>hash(a.getArray()))];
 });
 const placed=new Set();
-detail(doc,objects,placed);
+const {throws}=detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
 data.objects=[...objects.values()];
-let index=root.listNodes().filter(n=>n.getName()==='Prop').length;
+const props=root.listNodes().filter(n=>n.getName()==='Prop');
 for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  if(!/^[a-z0-9]+$/.test(id))throw Error('Invalid prop key');
- const stock=['bowl','books','vase','lamp'].includes(id);
+ const stock=['bowl','books','vase'].includes(id);
  const path=stock?file('vendor/'+id+'.glb'):fileURLToPath(new URL('props/'+id+'.glb',import.meta.url));
  const bytes=fs.readFileSync(path);
  if(hash(bytes)!==sha256||fs.lstatSync(path).isSymbolicLink())throw Error('Unapproved prop '+id);
@@ -62,7 +62,7 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
  for(const [label,east,north,base,width,depth,height,angle] of placements){
   const row=objects.get(label);
-  if(!row||row.props.length||placed.has(label))throw Error('Invalid replacement '+label);
+  if(!row||placed.has(label))throw Error('Invalid replacement '+label);
   const a=angle*Math.PI/180;
   const scale=[width,height,depth].map((s,i)=>s*.0254/(hi[i]-lo[i]));
   const cx=(lo[0]+hi[0])*scale[0]/2,cz=(lo[2]+hi[2])*scale[2]/2;
@@ -72,14 +72,34 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
     .multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),a));
   const origin=new Vector3(-cx,-lo[1]*scale[1],-cz).applyQuaternion(rotation)
     .add(new Vector3(east*.0254,base*.0254,-north*.0254));
-  for(const part of parts){
-   scene.addChild(doc.createNode('Prop').setMesh(part).setScale(scale)
-    .setRotation(rotation.toArray()).setTranslation(origin.toArray()));
-   row.props.push(index++);
+  // Reuse base nodes when replacing a model that was already editable.
+  // A replacement can have a different number of finishes.
+  const slots=row.props.splice(0);
+  function attach(mesh,size,at){
+   let node=props[slots.shift()];
+   if(!node){
+    node=doc.createNode('Prop');scene.addChild(node);props.push(node);
+   }
+   node.setMesh(mesh).setScale(size).setRotation(rotation.toArray()).setTranslation(at.toArray());
+   row.props.push(props.indexOf(node));
   }
+  for(const part of parts)attach(part,scale,origin);
+  if(id==='sofa')attach(throws,[1,1,1],new Vector3(0,0,-.031).applyQuaternion(rotation)
+    .add(new Vector3(east*.0254,base*.0254,-north*.0254)));
+  for(const i of slots)props[i].dispose();
   placed.add(label);
  }
 }
+// Restore dense editor indices after retiring unused material slots.
+const live=new Map(root.listNodes().filter(n=>n.getName()==='Prop').map((n,i)=>[n,i]));
+const assigned=new Set();
+for(const row of data.objects)row.props=row.props.map(i=>{
+ const id=live.get(props[i]);
+ if(id===undefined||assigned.has(id))throw Error('Invalid prop ownership '+row.label);
+ assigned.add(id);
+ return id;
+});
+if(assigned.size!==live.size)throw Error('Unowned prop');
 // Repack the remaining pieces in their original order. Never leave invisible
 // placeholder triangles in the collision mesh or the editor selection buffer.
 for(const node of root.listNodes().filter(n=>n.getName().startsWith('Furniture '))){

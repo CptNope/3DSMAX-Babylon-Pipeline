@@ -23,12 +23,13 @@ function entry(name,type,family,source,detail,keywords){
     items.push({row,type,source,terms:[name,keywords,family,source].join(" ").toLowerCase()});
     return {asset,link};
 }
+const rooms={suv:8,wicker:1,glasslamp:6,bedside:6,stoneware:4,guest:12,platform:6,clawtub:11};
 for(const [id,[name,family,keywords,dims]] of Object.entries({...blueprintModels,...assetRules.detailed})){
     const custom=Object.hasOwn(blueprintModels,id);
     const {asset,link}=entry(name,"Models",family,custom?"Blueprint":"CC0",dims||"GLB · meters",keywords);
     asset.alt=name;asset.loading="lazy";asset.src=vendor+id+".webp";
     link("Download GLB",vendor+id+".glb",true);
-    link("Place in scene","../tour/#assets=1&view="+(id==="bp-suv"?8:2)+"&stock="+id);
+    link("Place in scene","../tour/#assets=1&view="+(custom?rooms[id.slice(3)]??2:2)+"&stock="+id);
 }
 textures.catalog.forEach(([name,family,map,tint,roughness,tags],i)=>{
     const {asset,link}=entry(name,"Finishes",family,map?"CC0":"Viewer presets",

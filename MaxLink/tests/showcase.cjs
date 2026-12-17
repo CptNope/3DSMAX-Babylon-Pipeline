@@ -13,13 +13,18 @@ const assert=require("node:assert/strict");
   assert.equal(new URL(p.url()).pathname,new URL(process.argv[2]).pathname);
   const result=await p.evaluate(()=>({
    count:current.objects.length,hash:current.hash,finishes:textures.catalog.length,
-   materials:current.objects.filter(o=>["Living armchair","Dining Chair","Kitchen Sink and tap","Main bath Shower","Yard Blue SUV"].includes(o.label))
+   materials:current.objects.filter(o=>["Living armchair","Living Sofa","Family Sofa","Living Plant","Living Lamp","Porch Chair","Decor Vases","Main Lamp","Guest Bed","Bedroom 3 Bed","Dining Chair","Kitchen Sink and tap","Main bath Shower","Yard Blue SUV"].includes(o.label))
     .map(o=>[o.label,o.props.map(i=>active.meshes.filter(m=>m.name==="Prop")[i].material.name)])
   }));
   console.log(result.hash,JSON.stringify(result.materials));
-  assert.equal(result.finishes,30);assert.equal(result.count,209);
+  assert.equal(result.finishes,30);assert.equal(result.count,208);
   assert.equal(new Map(result.materials).get("Living armchair")[0],"Natural linen");
   assert.equal(new Map(result.materials).get("Yard Blue SUV")[0],"Azure SUV");
+  const materials=new Map(result.materials);
+  for(const label of ["Living Sofa","Family Sofa"])assert.deepEqual(materials.get(label),["Linen sofa","Linen cushions"]);
+  for(const [label,name] of Object.entries({"Living Plant":"Fiddle leaf fig","Living Lamp":"Bronze floor lamp",
+   "Porch Chair":"Wicker porch chair","Decor Vases":"Stoneware trio","Main Lamp":"Glass bedside lamp",
+   "Guest Bed":"Sage oak bed","Bedroom 3 Bed":"Walnut platform bed"}))assert.deepEqual(materials.get(label),[name]);
   assert.equal(await p.evaluate(()=>current.translation.count),30);
   await p.click("#projectSwitch");
   const demo=await p.getAttribute('[data-project="courtyard"]',"href");
