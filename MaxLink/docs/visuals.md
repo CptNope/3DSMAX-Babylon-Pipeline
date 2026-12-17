@@ -16,6 +16,16 @@ The three conceptual styles temporarily hide finish controls. Return to **Materi
 
 Sketch skips additional mesh outlines after 150,000 triangles or 600 meshes to bound processing cost. Plan and Section use their own cut lines. Sketch outlines turn off during a phone or Quest session. For a large export, try the [static processor](processing.md) and test on the target device.
 
+## Compare exterior lighting
+
+Open Blueprint House in [Daylight](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=day), [Golden hour](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=golden) or [Overcast](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=0&light=cloud). Use the lighting menu in the presentation toolbar to compare the same view. In the editor, look under **Preview → Light**. Select **Materials** or **HDR studio** first.
+
+Daylight restores the project's usual sun and sky. Golden hour lowers the sun and warms the direct light. Overcast softens the direct light and increases the sky contribution. **Sunlight** adjusts the strength within a preset. The viewer remembers the preset for a live project and includes it in copied view links and tour settings.
+
+These are artistic presets. For a site, date and time, use the [sun study](design.md). The study temporarily takes control of the lights. Closing it restores the preset. A fixed daylight bake pauses in Golden hour and Overcast, then resumes when you select Daylight.
+
+Blueprint House also includes a custom procedural cloud sky, woodland edge, meadow grasses, flowers, porch pots and surface variation. These additions belong to the portfolio walkthrough. They stay outside the source GLB, camera collision and teleportation geometry. Touch devices use fewer blades and flowers and a smaller sky texture.
+
 ## Set up reflections
 
 Choose **HDR studio**. On a phone open **Options** to see **Environment lighting**. Adjust Intensity and Rotation. **Enhance unconverted glazing** temporarily substitutes a low-roughness glass material for transparent PBR surfaces whose mesh or material names contain glass, glazing, window or vitre. Clear it to compare the imported glazing. [Translated glass](materials.md) and materials with active transmission keep their own shading.

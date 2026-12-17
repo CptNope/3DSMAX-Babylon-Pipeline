@@ -11,6 +11,8 @@ const client=(()=>{
             $("firmLabel").textContent=$("firm").value.trim()||"MaxLink";
         }
         document.body.classList.toggle("presenting",yes);
+        if(yes)$("orbit").before($("lightPreset"));
+        else $("lightControl").append($("lightPreset"));
         $("present").textContent=yes?"Exit":"Present";
         $("present").setAttribute("aria-pressed",String(yes));
         engine.resize();

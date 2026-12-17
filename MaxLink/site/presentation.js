@@ -362,6 +362,7 @@ const presentation=(()=>{
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
         if(!busy){
+            visual.chooseLight(args.get("light")??current.review?.light);
             for(const id of ["contact","room"])if(args.has(id))$(id).checked=args.get(id)==="1";
             if(args.has("style"))visual.set(args.get("style"));
         }
@@ -473,6 +474,7 @@ const presentation=(()=>{
             if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
             if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
             if($("look").value!=="original"||current.review?.style)params.set("style",$("look").value);
+            params.set("light",$("lightPreset").value);
             if($("look").value==="hdr")for(const id of ["room","contact"])params.set(id,+$(id).checked);
             if(kept.size||current.review?.finishes)params.set("kept",JSON.stringify(visibleChoices()));
             client.link(params);

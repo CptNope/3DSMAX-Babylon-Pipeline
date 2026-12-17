@@ -59,6 +59,7 @@ const study=(()=>{
         if(!visible())return;
         const t=Number($("time").value),s=solarPosition(site,t);
         sun.direction.copyFromFloats(...s.direction);
+        shadows?.getShadowMap().resetRefreshCounter();
         sun.position=center.subtract(sun.direction.scale(Math.max(1,extent.length())));
         const high=Math.max(0,-s.direction[1]);
         sun.intensity=Number($("sun").value)*Math.min(1,high*6);
@@ -90,6 +91,8 @@ const study=(()=>{
         sky.intensity=saved.sky;scene.clearColor.copyFrom(saved.background);
         sun.intensity=Number($("sun").value);
         $("shade").checked=saved.shade;saved=null;
+        $("lightPreset").disabled=!["hdr","original"].includes($("look").value);
+        if(!$("lightPreset").disabled)visual.illuminate();
         lighting();
     }
     function init(){
@@ -99,6 +102,8 @@ const study=(()=>{
             collapse();
             if(visible()){close();return;}
             presentation.stop();inspection.close();pins.cancel();
+            $("lightPreset").disabled=true;
+            if(["original","hdr"].includes($("look").value))visual.illuminate("day");
             saved={direction:sun.direction.clone(),position:sun.position.clone(),shade:$("shade").checked,
                 sky:sky.intensity,background:scene.clearColor.clone()};
             $("daylight").setAttribute("aria-pressed","true");$("sunBar").hidden=false;

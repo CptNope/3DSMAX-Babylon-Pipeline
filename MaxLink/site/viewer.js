@@ -76,7 +76,7 @@ canvas.ondblclick=()=>{
 };
 $("orbit").onclick=()=>mode(orbit);$("walk").onclick=()=>mode(walk);$("reset").onclick=reset;
 $("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classList.toggle("show"));
-$("sun").oninput=()=>{if(study.visible())study.render();else sun.intensity=Number($("sun").value);};
+$("sun").oninput=()=>{if(study.visible())study.render();else visual.illuminate();};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
     visual.invalidate();

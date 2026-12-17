@@ -51,7 +51,8 @@
         $("present").before(toggle);
         let enabled=new URLSearchParams(location.hash.slice(1)).get("baked")!=="0",applied;
         function render(){
-            const available=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&["original","hdr"].includes($("look").value);
+            const available=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&
+                ["original","hdr"].includes($("look").value)&&visual.preset()==="day";
             const on=enabled&&available;
             if(toggle.disabled===available)toggle.disabled=!available;
             if(applied===on)return;

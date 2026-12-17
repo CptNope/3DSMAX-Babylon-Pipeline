@@ -18,6 +18,21 @@ module.exports=async function studyTest(browser,url){
         assert.deepEqual(await options(),[18,0]);
         const dir=()=>p.evaluate(()=>sun.direction.asArray());
         const initial=await dir();
+        const originalColor=await p.evaluate(()=>sun.diffuse.asArray());
+        await p.selectOption("#lightPreset","golden");
+        const golden=await dir();
+        assert.ok(golden[1]>initial[1]);
+        assert.ok(await p.evaluate(()=>sun.diffuse.b<.5&&presentation.viewURL().hash.includes("light=golden")));
+        await p.click("#daylight");
+        assert.ok(await p.isDisabled("#lightPreset"));
+        assert.deepEqual(await p.evaluate(()=>sun.diffuse.asArray()),originalColor);
+        await p.click("#sunOff");
+        assert.deepEqual(await dir(),golden);
+        await p.selectOption("#lightPreset","cloud");
+        assert.ok(await p.evaluate(()=>sun.intensity<Number($("sun").value)*.25));
+        await p.selectOption("#lightPreset","day");
+        assert.deepEqual(await dir(),initial);
+        assert.deepEqual(await p.evaluate(()=>sun.diffuse.asArray()),originalColor);
         await p.click("#daylight");await time(540);
         assert((await dir())[0]<0);
         await time(1050);assert((await dir())[0]>0);
@@ -54,6 +69,7 @@ module.exports=async function studyTest(browser,url){
         assert.equal(file.notes[0].scheme,"B");
         assert.equal(file.notes[0].text,"Check sightline <main>");
         const review=await download("#downloadReview");
+        assert.equal(review.light,"day");
         assert.equal(review.scheme,"B");assert.equal(review.shade,7);
         assert(!JSON.stringify(review).includes("sightline"));
         if(await p.evaluate(()=>current.static)){

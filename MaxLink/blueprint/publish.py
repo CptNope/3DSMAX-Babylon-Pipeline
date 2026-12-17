@@ -31,7 +31,7 @@ def publish_portfolio(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "light.png", "light-uv.bin"):
+    for name in ("model.json", "house.js", "landscape.js", "light.png", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
@@ -66,7 +66,7 @@ def publish_portfolio(root, runtime, vendor):
         ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
         ('<span id="firmLabel">', '<a href="../" id="workLink">Project &amp; credits</a><span id="firmLabel">'),
         ('value="1.55" step=".05" id="sun"', 'value="3.2" step=".05" id="sun"'),
-        ('</head>', '<script defer src="house.js"></script><script defer src="baked-light.js"></script></head>')])
+        ('</head>', '<script defer src="landscape.js"></script><script defer src="house.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
         ("sky.intensity=1.04", "sky.intensity=.61"),
         ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),

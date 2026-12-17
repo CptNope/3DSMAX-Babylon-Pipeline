@@ -5,6 +5,39 @@ const visual=(()=>{
     let environment=null,local=null,request=0,background=null;
     const style=()=>$("look").value;
     const report=text=>$("lookStatus").textContent=text;
+    // Capture the host project's own daylight settings, including custom tours.
+    let daylight;
+    const presets=["day","golden","cloud"];
+    const preset=()=>["hdr","original"].includes(style())&&!study.visible()?$("lightPreset").value:"day";
+    function illuminate(id=preset()){
+        const warm=id==="golden",cloud=id==="cloud";
+        sun.direction.copyFrom(daylight.direction);
+        if(warm)sun.direction.set(.91,-.32,-.56);
+        sun.position=center.subtract(sun.direction.scale(Math.max(1,extent.length())));
+        sun.diffuse.copyFrom(daylight.sun);
+        sun.specular.copyFrom(daylight.specular);
+        sky.diffuse.copyFrom(daylight.sky);
+        sky.groundColor.copyFrom(daylight.ground);
+        sky.intensity=daylight.fill;
+        scene.clearColor.copyFrom(daylight.background);
+        if(warm){
+            sun.diffuse.set(1,.59,.30);sun.specular.set(1,.72,.5);
+            sky.diffuse.set(.78,.82,1);sky.groundColor.set(.63,.41,.29);
+            sky.intensity*=.84;
+            scene.clearColor.set(.99,.78,.60,1);
+        }else if(cloud){
+            sun.diffuse.set(.88,.94,1);sky.diffuse.set(.92,.965,1);
+            sky.groundColor.set(.54,.54,.52);sky.intensity*=1.6;
+            scene.clearColor.set(.81,.86,.88,1);
+        }
+        sun.intensity=Number($("sun").value)*(warm?1.17:cloud ? .18 : 1);
+        shadows?.getShadowMap().resetRefreshCounter();
+        invalidate();
+    }
+    function chooseLight(value){
+        $("lightPreset").value=presets.includes(value)?value:"day";
+        if(!study.visible()&&["hdr","original"].includes(style()))illuminate();
+    }
     // Desktop HDR enhancements. Never attach screen-space passes to XR eyes,
     // plan views, section cuts or the quantitative daylight comparison.
     let contact=null,aa=[],probe=null,anchor=null,stableAt=0,failed=false;
@@ -179,6 +212,8 @@ const visual=(()=>{
         study.close();restore();
         $("look").value=id;
         const concept=["white","clay","ink"].includes(id);
+        $("lightPreset").disabled=concept;
+        illuminate();
         document.body.classList.toggle("concept",concept);
         $("lightSettings").open=id==="hdr";
         if(id==="original"){lighting();return;}
@@ -218,6 +253,7 @@ const visual=(()=>{
     function remember(){
         if(!current||current.static||study.visible()||busy)return;
         const settings={style:style(),intensity:Number($("envLevel").value),
+            light:$("lightPreset").value,
             contact:$("contact").checked,room:$("room").checked,
             rotation:Number($("envAngle").value),glass:$("glass").checked,
             sunlight:Number($("sun").value),shadows:$("shade").checked};
@@ -225,6 +261,9 @@ const visual=(()=>{
         catch{report("Could not save lighting on this device.");}
     }
     function init(){
+        daylight={direction:sun.direction.clone(),sun:sun.diffuse.clone(),specular:sun.specular.clone(),
+            sky:sky.diffuse.clone(),ground:sky.groundColor.clone(),fill:sky.intensity,background:scene.clearColor.clone()};
+        $("lightPreset").onchange=()=>{chooseLight($("lightPreset").value);remember();};
         scene.onBeforeRenderObservable.add(enhance);
         $("room").onchange=$("contact").onchange=()=>{invalidate();if(style()!=="hdr")set("hdr");};
         touch.addEventListener("change",()=>{$("contact").disabled=$("room").disabled=!desktop();});
@@ -266,6 +305,8 @@ const visual=(()=>{
             $("envAngle").value=review.rotation??0;
             $("glass").checked=review.glass??true;
             const params=new URLSearchParams(location.hash.slice(1));
+            const light=current.static&&params.has("light")?params.get("light"):review.light;
+            $("lightPreset").value=presets.includes(light)?light:"day";
             for(const id of ["room","contact"]){
                 $(id).checked=current.static&&params.has(id)?params.get(id)==="1":!!review[id];
                 $(id).disabled=!desktop();
@@ -276,11 +317,12 @@ const visual=(()=>{
     }
     function write(data){
         data.style=style();
+        data.light=$("lightPreset").value;
         data.sunlight=Number($("sun").value);
         if(!study.visible())data.shadows=$("shade").checked;
         if(style()==="hdr")Object.assign(data,{intensity:Number($("envLevel").value),
             contact:$("contact").checked,room:$("room").checked,
             rotation:Number($("envAngle").value),glass:$("glass").checked});
     }
-    return {init,set,loaded,restore,edges,write,studio,invalidate};
+    return {init,set,loaded,restore,edges,write,studio,invalidate,preset,illuminate,chooseLight};
 })();

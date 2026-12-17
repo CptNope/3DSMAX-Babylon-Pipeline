@@ -225,6 +225,9 @@ def validate_review(review,current):
             raise ValueError("Invalid viewpoint coordinates.")
         clean.append(dict(name=name.strip(),mode=mode,eye=eye,target=target))
     result=dict(views=clean,material=material,shade=shade)
+    if "light" in review:
+        if review["light"] not in ("day","golden","cloud"):raise ValueError("Invalid lighting preset.")
+        result["light"]=review["light"]
     if "sunlight" in review:
         level=review["sunlight"]
         if type(level) not in (int,float) or not 0<=level<=4:

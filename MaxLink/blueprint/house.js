@@ -1,18 +1,17 @@
 "use strict";
 // Residential scene in metres. Original plan dimensions use feet, north is -Z.
 (()=>{
- const skyMesh=new B.Mesh("Meadow sky",scene),pos=[],col=[],tri=[],nx=128,ny=40;
+ const skyMesh=new B.Mesh("Meadow sky",scene),pos=[],uv=[],tri=[],nx=128,ny=48;
  for(let i=0;i<=ny;i++){
   const p=(i/ny-.5)*Math.PI,h=Math.sin(p),r=Math.cos(p);
   for(let j=0;j<=nx;j++){
    const a=2*Math.PI*j/nx,x=r*Math.cos(a),z=r*Math.sin(a);
    pos.push(180*x,180*h,180*z);
-   const f=Math.min(1,Math.max(0,h)*1.75)**.6,g=Math.max(0,(-x*.93+h+.64*z)/1.51)**10,b=Math.min(1,Math.max(0,-h)*6);
-   col.push(.92-.62*f+.45*g-.61*b,.96-.405*f+.26*g-.58*b,1-.18*f+.09*g-.69*b,1);
+   uv.push(j/nx,i/ny);
    if(i<ny&&j<nx){const k=i*(nx+1)+j;tri.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1);}
   }
  }
- skyMesh.setVerticesData("position",pos);skyMesh.setVerticesData("color",col,false,4);skyMesh.setIndices(tri);
+ skyMesh.setVerticesData("position",pos);skyMesh.setVerticesData("uv",uv);skyMesh.setIndices(tri);
  const mat=new B.PBRMaterial("Daylight sky",scene);mat.unlit=true;mat.backFaceCulling=false;
  skyMesh.material=mat;skyMesh.isPickable=false;skyMesh.isVisible=false;
  // Distant meadow and two ridgelines sit outside the walkable lawn. Keep them
@@ -33,7 +32,9 @@
   }
  }
  hills.setVerticesData("position",land);hills.setVerticesData("color",tones,false,4);hills.setIndices(faces);
- hills.material=mat;hills.isPickable=false;hills.isVisible=false;
+ const terrain=new B.PBRMaterial("Horizon",scene);terrain.unlit=true;terrain.backFaceCulling=false;
+ hills.material=terrain;hills.isPickable=false;hills.isVisible=false;
+ const garden=landscape.create(mat,terrain);
  let pivots;
  scene.onBeforeRenderObservable.add(()=>{
   if(!current||!active)return;
@@ -41,6 +42,7 @@
   skyMesh.isVisible=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&["original","hdr"].includes($("look").value);
   if(skyMesh.isVisible)skyMesh.position.copyFrom(cam.position);
   hills.isVisible=skyMesh.isVisible;
+  garden.update(skyMesh.isVisible);
   if(!pivots){
    pivots=active.transformNodes.filter(n=>n.name.startsWith("Pivot_")).map(node=>{
     node.computeWorldMatrix(true);
