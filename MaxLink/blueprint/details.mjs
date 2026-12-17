@@ -237,23 +237,46 @@ export async function detail(doc,objects,placed){
  // The primary bed faces east. The padded headboard spans the north-south wall.
  const head=mesh(wool,box(63,12,86,0,8,0,1.8),
    ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
- const sheets=mesh(cream,box(62,8,80,0,17,1,3),...[-15,15].map(x=>
-   box(27,18,7,0,0,0,3.4).rotateX(-.18).translate(x,29,-32)));
+ // Compress the fill toward a narrow sewn edge. Ripple the upper seam
+ // and pull the corners forward as on a stuffed rectangular cushion.
+ function sham(w,h,depth,lean){
+  const g=new T.BoxGeometry(2,2,2,14,12,2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const edge=Math.abs(x*y),fill=Math.sqrt(Math.max(0,(1-x*x)*(1-y*y)));
+   const crease=.11*Math.sin(13*x+2*y+lean)*y*y+.08*Math.sin(11*y+lean)*x*x;
+   p.setXYZ(i,x*w*.5*(.95+.05*y*y-.045*edge**8),
+     y*h*.5*(.89+.11*x*x-.04*edge**8)+crease,
+     z*(.13+depth*.49*fill**.82)+.85*edge**3+crease+.22*Math.sin(x*3+lean)*y);
+  }
+  g.computeVertexNormals();
+  return g;
+ }
+ const sheets=mesh(cream,box(62,8,80,0,17,1,3),...[-1,1].map(s=>
+   sham(29,20,8,s).rotateX(-.22).rotateZ(.045*s).translate(s*14.5,30,-31)));
  // Roll the fabric over the sides and foot. Blend the two drops at
  // the corners and gather the hem, keeping the fabric clear of the floor.
- const duvet=new T.PlaneGeometry(1,1,76,62),cloth=duvet.attributes.position;
+ const duvet=new T.PlaneGeometry(1,1,100,64),cloth=duvet.attributes.position;
  for(let i=0;i<cloth.count;i++){
-  const x=cloth.getX(i)*98,z=-3+(.5-cloth.getY(i))*58;
+  const x=cloth.getX(i)*101,z=-3+(.5-cloth.getY(i))*64;
   const dx=Math.sign(x)*Math.max(0,Math.abs(x)-30),dz=Math.max(0,z-40);
   const d=Math.hypot(dx,dz),t=Math.min(half,d/3);
   const fold=Math.sin(.62*x+.53*z)+.45*Math.sin(1.31*x-.8*z);
-  const drop=Math.min(1,d/16),radius=3.45*Math.sin(t)+drop*(.82+.56*fold);
-  const y=21.6+3*Math.cos(t)-Math.max(0,d-3*half)*(1-.22*Math.abs(dx*dz)/(d*d||1))
-     +.105*fold+.14*Math.sin(.35*z+.12*x)+.53*Math.exp(-((z-1)**2)/6);
+  // Gather toward the two corners. The vertical folds open up at
+  // the hem and the fabric pools slightly where the drops meet.
+  const drop=Math.min(1,d/18),corner=2*Math.abs(dx*dz)/(d*d||1);
+  const u=x-dx+z-dz+.09*d+1.3*Math.sin(x*.18+z*.12);
+  const pleat=.68*Math.sin(u*.79)+.24*Math.sin(u*1.43)+.18*Math.sin(u*1.92);
+  const radius=3.45*Math.sin(t)+drop*(1.07+pleat+.93*corner);
+  const y=21.6+3*Math.cos(t)-Math.max(0,d-3*half)*(1-.23*corner)
+     +.105*fold+.14*Math.sin(.35*z+.12*x)+.53*Math.exp(-((z-1)**2)/6)+drop*.26*pleat;
   cloth.setXYZ(i,x-dx+radius*dx/(d||1),y,z-dz+radius*dz/(d||1));
  }
  duvet.computeVertexNormals();
- const accent=pillow(-1).rotateZ(-.32).rotateY(.32).translate(0,28,-16);
+ // Accent and shams have tapered corners and independent lean.
+ const accent=sham(15,13,5.5,.6).rotateX(-.37).rotateZ(.09).rotateY(-.12).translate(-1,26,-13.8);
+ const shams=[-1,1].map(s=>sham(20,16,7,s).rotateX(-.26).rotateY(-s*.08)
+    .rotateZ(s*.065).translate(s*10.9,28,-21.6));
  // A second textile follows the foot and rounded corners of the duvet.
  const runner=new T.PlaneGeometry(1,1,62,30),rp=runner.attributes.position;
  for(let i=0;i<rp.count;i++){
@@ -264,10 +287,9 @@ export async function detail(doc,objects,placed){
   rp.setXYZ(i,Math.sign(x)*(Math.min(30,Math.abs(x))+4.25*Math.sin(t)+d*.035*(1+fold)),y,z+.25*fold);
  }
  runner.computeVertexNormals();
- const folded=box(17,2.8,12,0,0,0,1.32).rotateY(-.32).translate(10,26.87,23);
+ const folded=sham(17,13,4,.3).rotateX(-1.49).rotateY(-.32).translate(10,27.25,23);
  const throwCloth=flax.clone().setName('Sage coverlet').setDoubleSided(true);
- const blanket=mesh(flax.setDoubleSided(true),duvet,accent,folded,
-   ...[-14,14].map(x=>box(16,15,6,0,0,0,2.8).rotateX(-.23).translate(x,28,-21)));
+ const blanket=mesh(flax.setDoubleSided(true),duvet,accent,folded,...shams);
  place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket,mesh(throwCloth,runner));
 
  // An editable row for each new group. All of these share the same selection

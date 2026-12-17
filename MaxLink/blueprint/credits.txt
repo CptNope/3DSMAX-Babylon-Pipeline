@@ -92,6 +92,10 @@ The materials revision adds a procedural standing-seam roof, a quartz
 aggregate pattern, maple board variation derived from the CC0 oak veneer,
 and a real-time approximation of the dining bay reflections.
 
+The lighting revision estimates diffuse color transfer from the fixed house,
+adds angle-dependent glazing and woven textiles, and reshapes the duvet
+and pillows in the primary bedroom.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

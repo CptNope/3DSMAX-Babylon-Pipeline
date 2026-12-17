@@ -237,7 +237,7 @@ const interior=(()=>{
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
             if(mat.name==="Sage coverlet"){
-                mat.albedoColor.set(.68,.55,.32);mat.environmentIntensity=.68;mat.roughness=.94;
+                mat.albedoColor.set(.64,.46,.26);mat.environmentIntensity=.68;mat.roughness=.94;
             }
             if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
                 mat.emissiveTexture=mat.albedoTexture;
@@ -247,14 +247,17 @@ const interior=(()=>{
             if(mat.name==="Dark walnut")mat.environmentIntensity=.6;
             if(["Natural linen","Ivory canvas","Linen cushions","Linen sofa","Stonewashed flax","Oatmeal wool"].includes(mat.name)){
                 mat.roughness=.91;
-                mat.sheen.isEnabled=true;mat.sheen.intensity=.105;
-                mat.sheen.color.set(.91,.74,.56);
+                const wool=mat.name==="Oatmeal wool",linen=mat.name==="Natural linen";
+                mat.sheen.isEnabled=true;
+                mat.sheen.intensity=wool ? .19 : linen ? .16 : .105;
+                mat.sheen.roughness=wool ? .78 : .58;
+                mat.sheen.color.set(.91,.79,.66);
             }
-            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.05,.69,.42);
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(.94,.64,.42);
             if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
             if(mat.name==="Natural linen"){
-                mat.albedoColor.set(1.04,.98,.91);
-                if(mat.bumpTexture)mat.bumpTexture.level=.32;
+                mat.albedoColor.set(1.02,1.06,1.11);
+                if(mat.bumpTexture)mat.bumpTexture.level=.16;
                 mat.albedoTexture.anisotropicFilteringLevel=4;
             }
             if(mat.name==="Citrus centerpiece")mat.albedoColor.set(.86,.78,.69);

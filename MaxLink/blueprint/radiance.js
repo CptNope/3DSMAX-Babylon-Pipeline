@@ -9,8 +9,25 @@ const radiance=(()=>{
     const desktop=!matchMedia("(pointer: coarse)").matches;
     // Reflect the three dining bay windows as finite rectangles. Width grows
     // with distance and roughness, softening the muntins before the outline.
+    // Millimetres per two-thread repeat. The coordinates follow edits,
+    // including instances that share a material but have different scales.
+    const fabrics=new Map([
+        ["Natural linen",8],["Ivory canvas",5],["Linen cushions",5],
+        ["Linen sofa",5],["Stonewashed flax",4],["Oatmeal wool",6],["Sage coverlet",6]
+    ]);
+    const varying="varying vec4 mlLocal;";
     const definitions=`
+${varying}
 uniform sampler2D mlVolume;
+float mlWeave(vec3 pos){
+    // Triplanar basket weave. Fade each yarn before it crosses the pixel
+    // sampling limit so a distant seat does not sparkle as the eye moves.
+    vec3 du=dFdx(pos),dv=dFdy(pos);
+    vec3 weight=abs(cross(du,dv));
+    weight*=weight;
+    vec3 thread=cos(pos*6.2831853)*(1.-smoothstep(vec3(.23),vec3(.60),abs(du)+abs(dv)));
+    return dot(weight,thread.yzx*thread.zxy)/max(.0000001,weight.x+weight.y+weight.z);
+}
 float mlPane(vec3 p,vec3 ray,vec2 center,vec2 axis,float blur){
     float facing=dot(ray.xz,axis);
     if(facing<.025)return 0.;
@@ -32,8 +49,12 @@ if(mlBounce.x>0.5){
     vec3 cell=clamp(grid,vec3(0.),vec3(47.,23.,67.));
     // Explicit level zero prevents anisotropic taps from crossing slice boundaries.
     float slice=min(22.,floor(cell.y));
-    vec2 uv=vec2((cell.x+.5)/48.,(cell.z+.5+slice*68.)/1632.);
+    vec2 uv=vec2((cell.x+.5)/96.,(cell.z+.5+slice*68.)/1632.);
     vec4 field=mix(textureLod(mlVolume,uv,0.),textureLod(mlVolume,uv+vec2(0.,1./24.),0.),cell.y-slice);
+    vec2 right=uv+vec2(.5,0.);
+    vec4 scatter=mix(textureLod(mlVolume,right,0.),textureLod(mlVolume,right+vec2(0.,1./24.),0.),cell.y-slice);
+    scatter.a=max(0.,(scatter.a*255.-64.)/191.);
+    scatter*=scatter;
     float local=1.-smoothstep(0.,2.,length(grid-cell));
     float night=mlBounce.y;
     float sky=field.g;
@@ -51,14 +72,14 @@ if(mlBounce.x>0.5){
     float kitchen=smoothstep(.75,2.4,p.x)*downstairs*(1.-smoothstep(5.55,6.9,north));
     float bath=smoothstep(.3,1.6,p.x)*(1.-downstairs)*(1.-smoothstep(7.55,8.6,north));
     float shade=1.-smoothstep(.12,.65,sky);
-    vec3 day=mix(vec3(1.01,.82,.65),vec3(.65,.42,.245),lounge);
+    vec3 day=mix(vec3(1.01,.82,.65),vec3(.69,.46,.28),lounge);
     day=mix(day,vec3(1.79,1.43,1.19),kitchen);
     day=mix(day,vec3(.94,.79,.56),bath);
     day*=.84+.63*sky+.24*max(0.,normalW.y);
     // Dilute the warm bounce as the surface approaches a window.
     day+=sky*vec3(.52,.59,.64);
     day+=bath*vec3(.22,.18,.12);
-    day+=smoothstep(7.6,8.5,north)*(1.-downstairs)*vec3(.18,.16,.14);
+    day+=smoothstep(7.6,8.5,north)*(1.-downstairs)*vec3(.24,.24,.25);
     // Gathered skylight reaches inward from visible floors and reveals.
     // Favor shaded surfaces and fade out before the evening preset.
     float reflected=max(0.,(field.a*255.-64.)/191.);
@@ -69,6 +90,10 @@ if(mlBounce.x>0.5){
     day+=kitchen*vec3(.32,.24,.17)*max(0.,-normalW.y);
     vec3 gain=mix(day,vec3(.87,.71,.60)+sky*.35,night);
     gain*=mix(.42,1.,smoothstep(.47,.96,openSpace));
+    // Preserve the surface tint of indirect daylight. Artificial light uses
+    // its own transfer so it can reach around corners after sunset.
+    gain+=scatter.rgb*(1.-night)*(1.-sky)*vec3(2.25,2.08,1.95);
+    gain+=scatter.a*vec3(.78,.55,.34)*mix(.55,1.15,night);
     gain+=lamp*vec3(.86,.61,.35)*mix(1.,1.7,night);
     // The fixed paper pendant scatters light onto the table at dusk.
     vec2 table=p.xz-vec2(4.313,-1.722);
@@ -96,12 +121,35 @@ if(mlBounce.x>0.5){
     vec3 daylight=mix(vec3(.35,.32,.28)+vec3(.91,.78,.62)*facing,vec3(1.15),indoors);
     outside*=1.+(1.-night)*exterior*daylight;
     outside*=1.-night*exterior*.20;
-    // Soft daylight scattered by the panes. Keep exterior views clear.
+    // The PBR shader already computes specular radiance. Use the IOR
+    // to change the apparent coverage of our thin alpha-blended panes.
     if(mlBounce.z>.5){
-        float glancing=1.-abs(dot(normalW,normalize(vEyePosition.xyz-p)));
-        float haze=indoors*(1.-night);
-        finalColor.rgb+=vec3(2.15,1.90,1.55)*haze;
-        finalColor.a=mix(finalColor.a,.23+.14*glancing,haze);
+        vec3 eyeDir=normalize(vEyePosition.xyz-p);
+        float edge=1.-clamp(abs(dot(normalW,eyeDir)),0.,1.);
+        float fresnel=mlOptics.x+(1.-mlOptics.x)*pow(edge,5.);
+        float haze=mlBounce.z<1.5 ? indoors*(1.-night) : 0.;
+        if(mlBounce.z<1.5 && bath>.1)haze*=1.+.5*bath;
+        // Alpha blending also attenuates the reflected light. Replace the
+        // attenuated contribution with the captured radiance weighted by
+        // the thin pane's reflectance. Limit the gain near the horizon.
+        #ifdef REFLECTION
+        if(mlOptics.z>.5){
+            float reflectance=fresnel*1.5/(1.+fresnel);
+            vec3 image=reflectionOut.environmentRadiance.rgb;
+            finalColor.rgb=max(vec3(0.),finalColor.rgb-finalRadianceScaled);
+            finalColor.rgb+=image*min(1.7,reflectance/max(.09,finalColor.a))*(1.-.45*haze);
+        }
+        #endif
+        finalColor.rgb+=vec3(2.56,2.34,2.07)*haze;
+        finalColor.a=mix(finalColor.a,.22,haze);
+        finalColor.a+=fresnel*(1.-finalColor.a)*.72;
+        // The main bath window lies opposite the shower. The screen
+        // reflects its aperture even when the window is off camera.
+        if(mlBounce.z>1.5 && bath>.25){
+            vec3 ray=reflect(-eyeDir,normalW);
+            float pane=mlPane(p-vec3(0.,3.051,0.),ray,vec2(2.425,-6.295),vec2(1.,0.),.038);
+            finalColor.rgb+=pane*(1.-night)*vec3(.85,.84,.79);
+        }
     }
     finalColor.rgb*=mix(outside,gain,room)+vec3(4.6,3.4,2.2)*spot;
     // Only polished, upward-facing surfaces near the bay. No extra scene
@@ -128,21 +176,45 @@ if(mlBounce.x>0.5){
         }
         getClassName(){return "HouseLight";}
         getUniforms(){
-            return {ubo:[{name:"mlBounce",size:4,type:"vec4"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\n#endif\n"};
+            return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\n#endif\n"};
         }
         getSamplers(samplers){samplers.push("mlVolume");}
         bindForSubMesh(buffer){
             const on=pass!=="off"&&map?.isReady()&&renderTools.studio()&&!navigating;
-            const glass=this._material.name==="Window glass"||this._material.name==="Review glass";
             const name=this._material.name;
+            const glass=name==="Shower screen"?2:name==="Window glass"||name==="Review glass"?1:0;
+            const ior=this._material.indexOfRefraction||1.5;
+            const captured=this._material.reflectionTexture?.name==="MaxLink room";
+            buffer.updateFloat4("mlOptics",((ior-1)/(ior+1))**2,fabrics.get(name)||0,captured?1:0,
+                name==="Sage coverlet"?1:0);
             const polish=name==="Maple boards" ? .155 : name==="wooden_floor_02" ? .25 :
                 name==="Warm quartz"||name==="marble_01" ? .32 : 0;
-            buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass?1:0,polish);
+            buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             if(map)buffer.setTexture("mlVolume",map);
         }
         getCustomCode(kind){
+            if(kind==="vertex")return {CUSTOM_VERTEX_DEFINITIONS:varying,
+                CUSTOM_VERTEX_UPDATE_WORLDPOS:`
+                mlLocal=vec4(positionUpdated*vec3(length(finalWorld[0].xyz),length(finalWorld[1].xyz),
+                    length(finalWorld[2].xyz)),positionUpdated.z);`};
             return kind==="fragment"?{CUSTOM_FRAGMENT_DEFINITIONS:definitions,
+                CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
+                if(mlBounce.x>.5 && mlBounce.z>.5)surfaceAlbedo*=.095;
+                if(mlBounce.x>.5 && mlOptics.y>0.){
+                    vec3 warp=mlLocal.xyz+.0012*sin(mlLocal.yzx*36.);
+                    float weave=mlWeave(warp*(1000./mlOptics.y));
+                    if(mlOptics.y>7.)surfaceAlbedo=mix(surfaceAlbedo,vec3(.48,.405,.341),.56);
+                    surfaceAlbedo*=1.+weave*(mlOptics.y>7. ? .62 : .30);
+                    // Two woven bands track the rolled edges of the bed throw.
+                    if(mlOptics.w>.5){
+                        float hem=abs(abs(mlLocal.w-.6477)-.267+.004*sin(mlLocal.x*24.));
+                        float stitch=abs(hem-.014);
+                        float aa=max(.001,fwidth(hem));
+                        surfaceAlbedo*=1.+.72*(1.-smoothstep(.006-aa,.006+aa,hem))-
+                            .35*(1.-smoothstep(.003-aa,.003+aa,stitch));
+                    }
+                }`,
                 CUSTOM_FRAGMENT_BEFORE_FOG:fragment}:null;
         }
     }
@@ -152,7 +224,7 @@ if(mlBounce.x>0.5){
     });
     function install(){
         if(!supported||engine.webGLVersion<2)return;
-        map=new B.Texture("bounce.png",scene,true,false,B.Texture.BILINEAR_SAMPLINGMODE);
+        map=new B.Texture("bounce.png?field=2",scene,true,false,B.Texture.BILINEAR_SAMPLINGMODE);
         map.anisotropicFilteringLevel=1;map.wrapU=map.wrapV=0;map.gammaSpace=false;
         document.addEventListener("bakechange",e=>{pass=e.detail;});
     }

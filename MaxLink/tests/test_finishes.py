@@ -141,6 +141,27 @@ class Profiles(unittest.TestCase):
         self.mat.texmap_sheen_amount=self.connect()
         self.assertIn("sheen_amount",self.read()["skip"])
 
+    def test_fabric_bitmap_amount_and_mixed_modes(self):
+        tex=self.connect()
+        self.mat.reflection_metalness=0
+        self.mat.sheen_color=color(0,0,0)
+        self.mat.sheen_amount=.42
+        self.mat.sheen_glossiness=.25
+        self.mat.texmap_sheen_color=tex
+        self.mat.texmap_sheen_color_multiplier=100
+        self.mat.texmap_sheen_glossiness=tex
+        self.mat.texmap_sheen_glossiness_multiplier=100
+        self.assertIn("sheen",self.read(False)["blocked"])
+        row=self.read()
+        self.assertEqual(row["sheen"]["color"],[.42]*3)
+        self.assertEqual(row["maps"]["sheenColor"],row["maps"]["sheenGlossiness"])
+        self.mat.texmap_sheen_roughness=tex
+        self.mat.texmap_sheen_roughness_multiplier=100
+        # Each real export stages its maps in a fresh private directory.
+        self.folder=self.folder/"second"
+        self.folder.mkdir()
+        self.assertIn("choose sheen",self.read()["blocked"]["sheen"])
+
     def test_thin_vs_volume(self):
         self.mat.refraction=color(100,170,200)
         self.mat.refraction_glossiness=.6

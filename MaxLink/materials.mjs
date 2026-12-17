@@ -22,11 +22,12 @@ function validate(r){
         (r.sheen!=null&&(!color(r.sheen.color)||!unit(r.sheen.roughness)||r.glass||r.metalness!==0))||
         (r.glass!=null&&(!color(r.glass.tint)||!unit(r.glass.transmission)||!r.glass.transmission||
           !unit(r.glass.roughness)||r.metalness!==0||!r.ior))||
+        (r.maps?.sheenRoughness&&r.maps?.sheenGlossiness)||
         (r.maps?.roughness&&r.maps?.glossiness)||(r.maps?.height&&r.maps?.normal))
         throw Error('Invalid or conflicting material profile for '+r.name);
     for(const name of Object.keys(r.maps||{})){
         if(!['baseColor','emissive','glossiness','roughness','metalness','normal','height',
-            'specularColor','coatAmount','coatGlossiness'].includes(name))
+            'specularColor','coatAmount','coatGlossiness','sheenColor','sheenRoughness','sheenGlossiness'].includes(name))
             throw Error('Unsupported map role '+name);
     }
 }
@@ -75,9 +76,23 @@ async function optics(doc,m,r,record,write,primitives,report,warn){
     // stable on repeated live exports regardless of image decoding speed.
     const specular=await recover('specularColor','KHR_materials_specular',slots.specularColor,r.metalness<1);
     const coat=await recover('coat','KHR_materials_clearcoat',slots.coatAmount||slots.coatGlossiness,!!r.coat);
-    if(r.sheen&&!m.getExtension('KHR_materials_sheen')){
-        m.setExtension('KHR_materials_sheen',doc.createExtension(KHRMaterialsSheen).createSheen()
-            .setSheenColorFactor(r.sheen.color).setSheenRoughnessFactor(r.sheen.roughness));
+    const width=slots.sheenRoughness||slots.sheenGlossiness;
+    const mapped=slots.sheenColor||width;
+    const sheen=await recover('sheen','KHR_materials_sheen',mapped,!!r.sheen&&!slots.metalness);
+    if(r.sheen&&!r.blocked?.sheen&&(!mapped||sheen)&&!m.getExtension('KHR_materials_sheen')){
+        const layer=doc.createExtension(KHRMaterialsSheen).createSheen()
+            .setSheenColorFactor(r.sheen.color).setSheenRoughnessFactor(width?1:r.sheen.roughness);
+        if(slots.sheenColor){
+            layer.setSheenColorTexture(sheen.texture);
+            sheen.bind(layer.getSheenColorTextureInfo());
+            done.push('sheen color map');
+        }
+        if(width){
+            layer.setSheenRoughnessTexture(sheen.texture);
+            sheen.bind(layer.getSheenRoughnessTextureInfo());
+            done.push('sheen roughness map');
+        }
+        m.setExtension('KHR_materials_sheen',layer);
         done.push('fabric sheen');
     }
     if(r.ior!=null&&!m.getExtension('KHR_materials_ior')){

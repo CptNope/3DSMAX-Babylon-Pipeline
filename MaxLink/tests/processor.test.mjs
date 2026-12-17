@@ -365,3 +365,27 @@ test('keeps the untextured coat channel and isolates map failures',async()=>{
     assert.doesNotMatch(JSON.stringify(report),/client/);
     assert.deepEqual(find(b).getBaseColorFactor(),[...basic.linearRGB,1]);
 });
+
+test('recovers sRGB sheen with linear alpha roughness, keeping the fibre amount and UVs',async()=>{
+    const tile=[1.5,2];
+    const sheenColor={...await imageData('fibres.png',[28,90,43,80,40,20]),tile};
+    const sheenGlossiness={...await imageData('fluff.png',[34,0,0]),tile};
+    const fabric={...basic,metalness:0,sheen:{color:[.5,.5,.5],roughness:.77}};
+    const [doc,report]=await translateFixture('weave',[{...fabric,maps:{sheenColor,sheenGlossiness}}]);
+    assert.deepEqual(report.warnings,[]);
+    assert.equal(report.mapsAdded,1);
+    const layer=find(doc).getExtension('KHR_materials_sheen');
+    assert.deepEqual(layer.getSheenColorFactor(),fabric.sheen.color);
+    assert.equal(layer.getSheenRoughnessFactor(),1);
+    assert.equal(layer.getSheenColorTexture(),layer.getSheenRoughnessTexture());
+    assert.deepEqual(await pixels(layer.getSheenColorTexture()),[28,90,43,221,80,40,20,221]);
+    for(const info of [layer.getSheenColorTextureInfo(),layer.getSheenRoughnessTextureInfo()])
+        assert.deepEqual(info.getExtension('KHR_texture_transform').getScale(),tile);
+    const [rough]=await translateFixture('flax',[{...fabric,maps:{sheenRoughness:sheenGlossiness}}]);
+    assert.deepEqual(await pixels(find(rough).getExtension('KHR_materials_sheen').getSheenRoughnessTexture()),[255,255,255,34]);
+    const [bad,r]=await translateFixture('bad-weave',[{...fabric,maps:{sheenColor,sheenRoughness:{...sheenGlossiness,tile:[3,1]}}}]);
+    assert.match(r.warnings[0],/matching UVs/);
+    assert.equal(find(bad).getExtension('KHR_materials_sheen'),null);
+    const [blocked]=await translateFixture('locked-weave',[{...fabric,blocked:{sheen:'bake first'}}]);
+    assert.equal(find(blocked).getExtension('KHR_materials_sheen'),null);
+});

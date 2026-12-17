@@ -79,7 +79,11 @@ const visual=(()=>{
         for(const m of scene.meshes){
             const mat=m.material;
             if(!mat||!m.isVisible||!m.isEnabled()||!m.getTotalVertices())continue;
-            const glass=mat===swatches.get("glass");
+            // Lightweight V-Ray panes keep their own tint, IOR and opacity.
+            // Never replace authored reflection maps or transmission materials.
+            const glass=mat===swatches.get("glass")||
+                (renderTools.studio()&&mat.metadata?.gltf?.extras?.maxLinkGlass==="light"&&
+                 mat.alpha<1&&!mat.subSurface?.isRefractionEnabled);
             if(!glass&&(mat.alpha<1||mat.subSurface?.isRefractionEnabled))continue;
             if(!mat.reflectionTexture&&(glass||(mat.metallic>=.3&&mat.roughness<=.48&&!mat.metallicTexture))){
                 receivers.set(mat,mat.reflectionTexture);
@@ -116,11 +120,21 @@ const visual=(()=>{
             }else{
                 const eye=walk.position,now=performance.now();
                 if(probe&&V.DistanceSquared(probe.position,eye)>12.25)invalidate();
-                if(!probe&&(!anchor||V.DistanceSquared(anchor,eye)>.04)){
+                if(!anchor||V.DistanceSquared(anchor,eye)>.04){
                     anchor=eye.clone();stableAt=now;failed=false;
                 }
-                if(!probe&&!failed&&now-stableAt>450&&!film.running()&&!presentation.running()&&scene.isReady())
-                    failed=!captureRoom(eye);
+                if(!failed&&now-stableAt>450&&!film.running()&&!presentation.running()&&scene.isReady()){
+                    // Check once per pause, even for a short turn through a
+                    // doorway. A wall between the eyes invalidates the cube.
+                    stableAt=Infinity;
+                    if(probe&&renderTools.studio()){
+                        const delta=eye.subtract(probe.position),distance=delta.length();
+                        if(distance>.4&&scene.pickWithRay(new B.Ray(probe.position,delta.normalize(),distance-.05),
+                            m=>m.isEnabled()&&m.isVisible&&m.checkCollisions&&m.material?.alpha===1,true)?.hit)
+                            releaseProbe();
+                    }
+                    if(!probe)failed=!captureRoom(eye);
+                }
                 status=probe?"Room captured. Move 3.5 m to update.":failed?"No eligible reflective surfaces.":"Pause walking to capture this room.";
             }
         }catch(e){

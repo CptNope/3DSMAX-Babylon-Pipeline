@@ -81,6 +81,10 @@ const top=surface('Living Table'),rug=surface('Living Rug'),books=surface('Decor
 assert.ok(Math.abs(top.min.y-rug.max.y)<.001,'Table on rug');
 assert.ok(Math.abs(books.min.y-top.max.y)<.001,'Books on table');
 assert.ok(parts('Main Bed').some(n=>primitive(n).getMaterial().getName()==='Sage coverlet'));
+const duvet=parts('Main Bed').filter(n=>primitive(n).getMaterial().getName()==='Stonewashed flax');
+assert.equal(duvet.length,1);
+const hem=bounds(duvet).min.y/.0254-120;
+assert.ok(hem>0&&hem<6,'Duvet should hang near the floor without clipping it');
 for(const label of ['Family Cabinet','Bedroom 2 Cabinet 3']){
  for(const n of parts(label).slice(1))assert.ok(primitive(n).getAttribute('TANGENT'),'Baked tangent frame');
  assert.deepEqual(parts(label).map(n=>primitive(n).getMaterial().getName()),['Oak dresser','Oak drawer fronts','Dark walnut']);

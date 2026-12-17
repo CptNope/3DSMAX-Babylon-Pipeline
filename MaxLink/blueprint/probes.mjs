@@ -7,14 +7,32 @@ import fs from 'node:fs';
 import {join} from 'node:path';
 
 export async function probes(doc,folder){
- const vertices=[];
+ // Unshared triangle corners keep a stable finish ID even when the BVH
+ // changes the traversal order. Estimate diffuse albedo in linear space.
+ const vertices=[],faces=[],palette=new Map(),colors=[];
+ async function finish(m){
+  if(palette.has(m))return palette.get(m);
+  const color=m.getBaseColorFactor().slice(0,3),tex=m.getBaseColorTexture();
+  if(tex){
+   const samples=await sharp(tex.getImage()).removeAlpha().toColourspace('srgb').resize(48,48).raw().toBuffer();
+   const sum=[0,0,0];
+   for(let i=0;i<samples.length;i++)sum[i%3]+=(samples[i]/255)**2.2;
+   for(let c=0;c<3;c++)color[c]*=sum[c]/(48*48);
+  }
+  const id=palette.size;
+  palette.set(m,id);
+  for(const value of color)colors.push(Math.min(.86,value)*(1-m.getMetallicFactor()));
+  return id;
+ }
  for(const n of doc.getRoot().listNodes()){
   if(!n.getMesh()||!/^(Shell |Joinery |Floor • (Garage|Second|Veranda)|Walkable_Start|Stairs |Fireplace )/.test(n.getName()))continue;
   for(const p of n.getMesh().listPrimitives()){
    const m=p.getMaterial();
    if(m.getAlphaMode()!=='OPAQUE'||m.getName()==='Window glass'||m.getExtension('KHR_materials_transmission'))continue;
    const pos=p.getAttribute('POSITION').getArray();
-   for(const j of p.getIndices().getArray())vertices.push(pos[3*j],pos[3*j+1],pos[3*j+2]);
+   const indices=p.getIndices().getArray(),id=await finish(m);
+   for(let i=0;i<indices.length;i+=3)faces.push(id);
+   for(const j of indices)vertices.push(pos[3*j],pos[3*j+1],pos[3*j+2]);
   }
  }
  const scene=new BufferGeometry().setAttribute('position',new BufferAttribute(Float32Array.from(vertices),3));
@@ -30,6 +48,7 @@ export async function probes(doc,folder){
  // During the visibility pass remember the cell on the lit side of
  // each nearby surface. Use a compact index per ray, never a runtime ray.
  const links=new Uint32Array(nx*ny*nz*directions.length);
+ const hits=new Uint16Array(links.length);
  const sample=new Vector3();
  let link=0,index=0;
  for(let y=0;y<ny;y++)for(let z=0;z<nz;z++)for(let x=0;x<nx;x++){
@@ -45,8 +64,10 @@ export async function probes(doc,folder){
      // Sample just in front of the first hit. Never continue through it.
      sample.copy(spot).addScaledVector(dir,hit.distance-.24);
      const i=Math.floor((sample.x+6)*4),j=Math.floor((3-sample.z)*4),k=Math.floor(sample.y*4);
-     if(i>=0&&i<nx&&j>=0&&j<nz&&k>=0&&k<ny)
+     if(i>=0&&i<nx&&j>=0&&j<nz&&k>=0&&k<ny){
       links[link]=1+i+nx*(j+nz*k);
+      hits[link]=faces[Math.floor(hit.face.a/3)];
+     }
     }
    }
    link++;
@@ -76,5 +97,31 @@ export async function probes(doc,folder){
   }
   rgba[4*cell+3]=64+Math.min(191,Math.round(3.6*reflected/directions.length));
  }
- await sharp(rgba,{raw}).png().toFile(join(folder,'bounce.png'));
+ // Two diffuse transfers reuse the visibility links. Each pass reads only
+ // the previous pass. RGB transports sky color, A carries warm lamp energy.
+ const atlas=Buffer.alloc(rgba.length*2),stride=nx*4;
+ let light=Float32Array.from(rgba,(_,i)=>rgba[i-i%4+(i%4===3?2:1)]/255);
+ const sum=new Float32Array(rgba.length);
+ for(let pass=0;pass<2;pass++){
+  const next=new Float32Array(light.length);
+  for(let i=0;i<links.length;i++){
+   if(!links[i])continue;
+   const src=(links[i]-1)*4,dst=Math.floor(i/directions.length)*4;
+   const tint=3*hits[i];
+   for(let c=0;c<4;c++){
+    const rho=colors[tint+(c===3?1:c)];
+    next[dst+c]+=light[src+c]*rho/directions.length;
+   }
+  }
+  for(let i=0;i<sum.length;i++)sum[i]+=next[i];
+  light=next;
+ }
+ // Keep both fields in one sampler. Sqrt encoding retains shadow detail.
+ for(let i=0;i<rgba.length;i++){
+  const row=Math.floor(i/stride),pixel=row*stride+i;
+  atlas[pixel]=rgba[i];
+  const alpha=i%4===3;
+  atlas[pixel+stride]=(alpha?64:0)+Math.round((alpha?191:255)*Math.sqrt(Math.min(1,sum[i])));
+ }
+ await sharp(atlas,{raw:{...raw,width:nx*2}}).png().toFile(join(folder,'bounce.png'));
 }

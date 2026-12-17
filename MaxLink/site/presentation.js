@@ -152,7 +152,8 @@ const presentation=(()=>{
         audit.close();
         pins.cancel();
         inspection.close();
-        stop();index=i;apply(views()[i]);update();
+        // Adjacent camera stops can sit on opposite sides of a wall.
+        stop();visual.invalidate();index=i;apply(views()[i]);update();
     }
     function stop(){
         if(!animation)return;

@@ -27,12 +27,14 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    assert.equal(loads.length,touch?0:1);
    if(!touch){
     const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});
-    assert.deepEqual([shape.width,shape.height,shape.channels],[48,1632,4]);
-    const probe=(x,y,north,k)=>data[4*(Math.floor((x+6)*4)+48*(Math.floor((3+north)*4)+68*Math.floor(y*4)))+k];
+    assert.deepEqual([shape.width,shape.height,shape.channels],[96,1632,4]);
+    const probe=(x,y,north,k,bank=0)=>data[4*(bank*48+Math.floor((x+6)*4)+96*(Math.floor((3+north)*4)+68*Math.floor(y*4)))+k];
     assert(probe(-4.46,1.8,1.74,2)>probe(-2.9,.5,2,2)+100,'Mantel light');
     assert(probe(5.25,1.1,1.72,1)>probe(-4.46,1.8,1.74,1)+40,'Bay daylight');
     assert(probe(4,1.3,1.7,3)>64,'Reflected daylight in the dining bay');
     assert(probe(4,1.3,1.7,3)>probe(-1,1.5,8,3),'Indirect light varies between rooms');
+    assert(probe(4,1.3,1.7,0,1)>probe(4,1.3,1.7,2,1),'Warm diffuse return near the dining floor');
+    assert(probe(-4.46,1.8,1.74,3,1)>probe(-2.9,.5,2.2,3,1),'Indirect lamp energy near the mantel');
     for(const value of ['evening','day']){
      await p.evaluate(v=>{$('lightPreset').value=v;$('lightPreset').dispatchEvent(new Event('change'))},value);
      await p.waitForFunction(v=>$('bakedLight').textContent===(v==='day'?'Baked light':'Evening light'),value);
@@ -46,6 +48,28 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
      assert.equal(exterior.length,2);
      assert(exterior.every(([mask,red])=>mask&&(value==="evening"?red>4:red<.5)));
     }
+    await p.evaluate(()=>{
+     presentation.visit(6);
+     $('room').checked=true;
+     $('room').dispatchEvent(new Event('change'));
+    });
+    const captured=()=>p.waitForFunction(()=>scene.isReady()&&scene.reflectionProbes?.length===1&&
+     ['Window glass','Shower screen'].every(name=>active.materials.find(m=>m.name===name)
+       ?.reflectionTexture===scene.reflectionProbes[0].cubeTexture));
+    await captured();
+    assert(await p.evaluate(()=>{
+     const probe=scene.reflectionProbes[0];
+     const valid=probe.renderList.every(m=>m.material?.reflectionTexture!==probe.cubeTexture);
+     presentation.visit(11);
+     return valid&&!scene.reflectionProbes.includes(probe);
+    }),'Camera changes must release the previous room');
+    await captured();
+    await p.evaluate(()=>{
+     $('room').checked=false;
+     $('room').dispatchEvent(new Event('change'));
+    });
+    assert(await p.evaluate(()=>active.materials.filter(m=>['Window glass','Shower screen'].includes(m.name))
+     .every(m=>!m.reflectionTexture&&m.metadata.gltf.extras.maxLinkGlass==='light'&&Math.abs(m.indexOfRefraction-1.52)<.001)));
     await p.evaluate(()=>{
      mode(orbit);
      orbit.setTarget(new V(1.1,4.72,-7.85));

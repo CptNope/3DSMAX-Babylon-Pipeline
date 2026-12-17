@@ -6,7 +6,7 @@
 <title>MaxLink overview · 3ds Max to browser walkthroughs</title>
 <meta name="description" content="Follow live exports from an active 3ds Max project. Learn how Blueprint House replaces restricted assets for a client walkthrough on desktop, phone or Quest.">
 <meta property="og:title" content="MaxLink · Walk your model">
-<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=11">
+<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=12">
 <meta name="theme-color" content="#142b31">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="overview.css?blueprint=9">
@@ -16,7 +16,7 @@
 <a class="skip" href="#workflow">Skip to the workflow</a>
 <header class="cover">
  <div class="panorama">
-  <img class="scene" src="approach.jpg?blueprint=11" width="880" height="550" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
+  <img class="scene" src="approach.jpg?blueprint=12" width="880" height="550" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
   <div class="mast">
    <a class="brand" href="#top"><svg viewBox="0 0 30 30" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub</a>
@@ -145,24 +145,26 @@
  <div class="topic">
   <h3>Finishes and furniture</h3>
   <div>
-   <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover color, relief and reflection maps, adjust tiling and convert glossiness to roughness. Separate clearcoat masks control where varnish appears and how sharp its highlights look. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
+   <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover color, relief and reflection maps, adjust tiling and convert glossiness to roughness. Clearcoat masks control where varnish appears and how sharp its highlights look. Fabric sheen maps carry the tint and softness of a highlight into the browser. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
    <p>Search 30 finishes, place objects from 51 Blueprint presets, or assign a local GLB in the 3ds Max plug-in. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
    <a class="out" href="../blueprint/tour/#view=3&amp;assets=materials">Try the material catalog</a>
    <a class="out" href="../blueprint/library/">Browse 77 models and finishes</a>
    <a class="out" href="../blueprint/gallery/">See all 72 generated models</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/surface-baking.md">Bake complex surfaces</a>
   </div>
-  <img class="room" loading="lazy" src="kitchen.jpg?blueprint=11" width="880" height="550" alt="Timber dining table and upholstered chairs beside painted cabinets">
+  <img class="room" loading="lazy" src="kitchen.jpg?blueprint=12" width="880" height="550" alt="Timber dining table and upholstered chairs beside painted cabinets">
  </div>
  <div class="topic">
   <h3>Sun and lighting</h3>
   <div>
    <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
    <p>Blueprint House includes daylight and evening bakes. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
-   <p>Open <strong>MaxLink render</strong> for Studio tone mapping, sharper room reflections and a high-resolution PNG. On desktop, Blueprint samples a 3D lighting grid so a chair picks up different light by a window or near the fireplace. In the kitchen, move sideways to see the bay windows reflected in the maple tabletop. Studio estimates those highlights from the window openings and surface roughness.</p>
+   <p>Open <strong>MaxLink render</strong> for Studio tone mapping, sharper room reflections and a high-resolution PNG. On desktop, Blueprint estimates how daylight and lamplight bounce off nearby finishes. Walk up to the living room chair to see the woven linen, then look at the reflections on the shower screen. In HDR Walk mode, pause briefly to capture the room.</p>
    <p>Choose a named view and select <strong>Match Max camera</strong> to use the recorded lens and camera position. The web edition translates 30 finishes from V-Ray settings and keeps replacement maps where needed.</p>
    <p>For a final still, the <a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/tree/main/MaxLink/blueprint#path-traced-stills">local Cycles renderer</a> uses the same Blueprint GLB and camera measurements. It recomputes indirect light offline. This walkthrough and its screenshots use the real-time browser renderer.</p>
    <a class="out" href="../blueprint/tour/#view=2&amp;light=evening">See the living room at dusk</a>
+   <a class="out" href="../blueprint/tour/#view=6">Inspect the bedroom textiles</a>
+   <a class="out" href="../blueprint/tour/#view=11&amp;room=1">View the bathroom glazing</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/visuals.md">Compare lighting options</a>
   </div>
   <img class="screen" loading="lazy" src="sun.jpg?blueprint=3" width="1280" height="830" alt="The sun study controls beside Blueprint House">
@@ -184,10 +186,10 @@
   <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout. Look for the hydrangeas and boxwood along the porch. Each of the 44 garden plants can be moved separately. Switch to evening to see the carriage lanterns at the front door. The house uses 37 locally generated models in 97 places, including the refrigerator, gas range and pleated pendant. In the kitchen, the appliances use the measured stainless finish. Upstairs, the sheer curtains and bronze rods have separate editable finishes. Visit the <a href="../blueprint/tour/#view=11">main bathroom</a> to see the rain shower, wall-mounted toilet and towel rail. <a href="#sharing">See how the public version was prepared</a>. Use <a href="../blueprint/tour/#view=2&amp;assets=edit">Assets → Edit</a> to drag the 3D handles, duplicate an object or adjust one finish on a multi-part model. Search the scene hierarchy, select a group and snap it to the grid. Save the configuration in your browser or download a project file for the same model revision. The swinging gates and doors are specific to this example.</p>
  </div>
  <div class="strip">
-  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=11" width="880" height="550" loading="lazy" alt=""><span class="out">Garden</span></a>
-  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=11" width="880" height="550" loading="lazy" alt=""><span class="out">Living room</span></a>
-  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=11" width="880" height="550" loading="lazy" alt=""><span class="out">Kitchen</span></a>
-  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=11" width="880" height="550" loading="lazy" alt=""><span class="out">Sink nook</span></a>
+  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=12" width="880" height="550" loading="lazy" alt=""><span class="out">Garden</span></a>
+  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=12" width="880" height="550" loading="lazy" alt=""><span class="out">Living room</span></a>
+  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=12" width="880" height="550" loading="lazy" alt=""><span class="out">Kitchen</span></a>
+  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=12" width="880" height="550" loading="lazy" alt=""><span class="out">Sink nook</span></a>
  </div>
  <div class="delivery wrap">
   <div>

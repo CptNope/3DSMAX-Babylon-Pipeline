@@ -85,7 +85,8 @@ def _channels(rt,mat,connected,row,folder,files):
     gloss="roughness" if row["useRoughness"] else "glossiness"
     slots={"diffuse":"baseColor","reflectionGlossiness":gloss,"metalness":"metalness",
            "bump":"height","self_illumination":"emissive","selfIllumination":"emissive",
-           "reflection":"specularColor","coat_amount":"coatAmount","coat_glossiness":"coatGlossiness"}
+           "reflection":"specularColor","coat_amount":"coatAmount","coat_glossiness":"coatGlossiness",
+           "sheen_color":"sheenColor","sheen_roughness":"sheenRoughness","sheen_glossiness":"sheenGlossiness"}
     for name,role in slots.items():
         prop="texmap_"+name
         tex=_first(mat,prop)
@@ -95,8 +96,13 @@ def _channels(rt,mat,connected,row,folder,files):
         amount=_first(mat,prop+"_multiplier")
         if amount==0: continue
         group={"height":"normal","metalness":"surface",gloss:"surface",
-               "coatAmount":"coat","coatGlossiness":"coat"}.get(role,role)
+               "coatAmount":"coat","coatGlossiness":"coat","sheenColor":"sheen",
+               "sheenGlossiness":"sheen","sheenRoughness":"sheen"}.get(role,role)
         try:
+            if group=="sheen":
+                if "sheen" not in row: raise ValueError("review fabric sheen amount, color and roughness")
+                if role!="sheenColor" and ("sheenGlossiness" in maps or "sheenRoughness" in maps):
+                    raise ValueError("choose sheen roughness or glossiness")
             if role=="specularColor" and "specular" not in row:
                 raise ValueError("review metal or non-Fresnel reflection map")
             if group=="coat" and "coat" not in row:
@@ -123,8 +129,7 @@ def _channels(rt,mat,connected,row,folder,files):
             blocked[group]=str(e)
     # Shared textures can also appear in unsupported slots.
     for param in ("opacity","refraction","displacement","refractionGlossiness",
-                  "refractionIOR","reflectionIOR","coat_color","coat_bump","sheen_color",
-                  "sheen_amount","sheen_glossiness","sheen_roughness"):
+                  "refractionIOR","reflectionIOR","coat_color","coat_bump","sheen_amount"):
         prop="texmap_"+param
         tex=_first(mat,prop)
         if tex is None: continue
@@ -211,13 +216,16 @@ def _surface(mat,row):
         if smooth is not None and 0<=smooth<=1 and 0<=coat<=1:
             row["coat"]=dict(amount=float(coat),roughness=1-float(smooth))
         else: notes.append("review clearcoat amount and gloss")
-    # Approximate uniform fabric fibres. A sheen map must never silently
-    # collapse to one flat value, even when it shares the diffuse bitmap.
+    # A color bitmap at full weight replaces the swatch but still uses
+    # the artist's fibre amount. Blocked recovery suppresses the whole lobe.
     sheen=_first(mat,"sheen_color","sheenColor")
     if sheen is not None and not glass and not metal:
         try:
             amount=float(_first(mat,"sheen_amount","sheenAmount",default=1))
-            tint=_rgb(sheen)
+            mapped=(_first(mat,"texmap_sheen_color") is not None and
+                    _first(mat,"texmap_sheen_color_on",default=True) and
+                    _first(mat,"texmap_sheen_color_multiplier")==100)
+            tint=[1.,1.,1.] if mapped else _rgb(sheen)
             if max(tint)>0 and amount!=0:
                 width=_first(mat,"sheen_roughness","sheenRoughness")
                 if width is None:width=1-float(_first(mat,"sheen_glossiness","sheenGlossiness"))
