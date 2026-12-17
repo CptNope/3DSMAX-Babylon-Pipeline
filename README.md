@@ -6,16 +6,16 @@ Review a building in a browser, walk through it on a phone or headset, and compa
 
 ## Open a project online
 
-**[Walk through Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/)** · [Kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3) · [Living room at dusk](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening)
+**[Walk through Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/)** · [Kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3) · [Living room at dusk](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening)
 
 | Try MaxLink | What opens |
 | --- | --- |
-| [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) | The full editor with a generated sample. Choose **Walk** or **Play tour**. |
+| [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) | The full editor with a generated sample. Choose **Walk** or **Play tour**. |
 | [Courtyard House for Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/) | Lighter geometry. Choose **VR & phone** in the headset browser. |
 | [Garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1) | Place furniture and plants. [Browse materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) to try a finish. |
-| [Compare revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) | Switch between Before, Changes and After in Courtyard House. |
+| [Compare revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1) | Switch between Before, Changes and After in Courtyard House. |
 
-Choose **Projects** in the top bar to switch examples or open **MaxLink overview**. Opening a different project loads a new page. Export any layout you want to keep first.
+The public site opens Blueprint House by default. Choose **Projects** in the top bar to switch examples or open **MaxLink overview**. Opening a different project loads a new page. Export any layout you want to keep first.
 
 ### Full-screen editor and live review
 

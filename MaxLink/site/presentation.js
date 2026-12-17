@@ -473,7 +473,7 @@ const presentation=(()=>{
     }
     function viewURL(){
             const url=new URL(location.href);
-            url.search="";
+            url.search=current.showcase==="courtyard"?"?project=courtyard":"";
             const view=currentPose("Shared view");
             const params=new URLSearchParams({material:selected,finish:comparing?-1:shade,mode:view.mode,
                 pose:[...view.eye,...view.target].map(n=>Number(n.toFixed(6))).join(",")});

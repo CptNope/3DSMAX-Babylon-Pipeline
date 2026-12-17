@@ -1,0 +1,209 @@
+// Original geometry for the Blueprint interiors. Dimensions are in inches.
+// Model each part in Y-up coordinates with +Z facing the viewer.
+import fs from 'node:fs';
+import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+const inch=.0254, V=(...p)=>new T.Vector3(...p);
+const box=(w,h,d,x,y,z,r=0)=> (r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d)).translate(x,y,z);
+const round=(top,bottom,h,x,y,z,n=24)=>new T.CylinderGeometry(top,bottom,h,n).translate(x,y,z);
+function rod(a,b,r,s=r){
+ const v=V(...b).sub(V(...a)),c=V(...a).lerp(V(...b),.5);
+ return new T.CylinderGeometry(s,r,v.length(),12).applyQuaternion(
+  new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize())).translate(...c.toArray());
+}
+const curve=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),32,r,10);
+const half=Math.PI/2;
+
+export function detail(doc,objects,placed){
+ const root=doc.getRoot(),scene=root.listScenes()[0],buffer=root.listBuffers()[0];
+ const props=root.listNodes().filter(n=>n.getName()==='Prop');
+ const finish=(name,rgb,rough=.68,metal=0)=>doc.createMaterial(name)
+   .setBaseColorFactor([...new T.Color(rgb).toArray(),1]).setMetallicFactor(metal).setRoughnessFactor(rough);
+ const mat=name=>root.listMaterials().find(m=>m.getName()===name);
+ const oak=mat('oak_veneer_01'),cream=finish('Ivory canvas',0xf5ead7,.92);
+ const nut=oak.clone().setName('Oiled walnut').setBaseColorFactor([.53,.26,.15,1]);
+ const golden=mat('wooden_floor_02').clone().setName('Maple boards').setBaseColorFactor([.98,.85,.59,1]);
+ const espresso=oak.clone().setName('Dark walnut').setBaseColorFactor([.103,.052,.034,1]);
+ const steel=finish('Polished nickel',0xd8d6cd,.22,.75),basin=finish('Fireclay',0xf7f4ea,.26);
+ const quartz=finish('Warm quartz',0xf4efe2,.5),iron=mat('Cast iron'),ink=finish('Soapstone',0x3b3939,.87);
+ const wool=finish('Oatmeal wool',0xb6a899,.95),flax=finish('Stonewashed flax',0xaba090,.96);
+ const linen=mat('rough_linen');
+ for(const f of [wool,flax,cream])f.setBaseColorTexture(linen.getBaseColorTexture());
+ function mesh(material,...geos){
+  const g=mergeGeometries(geos.map(g=>g.index?g.toNonIndexed():g));
+  const pos=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal;
+  for(let i=0;i<pos.count;i++){
+   const tile=[cream,flax,wool].includes(material)?11:material===golden?81:39;
+   uv.setXY(i,(Math.abs(n.getX(i))>.7?pos.getZ(i):pos.getX(i))/tile,
+    (Math.abs(n.getY(i))>.7?pos.getZ(i):-pos.getY(i))/tile);
+  }
+  g.scale(inch,inch,inch);
+  const p=doc.createPrimitive().setMaterial(material);
+  for(const [key,a] of [['POSITION',pos],['TEXCOORD_0',uv],['NORMAL',n]]){
+   p.setAttribute(key,doc.createAccessor().setType(a.itemSize===3?'VEC3':'VEC2').setBuffer(buffer).setArray(a.array));
+  }
+  p.setIndices(doc.createAccessor().setType('SCALAR').setBuffer(buffer).setArray(
+    (pos.count<65536?Uint16Array:Uint32Array).from({length:pos.count},(_,i)=>i)));
+  return doc.createMesh(material.getName()).addPrimitive(p);
+ }
+ function place(label,x,north,base,a,...parts){
+  const item=objects.get(label);
+  if(!item||placed.has(label)||item.props.length>parts.length)throw Error('Check '+label);
+  placed.add(label);
+  parts.forEach((m,i)=>{
+   let node=props[item.props[i]];
+   if(!node){
+    node=doc.createNode('Prop');scene.addChild(node);
+    item.props.push(props.length);props.push(node);
+   }
+   node.setMesh(m).setTranslation([inch*x,inch*base,-inch*north]).setScale([1,1,1])
+    .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)]);
+  });
+ }
+ // Steam-bent open backs and pale drop-in seats.
+ const rail=new T.Shape();
+ rail.absarc(0,0,10.25,.14,Math.PI-.14,false);
+ rail.absarc(0,0,9.48,Math.PI-.14,.14,true);rail.closePath();
+ const back=new T.ExtrudeGeometry(rail,{depth:3.3,bevelThickness:.12,bevelSize:.12,bevelSegments:2,curveSegments:20})
+  .rotateX(-half).translate(0,27.55,-.7);
+ const chair=[back,box(17.9,1.8,17.7,0,15.75,0,.8)];
+ for(const s of [-1,1]){
+  chair.push(rod([s*9,0,8.8],[s*7.8,16,7.4],.56,.9),
+    rod([s*8.7,0,-9.6],[s*7.9,17,-7.5],.57,1),rod([s*7.9,16,-7.5],[s*9.76,29,-3.3],1,.68));
+ }
+ const frame=mesh(nut,...chair),seat=mesh(cream,box(18,2.35,17.8,0,17.65,0,1.1));
+ for(let i=0;i<5;i++){
+  const t=i*Math.PI*.4;
+  place('Dining Chair'+(i?' '+(i+1):''),158.4+31*Math.cos(t),67.6+31*Math.sin(t),0,t-half,frame,seat);
+ }
+ const legs=[];
+ for(const s of [-1,1])for(const z of [-1,1])legs.push(rod([s*14.6,0,z*14.6],[s*11.4,28,z*11.4],.8,1.4));
+ place('Dining Table',158.4,67.6,0,0,mesh(golden,round(25.65,25.65,1.6,0,28.35,0,80)),mesh(nut,...legs));
+ const stack=[box(40,2,25.6,0,18.25,0,.14),box(39.6,1.35,25.2,0,4.4,0,.12)];
+ for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,18,2.6,x,9,z,.11));
+ const coffee=mesh(espresso,...stack);
+ place('Living Table',-110,112,0,half,coffee);place('Family Table',-4,238,0,0,coffee);
+ const sofaBase=mesh(cream,box(87,10,34,0,8,0,2),box(86,19,7,0,21,-14,2),
+   ...[-39.5,39.5].map(x=>box(9,20,35,x,14.5,0,3.7)));
+ const pillows=mesh(cream.clone().setName('Linen cushions'),...[-23.1,0,23.1].flatMap(x=>[
+   box(23,6.1,28,x,15.49,3,2.5),box(23,17,8,0,0,0,3.6).rotateX(-.18).translate(x,24,-8.8)]));
+ place('Living Sofa',-70,112,0,-half,sofaBase,pillows);
+ place('Family Sofa',-4,278,0,0,sofaBase,pillows);
+ const drawers=[];
+ for(let j=0;j<4;j++)for(const x of [-17,17])drawers.push(box(33.75,7.45,1.6,x,5.85+7.6*j,9.3,.16));
+ place('Family Cabinet',-44,210,0,Math.PI,mesh(oak,box(68,31,18,0,17.5,-.8,.4)),mesh(nut,...drawers));
+ // The primary bed faces east. The padded headboard spans the north-south wall.
+ const head=mesh(wool,box(63,12,86,0,8,0,1.8),
+   ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
+ const sheets=mesh(cream,box(62,8,80,0,17,1,3),...[-15,15].map(x=>
+   box(27,18,7,0,0,0,3.4).rotateX(-.18).translate(x,29,-32)));
+ const blanket=mesh(flax,box(65,6,58,0,21,13,2.9),box(65,17,3,0,14.4,42,1.4),
+   ...[-31.7,31.7].map(x=>box(2,16,57,x,15,13,.9)),
+   ...[-12,8].map(x=>box(16,15,6,0,0,0,2.8).rotateX(-.23).translate(x,28,-24)));
+ place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket);
+
+ // An editable row for each new group. All of these share the same selection
+ // and visibility behavior as the generated furnishings.
+ function add(label,...args){
+  objects.set(label,{label,parts:[],props:[]});
+  place(label,...args);
+ }
+ // Grouped stoneware on the low dresser.
+ const crock=(x,z,r,h)=>new T.LatheGeometry([[.02,0],[.79,0],[1,.15],[.94,.61],[.54,.83],[.57,.97],[.52,1],[.46,.96],[.45,.76],[.01,.72]]
+  .map(([u,v])=>new T.Vector2(u*r,v*h)),20).translate(x,0,z);
+ add('Family Stoneware',-26,209,33,0,
+   mesh(finish('Smoke glaze',0x605451,.41),crock(-8,2,4,10),crock(7,-3,3.5,7)),
+   mesh(finish('Speckled grey',0x918374,.59),crock(7,4,4.2,13),crock(-6,-4,2.5,5.2)));
+ const slate=[];
+ for(let x=0;x<3;x++)for(let j=0;j<4;j++)
+  slate.push(box(14.34,.32,19.8,7.24+14.51*x,.16,19.98*(j-1.5),.09));
+ add('Living Hearth tiles',-187.65,98,.126,0,mesh(ink,...slate));
+ add('Living Flue',-187,98,.45,0,mesh(iron,rod([0,15,0],[10,15,0],2.55),
+  rod([0,15,0],[1.05,15,0],4)));
+ // Cut out the old boxed worktop and diagonal backsplash. The unchanged
+ // side splashes and cabinetry end on either side of the new basin.
+ function removeBox(key,b){
+  const node=root.listNodes().find(n=>n.getName()==='Joinery '+key);
+  const p=node.getMesh().listPrimitives()[0],xyz=p.getAttribute('POSITION').getArray();
+  const idx=p.getIndices(),arr=idx.getArray(),keep=[];
+  function corner(j){
+   const v=[xyz[j*3],-xyz[j*3+2],xyz[j*3+1]];
+   return v.every((n,i)=>Math.min(Math.abs(n/inch-b[i]),Math.abs(n/inch-b[i+3]))<.005);
+  }
+  for(let i=0;i<arr.length;i+=3){
+   if(!corner(arr[i])||!corner(arr[i+1])||!corner(arr[i+2]))keep.push(arr[i],arr[i+1],arr[i+2]);
+  }
+  if(keep.length!==arr.length-36)throw Error('Unexpected joinery bounds '+b);
+  idx.setArray(new arr.constructor(keep));
+ }
+ removeBox('marble',[96.8,194.7,34.5,171.8,269.8,36]);
+ removeBox('marble',[125.895,223.658,36,171.963,269.726,44.5]);
+ removeBox('fir',[126.183,223.946,26.44,154.528,252.291,34.5]);
+ // The corner faces southwest. Convert bounding boxes to the two measured
+ // spans along and across the diagonal without changing the baked shell.
+ const sizes=JSON.parse(fs.readFileSync(new URL('corner.json',import.meta.url)));
+ for(const [key,boxes] of Object.entries(sizes)){
+  const node=root.listNodes().find(n=>n.getName()==='Joinery '+key);
+  const p=node.getMesh().listPrimitives()[0],pos=p.getAttribute('POSITION').getArray();
+  const normals=p.getAttribute('NORMAL').getArray(),s=Math.SQRT1_2;
+  for(const [x0,y0,z0,x1,y1,z1,w,d] of boxes){
+   const idx=p.getIndices().getArray(),corners=new Set();
+   for(let i=0;i<pos.length;i+=3){
+    const x=pos[i]/inch,y=-pos[i+2]/inch,z=pos[i+1]/inch;
+    if(Math.min(Math.abs(x-x0),Math.abs(x-x1))<.002&&
+       Math.min(Math.abs(y-y0),Math.abs(y-y1))<.002&&
+       Math.min(Math.abs(z-z0),Math.abs(z-z1))<.002)corners.add(i/3);
+   }
+   const hits=new Set();
+   for(let i=0;i<idx.length;i+=3){
+    if(corners.has(idx[i])&&corners.has(idx[i+1])&&corners.has(idx[i+2]))
+     hits.add(idx[i]).add(idx[i+1]).add(idx[i+2]);
+   }
+   const found=hits.size;
+   for(const j of hits){
+    const i=j*3,x=pos[i]/inch,y=-pos[i+2]/inch;
+    const u=(x>(x0+x1)/2?.5:-.5)*w,v=(y>(y0+y1)/2?.5:-.5)*d;
+    pos[i]=inch*((x0+x1)/2+s*(u+v));
+    pos[i+2]=inch*(-(y0+y1)/2+s*(u-v));
+    const a=normals[i],b=normals[i+2];
+    normals[i]=s*(a-b);normals[i+2]=s*(a+b);
+   }
+   if(found!==24)throw Error('Check angled joinery '+key+' '+found+' '+[x0,y0,z0]);
+  }
+ }
+ const polygon=[[96.8,269.8],[171.8,269.8],[171.8,194.7],[153.8,194.7],
+  [153.8,208],[109.2,252.6],[96.8,252.6]];
+ const shape=new T.Shape(polygon.map(p=>new T.Vector2(...p)));
+ const opening=[];
+ for(const i of [0,1,2,3])for(let j=0;j<=6;j++){
+  const a=(i+j/6)*half,u=(i===0||i===3?10:-10)+2*Math.cos(a),v=(i<2?6:-6)+2*Math.sin(a);
+  opening.push(new T.Vector2(140.35+(u+v)*Math.SQRT1_2,238.12+(v-u)*Math.SQRT1_2));
+ }
+ shape.holes.push(new T.Path(opening));
+ const deck=new T.ExtrudeGeometry(shape,{bevelEnabled:false,depth:1.5}).rotateX(-half).translate(0,34.5,0);
+ const splash=box(64.4,8.5,.72,0,0,0).rotateY(-Math.PI/4).translate(148.93,40.25,-246.69);
+ add('Kitchen Corner counter',0,0,0,0,mesh(quartz,deck,splash));
+ const sink=mesh(basin,box(26,1,18,0,27.6,0,.4),...[-1,1].flatMap(s=>[
+  box(25.9,8,1.3,0,31.6,s*8.45,.5),box(1.35,8,17.9,s*12.43,31.6,0,.5)]));
+ const tap=mesh(steel,round(1.15,1.3,3,0,37.5,-10.05),round(1.6,1.6,.1,0,28.2,0),
+  curve([[0,38,-10],[0,44,-10],[0,47.4,-8],[0,47.7,-4],[0,46,-2],[0,44.6,-2]],.58),
+  round(.86,.78,1.9,0,44.3,-2),rod([.5,38.4,-10],[2.4,38.4,-10],.53),rod([2,38.4,-10],[2,41.9,-10],.25));
+ add('Kitchen Sink and tap',140.35,238.12,0,-Math.PI/4,sink,tap);
+ // Framed shower beside the slipper bath and traditional wall lights on the veranda.
+ const glass=finish('Shower screen',0xc3d6dc,.12).setAlphaMode('BLEND').setBaseColorFactor([.61,.72,.76,.16]).setDoubleSided(true);
+ const rails=[];
+ for(const x of [-17.5,0,17.5])rails.push(box(.6,82,.5,x,41,17.7));
+ for(const z of [-17.5,17.5])rails.push(box(.6,82,.5,-17.6,41,z));
+ for(const y of [1,81])rails.push(box(36,.85,.6,0,y,17.75),box(.6,.85,35,-17.6,y,0));
+ rails.push(rod([3,32,18.7],[3,47,18.7],.38),rod([4,59,-16],[4,73,-16],.48),
+  rod([4,73,-16],[4,73,-7],.48),round(4,4,.65,4,72.4,-7));
+ add('Main bath Shower',43,212.9,120.3,half,mesh(steel,...rails),mesh(glass,
+  box(35.2,80,.18,0,41,17.7),box(.18,80,35,-17.6,41,0)));
+ const lantern=[round(.8,5.4,3,0,13,0,6),round(4.4,2.8,1.9,0,2.1,0,6),
+  round(.6,1,2,0,15,0),box(4.2,7,.75,0,8,-5.35,.34),rod([0,10,-5],[0,13,0],.45)];
+ for(let i=0;i<6;i++)lantern.push(round(.22,.23,9,4.45*Math.cos(i*Math.PI/3),7,4.45*Math.sin(i*Math.PI/3),6));
+ const cage=mesh(iron,...lantern),opal=mesh(finish('Veranda opal',0xf8dfb2).setEmissiveFactor([.43,.27,.12]),round(2.3,2,6.7,0,7,0));
+ for(const x of [-28,28])place(x<0?'Outdoor lamp':'Outdoor lamp 2',x,-5.75,62.8,0,cage,opal);
+}

@@ -1,6 +1,6 @@
 # Bake procedural finishes and keep live lighting
 
-[Open the marble table in HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Material settings](materials.md) · [Complete maps](processing.md#v-ray-complete-maps)
+[Open the marble table in HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr) · [Material settings](materials.md) · [Complete maps](processing.md#v-ray-complete-maps)
 
 The generated table uses separate color and glossiness images. Rotate **Environment lighting** to move the highlights. Under **Export review → Baked finishes**, check which object received the maps. The demo uses synthetic images to exercise the actual processor. It contains no workstation renders.
 

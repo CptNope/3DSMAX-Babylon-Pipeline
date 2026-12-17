@@ -141,7 +141,8 @@ test('catalog resolves names, ignores bitmap multipliers and refuses uncertain f
     const match=(name,opts={})=>textures.match({name,uv:true,metallic:0,...opts});
     for(const [name,id] of [['VRayMtl_SmokedOak.002',9],['Oak floor 05',11],['dark oak planks',12],
         ['Navy linen',15],['Rose marble',19],['red_brick',20],['DryGrass',23],['Paint Sage',2],
-        ['Cast Concrete',6],['Terrazzo 01',7]])assert.equal(match(name).id,id,name);
+        ['Olive linen',24],['Plum linen',25],['Ebonized oak',26],['Driftwood boards',27],
+        ['Ink marble',28],['Kiln brick',29],['Cast Concrete',6],['Terrazzo 01',7]])assert.equal(match(name).id,id,name);
     assert.equal(match('Material 008',{hint:'honey oak'}).id,10);
     assert.equal(match('oak',{rgb:[.08,.03,.01]}).id,9);
     assert.equal(match('oak',{rgb:[.08,.03,.01],textured:true}).id,8);

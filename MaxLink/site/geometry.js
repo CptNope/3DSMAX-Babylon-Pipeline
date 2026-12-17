@@ -148,7 +148,7 @@ const geometryReview=(()=>{
         if(first)$("adaptive").checked=true;
         $("profileName").textContent=geo?.profile||current.device||"Scene";
         $("detailMeter").hidden=!groups.size;
-        const link=$("otherDevice"),variants={Desktop:"./quest/",Quest:"../"};
+        const link=$("otherDevice"),variants={Desktop:"./quest/",Quest:current.showcase==="quest"?"../?project=courtyard":"../"};
         link.hidden=!current.paired||!Object.hasOwn(variants,current.device);
         if(!link.hidden){
             link.textContent=current.device==="Quest"?"Open desktop":"Open Quest";

@@ -1,6 +1,6 @@
 # Process a static scene in MaxLink
 
-[Live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Max setup](max-vray.md) · [Device guide](devices.md)
+[Live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Max setup](max-vray.md) · [Device guide](devices.md)
 
 The processor runs on the authoring PC. The browser still needs only a self-contained GLB and the bundled Babylon.js viewer. Each processed export starts from a complete source file. The source geometry in Max is never welded in place.
 

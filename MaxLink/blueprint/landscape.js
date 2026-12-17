@@ -45,9 +45,9 @@ const landscape=(()=>{
         }
         return id=>{
             const warm=id==="golden",grey=id==="cloud",evening=id==="evening";
-            const horizon=evening?[166,131,131]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
-            const top=evening?[20,42,85]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
-            const white=evening?[87,103,150]:warm?[255,218,172]:grey?[244,246,245]:[255,255,255];
+            const horizon=evening?[219,169,148]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
+            const top=evening?[49,58,94]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
+            const white=evening?[145,122,146]:warm?[255,218,172]:grey?[244,246,245]:[255,255,255];
             const elevation=warm?.285:.66;
             // Below the horizon a solid haze color is sufficient.
             const packed=new Uint32Array(data.buffer);

@@ -1,0 +1,118 @@
+/** Build the public furnishing layer, without needing the private Max scene.
+ * Placement units are inches, as in rebuild.mjs. Positive yaw turns +Z toward +X. */
+import fs from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {NodeIO, Logger} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {copyToDocument, prune} from '@gltf-transform/functions';
+import {detail} from './details.mjs';
+import validator from 'gltf-validator';
+
+const folder=process.argv[2],file=n=>join(folder,n);
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).setLogger(new Logger(Logger.Verbosity.WARN));
+const doc=await io.read(file('scene.glb')),root=doc.getRoot(),scene=root.listScenes()[0];
+const data=JSON.parse(fs.readFileSync(file('model.json')));
+const objects=new Map(data.objects.map(o=>[o.label,o]));
+const catalog=JSON.parse(fs.readFileSync(new URL('props/catalog.json',import.meta.url)));
+const hash=b=>createHash('sha256').update(b).digest('hex');
+const buffer=root.listBuffers()[0];
+const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
+ const node=d.getRoot().listNodes().find(n=>n.getName()===name);
+ const p=node.getMesh().listPrimitives()[0];
+ if(p.getAttribute('POSITION').getCount()!==count)throw Error('Receiver size '+name);
+ return [node.getWorldMatrix(),...[p.getIndices(),p.getAttribute('POSITION'),p.getAttribute('NORMAL')]
+   .map(a=>hash(a.getArray()))];
+});
+const before=JSON.stringify(receivers(doc));
+const placed=new Set();
+detail(doc,objects,placed);
+data.objects=[...objects.values()];
+let index=root.listNodes().filter(n=>n.getName()==='Prop').length;
+for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
+ if(!/^[a-z0-9]+$/.test(id))throw Error('Invalid prop key');
+ const stock=['bowl','books','vase','lamp'].includes(id);
+ const path=stock?file('vendor/'+id+'.glb'):fileURLToPath(new URL('props/'+id+'.glb',import.meta.url));
+ const bytes=fs.readFileSync(path);
+ if(hash(bytes)!==sha256||fs.lstatSync(path).isSymbolicLink())throw Error('Unapproved prop '+id);
+ const src=await io.readBinary(bytes),[mesh]=src.getRoot().listMeshes();
+ const imported=copyToDocument(doc,src,[mesh]).get(mesh).setName(name);
+ const primitives=imported.listPrimitives();
+ const positions=primitives.map(p=>p.getAttribute('POSITION'));
+ const lo=[0,1,2].map(i=>Math.min(...positions.map(a=>a.getMin([])[i])));
+ const hi=[0,1,2].map(i=>Math.max(...positions.map(a=>a.getMax([])[i])));
+ // One node per material lets users replace an individual finish.
+ const parts=primitives.map((p,i)=>{
+  p.getMaterial().setName(name+(primitives.length>1?' '+(i+1):''));
+  if(!i)return imported;
+  imported.removePrimitive(p);
+  return doc.createMesh(name).addPrimitive(p);
+ });
+ const mat=primitives[0].getMaterial();
+ if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
+ for(const [label,east,north,base,width,depth,height,angle] of placements){
+  const row=objects.get(label);
+  if(!row||row.props.length||placed.has(label))throw Error('Invalid replacement '+label);
+  const a=angle*Math.PI/180;
+  const scale=[width,height,depth].map((s,i)=>s*.0254/(hi[i]-lo[i]));
+  const cx=(lo[0]+hi[0])*scale[0]/2,cz=(lo[2]+hi[2])*scale[2]/2;
+  for(const part of parts){
+   scene.addChild(doc.createNode('Prop').setMesh(part).setScale(scale)
+    .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)])
+    .setTranslation([east*.0254-cx*Math.cos(a)-cz*Math.sin(a),base*.0254-lo[1]*scale[1],
+                     -north*.0254+cx*Math.sin(a)-cz*Math.cos(a)]));
+   row.props.push(index++);
+  }
+  placed.add(label);
+ }
+}
+// Repack the remaining pieces in their original order. Never leave invisible
+// placeholder triangles in the collision mesh or the editor selection buffer.
+for(const node of root.listNodes().filter(n=>n.getName().startsWith('Furniture '))){
+ const key=node.getName().slice(10),p=node.getMesh().listPrimitives()[0];
+ const count=p.getAttribute('POSITION').getCount(),remap=new Int32Array(count).fill(-1);
+ let used=0;
+ for(const row of data.objects)for(const part of row.parts){
+  if(part[0]!==key||placed.has(row.label))continue;
+  const [,start,end]=part;
+  part[1]=used;
+  for(let i=start;i<end;i++)remap[i]=used++;
+  part[2]=used;
+ }
+ if(!used){node.dispose();continue;}
+ for(const attr of p.listAttributes()){
+  const old=attr.getArray(),s=attr.getElementSize(),next=new old.constructor(s*used);
+  for(let i=0;i<count;i++)if(remap[i]>=0)next.set(old.subarray(s*i,s*i+s),s*remap[i]);
+  attr.setArray(next);
+ }
+ const indices=p.getIndices(),old=indices.getArray(),next=[];
+ for(let i=0;i<old.length;i+=3){
+  const a=remap[old[i]],b=remap[old[i+1]],c=remap[old[i+2]];
+  if((a<0)!==(b<0)||(a<0)!==(c<0))throw Error('Triangle crosses object boundary');
+  if(a>=0)next.push(a,b,c);
+ }
+ indices.setArray(new old.constructor(next));
+}
+for(const label of placed)objects.get(label).parts=[];
+for(const attr of root.listAccessors())attr.setBuffer(buffer);
+root.setExtras({...root.getExtras(),assets:'Original generated furnishings and Poly Haven CC0 assets. See ../credits.txt.'});
+await doc.transform(prune({keepAttributes:true}));
+const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
+if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));
+if(JSON.stringify(receivers(await io.readBinary(bytes)))!==before)throw Error('Baked geometry changed');
+data.revision++;
+data.review.client.ev=-.1;
+// The hosted viewer uses a smaller contact radius for the corrected projection.
+data.review.contact=true;
+data.review.client.verticals=true;
+data.review.views[0].eye=[12.75,2.55,13.55];
+data.review.views[0].target=[.79,3.6,-3.3];
+data.review.views[7].target=[3.59,1.16,-6.12];
+data.hash=data.bakedLight.hash=hash(bytes);
+Object.assign(data.info,{bytes:bytes.length,images:root.listTextures().length,meshes:root.listMeshes().length,
+ materials:root.listMaterials().length,triangles:root.listNodes().reduce((n,node)=>n+
+  (node.getMesh()?.listPrimitives()[0].getIndices().getCount()||0)/3,0)});
+fs.writeFileSync(file('scene.glb'),bytes);
+fs.writeFileSync(file('model.json'),JSON.stringify(data));
+console.log('Blueprint furnishings',placed.size,data.info);

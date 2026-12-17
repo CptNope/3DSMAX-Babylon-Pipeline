@@ -24,7 +24,13 @@ const textures=(()=>{
         ["Red brick","Masonry","brick","#ffffff",.86,"clay wall"],
         ["Umber brick","Masonry","brick","#ab8977",.89,"brown wall"],
         ["Meadow","Landscape","turf","#ffffff",.97,"green grass ground lawn"],
-        ["Dry grass","Landscape","turf","#ffcb8a",.98,"ground lawn meadow"]
+        ["Dry grass","Landscape","turf","#ffcb8a",.98,"ground lawn meadow"],
+        ["Olive linen","Fabric","linen","#b58144",.93,"moss green upholstery"],
+        ["Plum linen","Fabric","linen","#b74e6b",.89,"aubergine upholstery"],
+        ["Ebonized oak","Wood","oak","#433e40",.38,"black joinery millwork"],
+        ["Driftwood boards","Wood","planks","#9cb2c7",.78,"weathered gray flooring"],
+        ["Ink marble","Stone","marble","#334254",.27,"dark charcoal polished counter"],
+        ["Kiln brick","Masonry","brick","#bf7963",.93,"burnt terracotta hearth"]
     ];
     // Mean sRGB values measured from the six untinted collection JPEGs.
     const means={oak:[161,126,87],planks:[184,136,98],linen:[145,171,205],
@@ -101,7 +107,7 @@ const textures=(()=>{
         const has=pattern=>pattern.test(words);
         if(!words||metallic>.05||has(/\b(glass|glazing|mirror|water|pool|metal|metallic|aluminium|aluminum|chrome|steel|brass|copper|bronze|gold|emissive|emission|led|light|leather|plastic|tiles?|ceramic|lacquer|resin|vinyl|laminate)\b/))return null;
         const families=[];
-        if(has(/\b(oak|wood|wooden|timber|veneer|cedar|teak|walnut|pine|ash|hardwood|parquet|planks?|floorboards?)\b/))families.push("Wood");
+        if(has(/\b(oak|wood|wooden|timber|veneer|driftwood|cedar|teak|walnut|pine|ash|hardwood|parquet|planks?|floorboards?)\b/))families.push("Wood");
         if(has(/\b(linen|fabric|textile|upholstery|upholstered|cotton|canvas|cloth)\b/))families.push("Fabric");
         if(has(/\b(marble|carrara|calacatta|limestone|travertine|stone|granite)\b/))families.push("Marble");
         if(has(/\b(concrete|cement)\b/))families.push("Concrete");
@@ -117,7 +123,9 @@ const textures=(()=>{
         switch(family){
         case "Wood":
             direct=has(/\boak\b/)&&!has(/\b(walnut|cedar|teak|pine|ash)\b/);
-            if(has(/\b(floor|flooring|boards?|floorboards?|planks?|parquet)\b/))ids=dark?[12]:[11,12];
+            if(has(/\b(ebonized|ebonised)\b/))ids=[26];
+            else if(has(/\bdriftwood\b/))ids=[27];
+            else if(has(/\b(floor|flooring|boards?|floorboards?|planks?|parquet)\b/))ids=dark?[12]:[11,12];
             else if(dark)ids=[9];
             else if(has(/\bwhite oak\b/))ids=[5];
             else if(has(/\b(honey|golden)\b/))ids=[10];
@@ -126,19 +134,20 @@ const textures=(()=>{
             break;
         case "Fabric":
             direct=has(/\blinen\b/);
-            ids=has(/\b(indigo|navy|midnight)\b/)?[15]:has(/\b(teal|green|sage)\b/)?[14]:
+            ids=has(/\b(olive|moss)\b/)?[24]:has(/\b(plum|aubergine)\b/)?[25]:
+                has(/\b(indigo|navy|midnight)\b/)?[15]:has(/\b(teal|green|sage)\b/)?[14]:
                 has(/\b(brown|cocoa|rust)\b/)?[16]:has(/\bsky\b/)?[13]:[13,14,15,16];
             break;
         case "Marble":
             direct=has(/\bmarble\b/);
-            ids=has(/\b(pink|rose)\b/)?[19]:has(/\b(gr[ae]y|honed)\b/)?[18]:
+            ids=has(/\b(ink|charcoal|black)\b/)?[28]:has(/\b(pink|rose)\b/)?[19]:has(/\b(gr[ae]y|honed)\b/)?[18]:
                 has(/\b(white|polished|carrara|calacatta)\b/)?[17]:[17,18,19];
             break;
         case "Concrete":ids=[6];break;
         case "Terrazzo":ids=[7];break;
         case "Brick":
             direct=has(/\b(bricks?|brickwork)\b/);
-            ids=has(/\b(umber|brown|dark)\b/)?[21]:has(/\bred\b/)?[20]:[20,21];break;
+            ids=has(/\b(kiln|burnt|terracotta)\b/)?[29]:has(/\b(umber|brown|dark)\b/)?[21]:has(/\bred\b/)?[20]:[20,21];break;
         case "Grass":ids=has(/\b(dry|straw|autumn)\b/)?[23]:[22,23];break;
         case "Paint":
             ids=has(/\b(chalk|white)\b/)?[4]:has(/\bcharcoal\b/)?[3]:has(/\bsage\b/)?[2]:[0,1,2,3,4];break;

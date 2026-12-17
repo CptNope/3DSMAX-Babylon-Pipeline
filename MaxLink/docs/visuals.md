@@ -1,6 +1,6 @@
 # Present a concept and record a walkthrough
 
-[Open White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=white) · [Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink&view=1) · [Try HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=hdr)
+[Open White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=white) · [Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=ink&view=1) · [Try HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=hdr)
 
 Use the style selector beside the project title. Changes affect only the browser. Keep the same viewpoint while switching styles to discuss massing before finishes.
 

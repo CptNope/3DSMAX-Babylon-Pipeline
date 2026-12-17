@@ -9,7 +9,7 @@
 
 ## 0.13.0
 
-[Geometry guide](MaxLink/docs/geometry.md) · [Desktop](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1)
+[Geometry guide](MaxLink/docs/geometry.md) · [Desktop](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#performance=1) · [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1)
 
 - Added opt-in distance levels for furniture and planting, plus a Detail_ prefix for small objects that can disappear at a distance.
 - Added repeated-shape detection, active triangle counts, browser frame rate, and a ranked list with camera framing.
@@ -18,7 +18,7 @@
 
 ## 0.12.0
 
-[Reuse and memory guide](MaxLink/docs/sync-and-memory.md) · [Live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)
+[Reuse and memory guide](MaxLink/docs/sync-and-memory.md) · [Live demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr)
 
 - Added project-local reuse for verified surface bakes. Object-space finishes can move with the furniture. Planning renders again only for targets that need it.
 - Added Quest texture sizing for embedded, recovered and baked images, including a configurable CLI memory target.
@@ -27,7 +27,7 @@
 
 ## 0.11.0
 
-[Surface baking guide](MaxLink/docs/surface-baking.md) · [Generated marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr)
+[Surface baking guide](MaxLink/docs/surface-baking.md) · [Generated marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr)
 
 - Added an experimental Max workflow that identifies procedural finishes, checks exported UV layouts and lets you confirm the render list before starting V-Ray.
 - Added per-object color, glossiness and metalness binding with shared instance isolation, data encoding controls and GLB hash checks.
@@ -35,7 +35,7 @@
 
 ## 0.10.0
 
-[Review the finishes](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Material guide](MaxLink/docs/materials.md)
+[Review the finishes](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr) · [Material guide](MaxLink/docs/materials.md)
 
 - Added channel-level VRayMtl translation with optional direct bitmap recovery, gloss inversion, metal and roughness packing, height and tangent normal conversion, and MikkTSpace tangents for recovered normals.
 - Added thin glass options, dielectric reflectance, clearcoat, emission and a per-material report. The Max adapter still needs live testing.
@@ -44,7 +44,7 @@
 
 ## 0.9.0
 
-[Compare the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) · [Revision guide](MaxLink/docs/revisions.md)
+[Compare the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1) · [Revision guide](MaxLink/docs/revisions.md)
 
 - Added Max node handle matching for uniquely named exported nodes and exact name matching for manual GLBs.
 - Added comparison of the last two compatible models, color highlights, object navigation and a ten-entry summary history.
@@ -55,7 +55,7 @@ Restart the bridge via **Start Preview.cmd** and reload the optional Max panel. 
 
 ## 0.8.0
 
-[Client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1) · [Delivery guide](MaxLink/docs/client.md)
+[Client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#present=1&upright=1&auto=1) · [Delivery guide](MaxLink/docs/client.md)
 
 - Added a simplified client layout with optional firm-name branding. Snapshots can open directly in this layout.
 - Added on-device QR generation for hosted views, two-point perspective and automatic interior fill.
@@ -67,7 +67,7 @@ Restart **Start Preview.cmd** to install the updated engine and QR generator. Cr
 
 ## 0.7.0
 
-[Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) · [Visual styles and recording](MaxLink/docs/visuals.md)
+[Try Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=ink) · [Visual styles and recording](MaxLink/docs/visuals.md)
 
 - Added white, clay and architectural sketch previews with reversible material overrides.
 - Added a generated HDR studio, local RGBE panorama loading, environment rotation and intensity, and a temporary glazing material.
@@ -78,7 +78,7 @@ Restart **Start Preview.cmd** to prepare the updated engine. Rebuild website sna
 
 ## 0.6.0
 
-[Compare façade options](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B) · [Design review guide](MaxLink/docs/design.md)
+[Compare façade options](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=1&scheme=B) · [Design review guide](MaxLink/docs/design.md)
 
 - Added solar direction and a daily playback timeline with manual location, date, UTC offset and north settings.
 - Added named geometry alternatives, two façade designs in Courtyard House and UVs for its box geometry. Shared links and tour settings remember the scheme.
@@ -90,7 +90,7 @@ Restart **Start Preview.cmd** to refresh the engine and generated example. Exist
 
 ## 0.5.0
 
-[Explore Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Architectural review guide](MaxLink/docs/inspection.md)
+[Explore Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Architectural review guide](MaxLink/docs/inspection.md)
 
 - Added orthographic floor plans, adjustable cut heights and tap-to-walk on named floor meshes.
 - Added reversible X, Y and Z sections, exploded views by height or named level, and point-to-point measurements in metres and decimal feet.
@@ -101,7 +101,7 @@ Restart **Start Preview.cmd** after upgrading. If you build by hand, run `npm ci
 
 ## 0.4.0
 
-[Tour the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Presentation guide](MaxLink/docs/presentations.md)
+[Tour the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Presentation guide](MaxLink/docs/presentations.md)
 
 - Added guided playback with five sample stops, manual navigation and reduced-motion support. Walk stops are available as device starting views. Opening the device menu stops playback.
 - Viewpoints saved in the browser can be exported to a model-specific JSON file. Drag that file onto Create Website.cmd to include it in a new snapshot. The exporter validates the hash and strips unknown settings.
@@ -112,7 +112,7 @@ Restart the bridge after updating. Create a new snapshot to pick up the viewer c
 
 ## 0.3.0
 
-[Open the public pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Processing guide](MaxLink/docs/processing.md) · [GitHub Pages build](.github/workflows/pages.yml)
+[Open the public pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Processing guide](MaxLink/docs/processing.md) · [GitHub Pages build](.github/workflows/pages.yml)
 
 - The new optional processor welds identical vertices and shares duplicate data across static meshes. It reports file size, stored positions, node count and placed triangles before and after processing.
 - The Max panel can convert basic opaque VRayMtl scalar values. It preserves mapped, refractive and ambiguous materials for manual review.

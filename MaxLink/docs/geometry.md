@@ -1,6 +1,6 @@
 # Adaptive geometry and device websites
 
-[Desktop dashboard](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Quest dashboard](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Texture budget](sync-and-memory.md) · [Hosting](devices.md)
+[Desktop dashboard](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#performance=1) · [Quest dashboard](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Texture budget](sync-and-memory.md) · [Hosting](devices.md)
 
 ## Try the pavilion
 

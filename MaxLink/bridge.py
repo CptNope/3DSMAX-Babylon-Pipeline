@@ -210,7 +210,7 @@ def validate_review(review,current):
     shade=review.get("shade",-1)
     if not isinstance(views,list) or not 1<=len(views)<=40:
         raise ValueError("Expected 1 to 40 views.")
-    if not isinstance(material,str) or len(material)>512 or type(shade)!=int or not -1<=shade<=23:
+    if not isinstance(material,str) or len(material)>512 or type(shade)!=int or not -1<=shade<=29:
         raise ValueError("Invalid finish setting.")
     def triple(value):
         return isinstance(value,list) and len(value)==3 and all(type(x) in (int,float) and abs(x)<1e8 for x in value)
@@ -284,7 +284,7 @@ def validate_review(review,current):
         for row in rows:
             if not isinstance(row,list) or len(row)!=2: raise ValueError("Invalid finish row.")
             name,choice=row
-            if not isinstance(name,str) or not 1<=len(name)<=512 or name in choices or type(choice)!=int or not 0<=choice<=23:
+            if not isinstance(name,str) or not 1<=len(name)<=512 or name in choices or type(choice)!=int or not 0<=choice<=29:
                 raise ValueError("Expected a unique material name and a valid finish.")
             choices[name]=choice
         result["finishes"]=[[name,choice] for name,choice in choices.items()]

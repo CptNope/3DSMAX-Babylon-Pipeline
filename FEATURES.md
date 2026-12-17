@@ -4,7 +4,7 @@
 
 ![MaxLink showing the included Courtyard House model with orbit, walk, lighting controls and a scene inspection sidebar](MaxLink/docs/images/courtyard.jpg)
 
-*Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
+*Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
 
 [Try the asset browser](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). Drag a shrub onto the terrace, turn a chair or replace a group of objects by name. On a phone, tap the model and then the surface. [Export a layout for MaxLink](MaxLink/docs/web-assets.md#arrange-a-layout-in-the-browser) to include those changes on future syncs.
 
@@ -12,27 +12,27 @@
 
 ## What you can do in 0.14.0
 
-Try **Walk** in the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/). Use WASD, Shift to run and F to capture the mouse. On a standard gamepad use both sticks. Touch devices have a thumbstick and drag controls. In [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/), choose **VR & phone** and pick teleportation or smooth walking with snap turns.
+Try **Walk** in the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard). Use WASD, Shift to run and F to capture the mouse. On a standard gamepad use both sticks. Touch devices have a thumbstick and drag controls. In [Quest](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/), choose **VR & phone** and pick teleportation or smooth walking with snap turns.
 
 For your own exports, [recover a bitmap's repeat scale from a V-Ray material](MaxLink/docs/materials.md#restore-bitmap-tiling-from-a-vrmat) or [add baked diffuse lighting to a static site](MaxLink/lightmaps/README.md). These optional authoring tools run locally. Courtyard House uses generated geometry and finishes.
 
-[Inspect desktop geometry](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#performance=1) · [Try the Quest version](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Create both websites](MaxLink/docs/geometry.md)
+[Inspect desktop geometry](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#performance=1) · [Try the Quest version](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#performance=1) · [Create both websites](MaxLink/docs/geometry.md)
 
 Toggle **Adaptive detail** from the same camera. Choose **Largest objects** and select a row to frame that mesh. The paired pavilion includes 60 tree crowns with two levels of detail. Desktop preserves the source up close. The Quest version also simplifies eligible close geometry.
 
 [Keep a baked finish when furniture moves](MaxLink/docs/sync-and-memory.md). Reuse verified surface maps, render changed finishes on request and check estimated GPU memory before a Quest review. Open **Export review → Quest texture budget** in the [Quest demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/quest/#view=3&style=hdr).
 
-[Inspect the new marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr). Rotate the environment and watch the highlights. [Plan surface bakes](MaxLink/docs/surface-baking.md) to turn procedural V-Ray finishes into per-object textures that still respond to the browser lights.
+[Inspect the new marble table](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr). Rotate the environment and watch the highlights. [Plan surface bakes](MaxLink/docs/surface-baking.md) to turn procedural V-Ray finishes into per-object textures that still respond to the browser lights.
 
-[Inspect the living room finishes in HDR](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr). Rotate the environment to see the coated oak and bronze. The demo uses five generated material profiles. Open **Export review → Material translation** for the result by material. Follow [Translate V-Ray finishes](MaxLink/docs/materials.md) to try your own room.
+[Inspect the living room finishes in HDR](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr). Rotate the environment to see the coated oak and bronze. The demo uses five generated material profiles. Open **Export review → Material translation** for the result by material. Follow [Translate V-Ray finishes](MaxLink/docs/materials.md) to try your own room.
 
-[Compare two pavilion revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1). Switch between Before, Changes and After, then locate the roof inset or the removed bench. The public demo includes two generated models. [Client snapshots](MaxLink/docs/revisions.md#history-and-delivery) include only the latest accepted model.
+[Compare two pavilion revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1). Switch between Before, Changes and After, then locate the roof inset or the removed bench. The public demo includes two generated models. [Client snapshots](MaxLink/docs/revisions.md#history-and-delivery) include only the latest accepted model.
 
-[Open the client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1). Select **Exit** to explore the editor. For a project of your own, follow the [client delivery guide](MaxLink/docs/client.md).
+[Open the client presentation](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#present=1&upright=1&auto=1). Select **Exit** to explore the editor. For a project of your own, follow the [client delivery guide](MaxLink/docs/client.md).
 
-Compare the pavilion in [White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=white), [Clay](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=clay), [Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=ink) or [HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#style=hdr). Choose **Edit camera sequence** under Presentation to arrange shots and record a video.
+Compare the pavilion in [White model](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=white), [Clay](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=clay), [Sketch](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=ink) or [HDR studio](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#style=hdr). Choose **Edit camera sequence** under Presentation to arrange shots and record a video.
 
-Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the pool](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B), open **Sun** and switch between timber fins and bronze louvers. On a phone, open **Options** to find these controls.
+Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the pool](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=1&scheme=B), open **Sun** and switch between timber fins and bronze louvers. On a phone, open **Options** to find these controls.
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Make a walkthrough video | [Edit camera sequence](MaxLink/docs/visuals.md#build-a-camera-sequence) | Reorder saved views and adjust holds, cuts or camera moves. Record the canvas in a supported browser. |
 | Compare options | [Name alternatives in Max](MaxLink/docs/design.md#prepare-design-alternatives) | Switch geometry while keeping one camera. All options are downloadable in the same GLB. |
 | Check afternoon shade | Set the date, coordinates, UTC offset and north in **Sun** | Play through a day or drag the time slider for a visual shadow study. |
-| Try finishes | [Assets → Materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) | Review [automatic V-Ray matches](MaxLink/docs/materials.md#automatic-catalog-matching), search 24 finishes and share a view with the chosen finish. |
+| Try finishes | [Assets → Materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) | Review [automatic V-Ray matches](MaxLink/docs/materials.md#automatic-catalog-matching), search 30 finishes and share a view with the chosen finish. |
 | Collect comments | Select **Add pin** and tap a surface | Save a camera and note locally. Exchange notes as a separate file for the same model revision. |
 | Check room layouts | [Open Plan](MaxLink/docs/inspection.md) and select a level | Adjust the cut height, measure a clearance or tap a named floor to start walking there. |
 | Explain building assemblies | Use Section or Explode | Cut along any world axis or separate parts vertically by level. Done restores the model. |

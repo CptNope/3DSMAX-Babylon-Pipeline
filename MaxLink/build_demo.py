@@ -24,7 +24,7 @@ VENDOR += tuple(key+ext for key in "oak planks linen marble brick turf".split()
 
 OVERVIEW = ("index.html", "overview.css", "overview.js", "approach.jpg", "living.jpg",
             "kitchen.jpg", "nook.jpg", "before.jpg", "changes.jpg", "after.jpg",
-            "plan.jpg", "sun.jpg", "editor.jpg", "poster.jpg", "tour.mp4")
+            "plan.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
 
 
 def publish_overview(destination):
@@ -33,7 +33,22 @@ def publish_overview(destination):
     page.mkdir()
     for name in OVERVIEW:
         shutil.copyfile(source / "overview" / name, page / name)
-    shutil.copyfile(source / "docs" / "images" / "stereo.jpg", page / "stereo.jpg")
+
+
+def default_project(destination):
+    # Install only on the hosted entry point after the other viewers are built.
+    # Keep existing Courtyard URLs, saved poses and the Quest pairing working.
+    index = destination / "index.html"
+    page = index.read_text(encoding="utf8")
+    route = """<script>
+    const params = new URLSearchParams(location.search);
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    if (params.get("project") !== "courtyard" &&
+        !["compare", "performance", "scheme"].some(key => fragment.has(key))) {
+        location.replace("blueprint/tour/" + location.search + location.hash);
+    }
+    </script>"""
+    index.write_text(page.replace("<head>", "<head>" + route, 1), encoding="utf8")
 
 
 def build(destination):
@@ -138,3 +153,4 @@ if __name__ == "__main__":
     from blueprint.publish import publish_blueprint
     publish_blueprint(destination, ASSETS, VENDOR)
     publish_overview(destination)
+    default_project(destination)

@@ -1,6 +1,6 @@
 # Run a design study
 
-[Open the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [See the bronze alternative](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=1&scheme=B) · [Review plans and sections](inspection.md)
+[Open the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [See the bronze alternative](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=1&scheme=B) · [Review plans and sections](inspection.md)
 
 Start with **Across the pool**. Select **Sun**, set the time to late afternoon, then switch between **A · Timber fins** and **B · Bronze louvers**. Watch the front of the pavilion without moving the camera. Use **Options** to reach the design controls on a phone or tablet.
 
@@ -39,7 +39,7 @@ The viewer approximates the sun direction using [NOAA's general solar position e
 
 [Open the material catalog](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) or choose **Assets → Materials**. Tap an exported surface or choose its name in **Apply to**. This affects all objects sharing that material. Search by name, type or keyword. Try `linen`, `floor` or `green`. Tap a swatch to preview it and **Original** to restore the source.
 
-The 24 choices include five paint colors, three generated textures and sixteen finish variations derived from six sets of base-color and normal maps. Tints and roughness distinguish the variations. The [collection credits](../collection.txt) travel with each build. Run `npm run vendor` after updating a local checkout to expand the self-hosted CC0 pack into `site/vendor`.
+The 30 choices include five paint colors, three generated textures and twenty-two finish variations derived from six sets of base-color and normal maps. Tints and roughness distinguish the variations. The [collection credits](../collection.txt) travel with each build. Run `npm run vendor` after updating a local checkout to expand the self-hosted CC0 pack into `site/vendor`.
 
 The material must be eligible for [finish comparison](presentations.md#compare-colors). Textures require glTF TEXCOORD_0 on every mesh sharing the material, usually Max map channel 1. Check UV scale and seams in Max. Without UVs you can still preview paint. To edit a newly placed model's materials, include it in the processed export first.
 

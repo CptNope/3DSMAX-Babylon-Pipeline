@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import struct
+import subprocess
 
 HERE = Path(__file__).resolve().parent
 PUBLIC = ("index.html", "credits.txt")
@@ -139,7 +140,8 @@ def publish_blueprint(root, runtime, vendor):
         ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
          'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
-        ("sky.intensity=1.04", "sky.intensity=.61"),
+        ("sky.intensity=1.04", "sky.intensity=.68"),
+        ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),
         ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
         ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),
         ("data.info.triangles<80000 && data.info.meshes<250", "true"),
@@ -151,6 +153,9 @@ def publish_blueprint(root, runtime, vendor):
          'if(!m.name.includes("Lawn")&&m.isEnabled()&&m.isVisible&&m.getTotalVertices() &&'),
         ('$("walk").onclick=()=>mode(walk)', '$("walk").onclick=()=>{if(scene.activeCamera===orbit)presentation.visit(1);else mode(walk);}'),
         ('$("reset").onclick=reset', '$("reset").onclick=()=>presentation.visit(0)')])
+    customize("visual.js", [
+        ("contact.radius=.25;contact.totalStrength=1.05;", "contact.radius=.14;contact.totalStrength=.34;"),
+        ("sky.diffuse.set(.62,.70,.93)", "sky.diffuse.set(.91,.74,.83)")])
     customize("immersive.js", [
         ("if(scene.activeCamera!==walk && preferred>=0)landing.value=String(preferred);",
          'if(scene.activeCamera!==walk)landing.value="view-1";')])
@@ -184,4 +189,15 @@ body:not(.presenting) #workLink{margin-right:0}
 body.presenting #view:focus{outline:none}
 @media(max-width:550px){body.presenting #firmLabel{display:none}#workLink{margin-right:auto}}
 """)
-    print("Blueprint House walkthrough", MODEL)
+    subprocess.run(["node", str(HERE / "furnish.mjs"), str(tour)], check=True)
+    enriched = json.loads((tour / "model.json").read_text(encoding="utf8"))
+    result = (tour / "scene.glb").read_bytes()
+    size = struct.unpack_from("<I", result, 12)[0]
+    doc = json.loads(result[20:20 + size])
+    if (enriched["hash"] != hashlib.sha256(result).hexdigest() or
+            enriched["bakedLight"]["hash"] != enriched["hash"] or
+            any("uri" in item for key in ("buffers", "images") for item in doc.get(key, []))):
+        raise ValueError("Invalid furnished model")
+    enriched["audit"] = {"layers": review_layers(doc)}
+    (tour / "model.json").write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf8")
+    print("Blueprint House walkthrough", enriched["hash"])

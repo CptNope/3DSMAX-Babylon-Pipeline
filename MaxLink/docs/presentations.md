@@ -1,6 +1,6 @@
 # Present a design
 
-[Open the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Try the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1) · [Quick start](../QUICKSTART.md)
+[Open the pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Try the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&material=oak&finish=1) · [Quick start](../QUICKSTART.md)
 
 ## Run a review
 

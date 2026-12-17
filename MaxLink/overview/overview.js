@@ -1,8 +1,8 @@
 "use strict";
 const revisions={
- before:["Earlier courtyard design with a bench near the pool","The original roof and bench before the design edit."],
- changes:["Courtyard House with the modified roof highlighted in amber, an added path in green and a removed bench in red","One addition, 21 changes and one removal in the sample."],
- after:["Revised courtyard with an inset roof and the bench removed","The revised model with the new path and roof inset."]
+ before:["Blueprint House and its front garden in daylight","Daylight reveals the clapboard and standing seams on the roof."],
+ changes:["Front porch of Blueprint House in late afternoon sun","Low sun warms the siding and the timber porch."],
+ after:["Blueprint House and illuminated porch at dusk","Lanterns mark the entrance as the sky darkens."]
 };
 const switcher=document.querySelector(".toggle");
 const picture=document.querySelector("#revision");
@@ -11,7 +11,7 @@ for(const button of switcher.querySelectorAll("button")){
  button.addEventListener("click",()=>{
   const choice=button.dataset.image;
   for(const item of switcher.querySelectorAll("button"))item.setAttribute("aria-pressed",String(item===button));
-  picture.src=choice+".jpg";
+  picture.src=choice+".jpg?blueprint=2";
   picture.alt=revisions[choice][0];
   caption.textContent=revisions[choice][1];
  });

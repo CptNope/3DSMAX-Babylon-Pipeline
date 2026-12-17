@@ -21,7 +21,7 @@ node --version
 npm.cmd --version
 ```
 
-You can first [explore the live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) on any supported device. To process your own static GLBs after upgrading or using a prepared ZIP, run **Enable Processing.cmd** once. See the [processing guide](docs/processing.md).
+You can first [explore the live pavilion](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) on any supported device. To process your own static GLBs after upgrading or using a prepared ZIP, run **Enable Processing.cmd** once. See the [processing guide](docs/processing.md).
 
 ## 2. Start the local preview
 
@@ -72,7 +72,7 @@ The mesh and triangle counts describe the source GLB. Repeated instances and add
 
 ## 4. Prove that updates work
 
-You can [try the public comparison](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) first. For your own GLB, the first export is the baseline. After the second accepted change under the same name, open **Compare**. See [how matching works](docs/revisions.md).
+You can [try the public comparison](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1) first. For your own GLB, the first export is the baseline. After the second accepted change under the same name, open **Compare**. See [how matching works](docs/revisions.md).
 
 You can do this without Max. In a second PowerShell window in **MaxLink**, create two revisions of a synthetic room in an otherwise empty incoming folder. Use a fresh checkout so you do not interrupt another project's preview.
 

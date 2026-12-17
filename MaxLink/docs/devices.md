@@ -8,7 +8,7 @@ For two builds from the same model, use [Create Device Websites.cmd](geometry.md
 
 One exported folder serves desktop, handheld and headset modes. Your workstation can go offline after you upload that folder to a suitable host. The hosted experience stays at the exported revision until you replace it.
 
-Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) first. Its [Pages workflow](../../.github/workflows/pages.yml) builds the generated pavilion on main-branch changes to MaxLink or the workflow. It can also run manually from Actions. Keep Pages set to **GitHub Actions**. The public build deliberately ignores local snapshots and the incoming directory. Host client work separately.
+Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) first. Its [Pages workflow](../../.github/workflows/pages.yml) builds the generated pavilion on main-branch changes to MaxLink or the workflow. It can also run manually from Actions. Keep Pages set to **GitHub Actions**. The public build deliberately ignores local snapshots and the incoming directory. Host client work separately.
 
 ## Build a clean snapshot
 

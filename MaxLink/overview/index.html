@@ -6,17 +6,17 @@
 <title>MaxLink overview · 3ds Max to browser walkthroughs</title>
 <meta name="description" content="Explore MaxLink for architectural design reviews. Compare model revisions, inspect plans, try V-Ray finishes and share a walkthrough on desktop, phone or Quest.">
 <meta property="og:title" content="MaxLink · Walk your model">
-<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg">
+<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=2">
 <meta name="theme-color" content="#142b31">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="overview.css">
-<script defer src="overview.js"></script>
+<script defer src="overview.js?blueprint=2"></script>
 </head>
 <body id="top">
 <a class="skip" href="#workflow">Skip to the workflow</a>
 <header class="cover">
  <div class="panorama">
-  <img class="scene" src="approach.jpg" width="885" height="485" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
+  <img class="scene" src="approach.jpg?blueprint=2" width="1600" height="876" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
   <div class="mast">
    <a class="brand" href="#top"><svg viewBox="0 0 30 30" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub</a>
@@ -64,7 +64,7 @@
    <a class="out" href="../garden/#editor=1">Edit Garden study</a>
   </div>
  </div>
- <figure><a href="../blueprint/tour/#editor=1&amp;view=2"><img width="1440" height="900" loading="lazy" src="editor.jpg" alt="MaxLink with the living room armchair selected, its 3D move handles, properties and camera timeline"></a>
+ <figure><a href="../blueprint/tour/#editor=1&amp;view=2"><img width="1440" height="900" loading="lazy" src="editor.jpg?blueprint=2" alt="MaxLink with the living room armchair selected, its 3D move handles, properties and camera timeline"></a>
   <figcaption>Blueprint House. Search for “Living” and select the armchair to try this view.</figcaption>
  </figure>
  <div class="editorGuide">
@@ -99,18 +99,19 @@
  <h2>Review tools</h2>
  <div class="comparison">
   <div class="story">
-   <h3>Find what changed</h3>
-   <p>Compare Courtyard House from a fixed camera. Look for the roof inset, the new path slab and the missing bench. In the viewer, select a change to frame it or hide a layer to see behind it.</p>
-   <div class="toggle" role="group" aria-label="Courtyard House revision" hidden>
-    <button type="button" data-image="before" aria-pressed="false">Before</button>
-    <button type="button" data-image="changes" aria-pressed="true">Changes</button>
-    <button type="button" data-image="after" aria-pressed="false">After</button>
+   <h3>One house, three times of day</h3>
+   <p>Look at the porch from a fixed camera. Compare the color of the siding in daylight and low sun, then switch to evening to see the entry lanterns and the light through the windows.</p>
+   <div class="toggle" role="group" aria-label="Blueprint House lighting" hidden>
+    <button type="button" data-image="before" aria-pressed="false">Daylight</button>
+    <button type="button" data-image="changes" aria-pressed="true">Golden hour</button>
+    <button type="button" data-image="after" aria-pressed="false">Evening</button>
    </div>
-   <a class="out" href="../#compare=1">Inspect the live comparison</a>
+   <a class="out" href="../blueprint/tour/#view=0&amp;light=evening">Explore the house at dusk</a>
+   <p>To compare revisions, open <a href="../?project=courtyard#compare=1">Courtyard House</a>. Select a change to frame it or hide a layer to see behind it.</p>
   </div>
   <figure>
-   <img class="screen" id="revision" src="changes.jpg" width="1160" height="760" loading="lazy" alt="Courtyard House with the modified roof highlighted in amber, an added path in green and a removed bench in red">
-   <figcaption aria-live="polite">One addition, 21 changes and one removal in the sample.</figcaption>
+   <img class="screen" id="revision" src="changes.jpg?blueprint=2" width="1160" height="760" loading="lazy" alt="Front porch of Blueprint House in late afternoon sun">
+   <figcaption aria-live="polite">Low sun warms the siding and the timber porch.</figcaption>
   </figure>
  </div>
  <div class="topic">
@@ -120,17 +121,17 @@
    <p>Switch design alternatives from the same camera. Pin a note to a surface and export the notes file for a teammate using the same revision.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
   </div>
-  <img loading="lazy" class="screen" src="plan.jpg" width="1220" height="800" alt="A plan measurement across the Courtyard House pool terrace">
+  <img loading="lazy" class="screen" src="plan.jpg?blueprint=2" width="1220" height="800" alt="Ground floor plan of Blueprint House">
  </div>
  <div class="topic">
   <h3>Finishes and furniture</h3>
   <div>
    <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover texture maps, adjust tiling and convert glossiness to roughness. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
-   <p>Search 24 finishes, place furniture and plants from 14 presets, or import a local GLB. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
-   <a class="out" href="../garden/#assets=materials">Try the material catalog</a>
+   <p>Search 30 finishes, place furniture and plants from 14 presets, or import a local GLB. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
+   <a class="out" href="../blueprint/tour/#view=3&amp;assets=materials">Try the material catalog</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/surface-baking.md">Bake complex surfaces</a>
   </div>
-  <img class="room" loading="lazy" src="kitchen.jpg" width="885" height="485" alt="Timber dining table and upholstered chairs beside painted cabinets">
+  <img class="room" loading="lazy" src="kitchen.jpg?blueprint=2" width="1600" height="876" alt="Timber dining table and upholstered chairs beside painted cabinets">
  </div>
  <div class="topic">
   <h3>Sun and lighting</h3>
@@ -140,38 +141,38 @@
    <a class="out" href="../blueprint/tour/#view=2&amp;light=evening">See the living room at dusk</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/visuals.md">Compare lighting options</a>
   </div>
-  <img class="screen" loading="lazy" src="sun.jpg" width="1280" height="830" alt="The sun study controls beside a shaded courtyard model">
+  <img class="screen" loading="lazy" src="sun.jpg?blueprint=2" width="1280" height="830" alt="The sun study controls beside Blueprint House">
  </div>
  <div class="topic">
   <h3>Device performance</h3>
   <div>
-   <p>Find the heaviest objects, inspect repeated geometry and estimate texture memory. Build desktop and Quest versions with different detail levels. At the highest detail in each version, Courtyard House uses 32,652 triangles on desktop and 18,372 on Quest.</p>
+   <p>Find the heaviest objects, inspect repeated geometry and estimate texture memory. Build desktop and Quest versions with different detail levels. At the highest detail in each version, Courtyard House uses 32,580 triangles on desktop and 18,300 on Quest.</p>
    <p>Check both builds at eye level. Performance depends on the scene and device, especially in a headset.</p>
-   <a class="out" href="../#performance=1">Inspect desktop geometry</a>
+   <a class="out" href="../?project=courtyard#performance=1">Inspect desktop geometry</a>
    <a class="out" href="../quest/#performance=1">Compare the Quest build</a>
   </div>
-  <img class="screen" loading="lazy" src="stereo.jpg" width="1260" height="728" alt="Side-by-side phone view of Courtyard House">
+  <img class="screen" loading="lazy" src="stereo.jpg?blueprint=2" width="1260" height="728" alt="Side-by-side phone view inside Blueprint House">
  </div>
 </section>
 <section id="examples" class="examples">
  <div class="wrap intro">
   <h2>Pick a viewpoint</h2>
-  <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout with shareable furniture and materials. Use <a href="../blueprint/tour/#view=2&amp;assets=edit">Assets → Edit</a> to drag the 3D handles, duplicate a chair or change its upholstery independently of the frame. Search the scene hierarchy, select a group and snap it to the grid. Save the configuration in your browser or download a project file for the same model revision. The swinging gates and doors are specific to this example.</p>
+  <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout. Look for the oak rockers on the porch, a linen armchair beside the stove and a clawfoot tub upstairs. Ten original models made with ComfyUI and TRELLIS.2 appear in 31 places. Use <a href="../blueprint/tour/#view=2&amp;assets=edit">Assets → Edit</a> to drag the 3D handles, duplicate an object or adjust one finish on a multi-part model. Search the scene hierarchy, select a group and snap it to the grid. Save the configuration in your browser or download a project file for the same model revision. The swinging gates and doors are specific to this example.</p>
  </div>
  <div class="strip">
-  <a href="../blueprint/tour/#view=0"><img src="approach.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Garden</span></a>
-  <a href="../blueprint/tour/#view=2"><img src="living.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Living room</span></a>
-  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Kitchen</span></a>
-  <a href="../blueprint/tour/#view=7"><img src="nook.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Sink nook</span></a>
+  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Garden</span></a>
+  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Living room</span></a>
+  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Kitchen</span></a>
+  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Sink nook</span></a>
  </div>
  <div class="delivery wrap">
   <div>
    <h3>Lead a tour</h3>
-   <p>Open <a href="../#present=1&amp;upright=1&amp;auto=1">Courtyard House in presentation mode</a> to see the client view. Choose Video to record as you walk or map a path on the floor plan. Open Timeline to scrub through the route, reorder stops and drag the edges of holds and moves to adjust timing. Add your firm’s name, send one view by link or QR code, or record a video. WebM and MP4 availability depends on the browser.</p>
+   <p>Open <a href="../blueprint/tour/#present=1&amp;upright=1&amp;auto=1">Blueprint House in presentation mode</a> to see the client view. Choose Video to record as you walk or map a path on the floor plan. Open Timeline to scrub through the route, reorder stops and drag the edges of holds and moves to adjust timing. Add your firm’s name, send one view by link or QR code, or record a video. WebM and MP4 availability depends on the browser.</p>
   </div>
   <figure>
-   <video width="1920" height="1080" preload="none" controls playsinline muted poster="poster.jpg" aria-label="Silent camera tour of Courtyard House" src="tour.mp4"></video>
-   <figcaption>Courtyard House. A silent recording from the pool to the living room. <a href="tour.mp4">Open video</a></figcaption>
+   <video width="1280" height="720" preload="none" controls playsinline muted poster="poster.jpg?blueprint=2" aria-label="Silent camera tour of Blueprint House" src="tour.mp4?blueprint=2"></video>
+   <figcaption>Blueprint House. A silent tour from the garden to the living room and kitchen. <a href="tour.mp4?blueprint=2">Open video</a></figcaption>
   </figure>
   <div>
    <h3>Hand over the controls</h3>
@@ -196,13 +197,13 @@
 <footer class="wrap" id="start">
  <h2>Setup &amp; links</h2>
  <div class="close">
-  <div><h3>Try it online</h3><a href="../">Courtyard House</a><a href="../garden/#assets=1">Garden study</a><a href="../blueprint/tour/">Blueprint House</a></div>
+  <div><h3>Try it online</h3><a href="../?project=courtyard">Courtyard House</a><a href="../garden/#assets=1">Garden study</a><a href="../blueprint/tour/">Blueprint House</a></div>
   <div><h3>Use your model</h3><p>On Windows, install Python 3.11 or newer and Node.js 22 or 24. Run <strong>Start Preview.cmd</strong> in the MaxLink folder.</p><a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/QUICKSTART.md">Read the quick start</a></div>
   <div><h3>Keep work private</h3><p>Anyone who can open a hosted walkthrough can download the included models and textures. Share only cleared assets and restrict access to client work.</p><a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/devices.md">Publishing guide</a></div>
   <div><h3>Project</h3><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub repository</a><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/FEATURES.md">Full feature guide</a><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/CHANGELOG.md">Release notes</a><a href="#top">Back to top ↑</a></div>
  </div>
  <div class="signature" aria-hidden="true">MaxLink</div>
- <p class="credit">Blueprint House adapts Jay Osborne’s <cite>American Farmhouse</cite>. Visualization direction by Jeremy Anderson. Walkthrough images shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="../blueprint/credits.txt">Full credits and changes</a></p>
+ <p class="credit">Blueprint House adapts Jay Osborne’s <cite>American Farmhouse</cite>. Visualization direction by Jeremy Anderson. Walkthrough images and video shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="../blueprint/credits.txt">Full credits and changes</a></p>
 </footer>
 </body>
 </html>

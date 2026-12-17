@@ -2,13 +2,23 @@
 
 [Open the walkthrough](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/) · [Design, asset credits and license](credits.txt)
 
-The published example follows the measured 3ds Max adaptation of Jay Osborne’s *American Farmhouse*. The build reconstructs walls, openings, millwork, stairs, roofs and the fence from dimensions and planar sections. It uses the positions and sizes of furniture to fit CC0 models and new procedural geometry. Objects without a replacement can be omitted. V-Ray shaders, vendor textures and furniture meshes remain on the authoring workstation.
+The published example follows the measured 3ds Max adaptation of Jay Osborne’s *American Farmhouse*. The build reconstructs walls, openings, millwork, stairs, roofs and the fence from dimensions and planar sections. It uses the positions and sizes of furniture to fit original generated models, CC0 assets and new procedural geometry. Objects without a replacement can be omitted. V-Ray shaders, vendor textures and furniture meshes remain on the authoring workstation.
+
+## Furnished edition
+
+The public entry point opens this house. [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) retains the revision comparison. This is a new GLB revision. Browser layouts and saved project files are tied to the model hash.
+
+The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The four CC0 decor models come from the vendored collection. The other ten are generated assets for this house. They can be moved, duplicated, hidden and refinished through the hierarchy.
+
+After validating the base snapshot, [furnish.mjs](furnish.mjs) replaces the original placeholders, compacts their vertex batches and shares repeated meshes. [details.mjs](details.mjs) builds the custom furniture and joinery, including a recessed basin and angled window frames from [measured spans](corner.json). The build validates the new GLB and compares every baked receiver’s transform, triangle indices, positions and normals before reusing the lightmaps. Lighting baked into fixed surfaces does not follow moved furniture. The stove surround and flue are approximations of the latest saved project.
+
+To prepare a newly reviewed textured model, run `node blueprint/prepare-prop.mjs INPUT.glb NAME OUTPUT.glb 5000 512`. Check the result from several sides and in the actual room. Update the source hash and schedule only after checking provenance and scale. This step is separate from publishing.
 
 ## Navigate
 
 Blueprint House opens in review mode. Use **Plan**, **Section**, **Explode** and **Measure** above the model. Open **Assets** for furniture and finishes. On narrow screens, choose **Options** for layers, sun studies, notes and lighting.
 
-Choose **Present** for a clean view and **Show tools** to return. [Open directly in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#present=1). This example contains one design revision. [Compare revisions in Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1).
+Choose **Present** for a clean view and **Show tools** to return. [Open directly in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#present=1). This example contains one design revision. [Compare revisions in Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1).
 
 Choose **Walk** and approach a hinged door or a garden gate from either side. Moving panels swing away and stay open while you cross. Stationary frames, walls and fence sections keep their collisions. The laundry closet ends at the washer. The front and east steps use height ramps. Use the view selector to jump between levels.
 

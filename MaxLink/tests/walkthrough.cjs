@@ -19,10 +19,10 @@ const assert=require("node:assert/strict");
   await click("assetToggle");await click("objectMode");
   const choose=label=>p.selectOption("#objectList",{label});
   const arms=()=>p.evaluate(()=>{
-   const mesh=active.meshes.find(m=>m.name==="Furniture upholstery"),pts=mesh.getVerticesData("position");
+   const props=active.meshes.filter(m=>m.name==="Prop");
    return ["Living armchair","Family armchair"].map(label=>{
-    const [key,start]=current.objects.find(o=>o.label===label).parts.find(([k])=>k==="upholstery");
-    return Array.from(pts.slice(start*3,start*3+3));
+    const [index]=current.objects.find(o=>o.label===label).props;
+    return props[index].position.asArray();
    });
   });
   const base=await arms();

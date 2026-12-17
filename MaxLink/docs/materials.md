@@ -1,6 +1,6 @@
 # Translate V-Ray finishes for Babylon.js
 
-[Review the generated living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [Max setup](max-vray.md) · [Processing and baking](processing.md)
+[Review the generated living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr) · [Max setup](max-vray.md) · [Processing and baking](processing.md)
 
 Start with a wall panel, a pane of glass and a brushed metal handle. Give each material a unique name. Save a V-Ray reference still from the same camera at a known exposure. Check the grain direction, highlight width and color of the glazing before exporting a building.
 

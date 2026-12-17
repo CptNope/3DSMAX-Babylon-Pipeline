@@ -51,5 +51,10 @@ class TestOverview(unittest.TestCase):
                         self.assertTrue((page / url.path).is_file())
             self.assertEqual(destinations, {"../", "../blueprint/tour/", "../blueprint/credits.txt",
                                             "../garden/", "../quest/"})
+            images = {urlsplit(t).path for t in doc.links if urlsplit(t).path.endswith(".jpg")}
+            self.assertEqual(images, {p.name for p in page.glob("*.jpg")})
+            for image in images:
+                self.assertEqual((page / image).read_bytes(),
+                                 (Path(__file__).resolve().parents[1] / "overview" / image).read_bytes())
             self.assertFalse(list(page.rglob("*.glb")))
             self.assertTrue({"workflow", "tools", "examples", "future", "start"} <= doc.ids)

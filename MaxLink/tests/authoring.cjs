@@ -12,7 +12,7 @@ const assert=require("node:assert/strict");
  const click=id=>p.locator("#"+id).click();
  const keys=async combo=>{await p.focus("#view");await p.keyboard.press(combo);};
  const ready=()=>p.waitForFunction(()=>typeof current!=="undefined"&&current?.objects&&!busy&&editor.active()&&scene.isReady());
- const count=()=>p.evaluate(()=>active.meshes.find(m=>m.name==="Furniture upholstery").getTotalIndices());
+ const count=()=>p.evaluate(()=>Number(active.meshes.filter(m=>m.name==="Prop")[current.objects.find(r=>r.label==="Living armchair").props[0]].isVisible));
  try{
   await p.goto(new URL("#editor=1&view=2&room=0&contact=0&style=original",process.argv[2]).href);
   await ready();
@@ -26,7 +26,7 @@ const assert=require("node:assert/strict");
   const original=await count();
   await keys("e");assert.equal(await p.getAttribute("#rotateHandle","aria-pressed"),"true");
   await keys("w");await keys("Delete");
-  const reduced=await count();assert(reduced>0&&reduced<original);
+  const reduced=await count();assert(original===1&&reduced===0);
   assert.equal(await p.innerText("#removedCount"),"1");
   await keys("Control+z");assert.equal(await count(),original);
   await keys("Control+Shift+z");assert.equal(await count(),reduced);

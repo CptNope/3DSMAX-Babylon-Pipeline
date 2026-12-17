@@ -91,7 +91,7 @@ async function check(){
             await p.reload();await ready();
             await p.waitForFunction(()=>scene.meshes.some(m=>m.name.startsWith("Layout / Potted plant")));
             await tap("#materialMode");
-            assert.equal(await p.locator("#stock button").count(),24);
+            assert.equal(await p.locator("#stock button").count(),30);
             await p.selectOption("#surfaceTarget","oak");
             assert.equal(await p.textContent("#matchName"),"Natural oak");
             assert.equal(await p.textContent("#matchReason"),"V-Ray · High");

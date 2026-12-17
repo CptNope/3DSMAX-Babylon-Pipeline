@@ -69,7 +69,7 @@ const interior=(()=>{
             const mat=m.material;
             if(!mat||mat.unlit||mat.alpha<1||m.sourceMesh||m.instances?.length||walls.has(m.name)||
                m.isVerticesDataPresent("color")||!m.getTotalVertices()||
-               !/^(Armchair|Juniper|Paper|Stained|Painted|Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
+               !/^(Natural linen|Ivory canvas|Linen cushions|Oatmeal|Stonewashed|Willow|Honey oak|Armchair|Juniper|Paper|Stained|Painted|Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
             const world=m.computeWorldMatrix(true),pos=m.getVerticesData("position");
             const rgba=new Float32Array(m.getTotalVertices()*4),p=new V();
             for(let i=0,j=0;i<pos.length;i+=3,j+=4){
@@ -86,15 +86,36 @@ const interior=(()=>{
         return pieces;
     }
     function install(owner){
-        for(const mat of owner.materials)textile(mat);
+        for(const mat of owner.materials){
+            textile(mat);
+            if(["Ivory canvas","Linen cushions"].includes(mat.name))mat.albedoColor.set(2.53,1.53,.83);
+            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.5,.91,.51);
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.12,.7,.41);
+            if(mat.name==="Natural linen")mat.albedoColor.set(.98,.864,.698);
+            if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
+            if(mat.name==="Persian wool"){
+                mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
+                mat.albedoColor.set(.36,.24,.14);
+            }
+            if(mat.name==="Lime plaster")mat.albedoColor.set(.66,.572,.47);
+            if(mat.name.startsWith("Dome lamp")&&mat.albedoColor.r>mat.albedoColor.b*2)mat.albedoColor.set(.85,.76,.59);
+            if(mat.name==="Zinc roof")mat.albedoColor.set(.075,.082,.10);
+            if(mat.name==="Clapboard")mat.albedoColor.set(.41,.40,.42);
+        }
         const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
-        const fire=owner.materials.find(m=>m.name==="Joinery 28").emissiveColor;
+        const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
+        const shades=owner.materials.filter(m=>["Schoolhouse opal","Bronze sconce"].includes(m.name));
+        const cladding=owner.materials.find(m=>m.name==="Clapboard");
+        const porch=owner.materials.find(m=>m.name==="Veranda opal");
         const off=bulbs.clone(),coal=fire.clone();
         let pieces;
         document.addEventListener("bakechange",e=>{
             const lit=e.detail==="evening";
+            cladding.albedoColor.set(...(lit?[.55,.4,.36]:[.41,.40,.42]));
+            porch.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.43,.27,.12]));
+            for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){
-                bulbs.set(2.6,1.25,.48);fire.set(1.9,.28,.03);
+                bulbs.set(2.6,1.25,.48);fire.set(.014,.006,.002);
                 pieces??=bounce(owner);
             }else{
                 bulbs.copyFrom(off);fire.copyFrom(coal);

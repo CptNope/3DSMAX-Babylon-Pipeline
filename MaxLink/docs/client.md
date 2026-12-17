@@ -1,6 +1,6 @@
 # Present a project to a client
 
-[Open the pavilion in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#present=1&upright=1&auto=1) · [Export a tour](presentations.md#export-an-entire-tour) · [Quest and phone setup](devices.md)
+[Open the pavilion in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#present=1&upright=1&auto=1) · [Export a tour](presentations.md#export-an-entire-tour) · [Quest and phone setup](devices.md)
 
 Select **Present** in the top bar. The model fills the workspace and the audience can walk, orbit, switch views, play the guided tour or open **VR & phone**. **Exit** restores the editing tools. On a phone, open **Options** in the editor to reach the settings below.
 

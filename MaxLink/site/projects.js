@@ -7,7 +7,7 @@
     const root="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/";
     const demos=[
         ["blueprint","Blueprint House","Max layout · 13 views","blueprint/tour/"],
-        ["courtyard","Courtyard House","Desktop demo · materials and revisions","./"],
+        ["courtyard","Courtyard House","Desktop demo · materials and revisions","./?project=courtyard"],
         ["quest","Courtyard House · Quest","Lighter geometry for headsets and phones","quest/"],
         ["garden","Garden study","Place furniture, plants and materials","garden/"]
     ];

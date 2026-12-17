@@ -1,6 +1,6 @@
 # Review the building in the browser
 
-[Open Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) · [Quick start](../QUICKSTART.md) · [Prepare a model in Max](max-vray.md)
+[Open Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) · [Quick start](../QUICKSTART.md) · [Prepare a model in Max](max-vray.md)
 
 Try a layout review in the sample. Select **Plan**, then **Measure**. Tap the two sides of the path across the pool. Switch to **Feet** if desired. Select **Measure** again to return to Plan and tap the path to look around from eye level.
 

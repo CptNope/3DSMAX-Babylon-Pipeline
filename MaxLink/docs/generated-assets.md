@@ -1,6 +1,8 @@
 # Concept-to-GLB review workflow
 
-This is a plan for a future ComfyUI and TRELLIS.2 integration. MaxLink currently accepts the final GLB through **Web assets → Local GLB**. It does not submit jobs or manage a generation queue.
+The [Blueprint House build](../blueprint/README.md#furnished-edition) uses ten local ComfyUI and TRELLIS.2 outputs. The MOSS-Image concept workflow generates a 1024 px product view. A selected image is passed through background removal and the TRELLIS.2 mesh and texture workflow. The web preparation script reduces triangle counts and recompresses the color, normal and material maps. Blueprint keeps its generated assets separate from the CC0 catalog.
+
+Generation runs outside the viewer. MaxLink currently accepts the final GLB through **Web assets → Local GLB**. It does not submit jobs or manage a generation queue.
 
 1. **Write a brief.** Choose an original object, target dimensions in meters, intended room, surface finishes, front direction and budget for the intended device. Start with an object that is easy to measure, such as a side table.
 2. **Compare concepts.** Generate a small sheet of distinct silhouettes with a consistent camera, neutral background and soft light. Choose one with a clear outline, readable material boundaries and visible supports. Keep the chosen concept and generation settings in a private job folder.

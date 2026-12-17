@@ -1,6 +1,6 @@
 # Review a revision
 
-[Compare two pavilion designs](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) · [Connect Max](max-vray.md) · [Publish a snapshot](devices.md)
+[Compare two pavilion designs](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1) · [Connect Max](max-vray.md) · [Publish a snapshot](devices.md)
 
 Try **Before** and **After** from the same camera. Switch to **Changes** and choose **Roof inset** in **Locate a change**. The two generated models have one added path slab, one removed bench and 21 modified objects, including the roof inset, table, book and timber fins. On a phone, open **Options** for the revision panel.
 

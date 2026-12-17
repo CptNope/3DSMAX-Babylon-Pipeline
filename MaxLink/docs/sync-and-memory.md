@@ -1,6 +1,6 @@
 # Reuse surface bakes and size textures for Quest
 
-[Inspect the demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&style=hdr) · [First bake](surface-baking.md) · [Material translation](materials.md) · [Device setup](devices.md)
+[Inspect the demo](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#view=3&style=hdr) · [First bake](surface-baking.md) · [Material translation](materials.md) · [Device setup](devices.md)
 
 ## Try a furniture revision
 
