@@ -14,6 +14,7 @@ parser.add_argument('tour', type=Path)
 parser.add_argument('output', type=Path)
 parser.add_argument('--view', type=int, default=2, choices=range(13))
 parser.add_argument('--evening', action='store_true')
+parser.add_argument('--gpu', action='store_true', help='Use an available OptiX device, otherwise keep CPU rendering')
 parser.add_argument('--width', type=int, default=1920)
 parser.add_argument('--samples', type=int, default=64)
 parser.add_argument('--architectural', action='store_true', help='Render at least 3840 px wide with 128 samples')
@@ -40,6 +41,18 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(src.resolve()), merge_vertices=False)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
+if args.gpu:
+    devices = bpy.context.preferences.addons['cycles'].preferences
+    try:
+        devices.compute_device_type = 'OPTIX'
+        devices.refresh_devices()
+        if any(d.type == 'OPTIX' for d in devices.devices):
+            for d in devices.devices:
+                d.use = d.type == 'OPTIX'
+            scene.cycles.device = 'GPU'
+    except (TypeError, RuntimeError) as error:
+        print('OptiX unavailable', error)
+    print('Cycles device', scene.cycles.device)
 scene.cycles.samples = args.samples
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 10
@@ -55,6 +68,36 @@ scene.view_settings.look = 'AgX - Medium High Contrast'
 scene.view_settings.exposure = (-.3 if exterior else 1.4) + (.4 if args.evening else 0)
 ev100 = log2(args.aperture**2 * args.shutter * 100 / args.iso)
 scene.view_settings.exposure += log2(480) - ev100
+# Two casing strips can share an exact face at a joint. Cycles treats the
+# second hit as self-shadow. Raise only overlapping planar islands on the
+# temporary render copy. The GLB and its lightmap coordinates stay intact.
+def separate_trim(mesh):
+    groups = {}
+    pending = set()
+    for face in mesh.polygons:
+        axis = max(range(3), key=lambda k: abs(face.normal[k]))
+        if abs(face.normal[axis]) < .999999:
+            continue
+        coords = [mesh.vertices[i].co for i in face.vertices]
+        level = round(coords[0][axis], 5)
+        key = (axis, level, 1 if face.normal[axis] > 0 else -1)
+        spans = [(min(v[k] for v in coords), max(v[k] for v in coords)) for k in range(3) if k != axis]
+        group = groups.setdefault(key, [])
+        for bounds, indices in group:
+            if any(i in indices for i in face.vertices):
+                continue
+            if all(min(b, d) - max(a, c) > .00001 for (a, b), (c, d) in zip(spans, bounds)):
+                pending.update((i, axis, key[2]) for i in face.vertices)
+                break
+        group.append((spans, set(face.vertices)))
+    for i, axis, sign in pending:
+        mesh.vertices[i].co[axis] += sign * .00015
+    mesh.update()
+
+for item in scene.objects:
+    if item.type == 'MESH' and item.name in ('Joinery trim', 'Joinery cab'):
+        separate_trim(item.data)
+
 # The GLB contains the browser's material adaptations. The ambient lightmaps
 # are deliberately excluded here. Cycles traces direct and indirect light.
 for m in bpy.data.materials:

@@ -83,7 +83,7 @@ After building the static site, use Blender 4.2 with the bundled glTF importer. 
 blender --background --factory-startup --threads 8 --python-exit-code 1 --python blueprint/still.py -- ../pages-output/blueprint/tour ../living.png --view 2 --width 1920 --samples 64
 ```
 
-Add `--architectural` for at least 3840 px and 128 path-traced samples. Set `--aperture 4 --shutter 60 --iso 200` to use the default exposure offsets. The shutter argument is the denominator in seconds. The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
+Add `--architectural` for at least 3840 px and 128 path-traced samples. Add `--gpu` to request OptiX on compatible NVIDIA hardware. Blender runs this job in the current background session and uses the CPU when no OptiX device is detected. The renderer separates overlapping cabinet and casing faces by 0.15 mm on its temporary copy to avoid black seams in Cycles. Set `--aperture 4 --shutter 60 --iso 200` to use the default exposure offsets. The shutter argument is the denominator in seconds. The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
 
 ## Asset library
 
