@@ -32,7 +32,7 @@
       "name": "Shell roof",
       "start": 9298,
       "count": 286,
-      "positions": "ea84d374bfc83755b10f828e8639532db8ea5308fbb85b66b594a59758b8faa6",
+      "positions": "bec2d7ac033457d63a8f51a9a217e708573f3c13cd992b8b55bb852affca9d4e",
       "topology": "b135f63ba39d1a147201ebe89332763da9eea55629a4aa94e906cc9b6e57b1da"
     },
     {
@@ -100,8 +100,8 @@
     }
   ],
   "files": {
-    "light.png": "a22ecac30ad35d3a4f85ba8a6dc208447d5819800291c6748ba4c14b500cddf5",
-    "evening.webp": "ddc95a016fc5a26aea364438eba4a3f68bdcf09625c1a511078f96a70e73ef08",
-    "light-uv.bin": "d8dfb610aa1ef97c4ed3679af1e68f6e5f42f94950f4efba9f0add6be0b03c5a"
+    "light.png": "319ede7eba93ae93ff97a70403489a5c5acc7fb7ce4c099cca585a043d0ea067",
+    "evening.webp": "cefa273da17ab2006cd89b03d942857ac2d582c87f2e2b277652ed3d6438a656",
+    "light-uv.bin": "6430aab92024c1d9174b101ae7ccf562fcf9043ac882e6828cfdc60cf6a6cbd9"
   }
 }

@@ -97,16 +97,17 @@ const client=(()=>{
             }else if(c.projectionPlaneTilt)c.projectionPlaneTilt=0;
         }
         const now=performance.now();
-        const enabled=flat&&$("adapt").checked&&!scene.clipPlane&&!study.visible()&&$("toolOptions").hidden;
+        const manual=flat&&typeof photo!=="undefined"&&photo.manual();
+        const enabled=flat&&!manual&&$("adapt").checked&&!scene.clipPlane&&!study.visible()&&$("toolOptions").hidden;
         if(!enabled){previous=null;cover=0;}
         else if(!previous||(now-lastProbe>250&&V.DistanceSquared(previous,cam.position)>.04)){
             lastProbe=now;previous=cam.position.clone();cover=overhead(previous);
         }
-        const target=Number($("ev").value)+cover*.6;
+        const target=Number($("ev").value)+(manual?photo.stops():cover*.6);
         level=enabled?level+(target-level)*(1-Math.exp(-Math.min(150,engine.getDeltaTime())/330)):target;
         if(Math.abs(level-target)<.002)level=target;
         const config=scene.imageProcessingConfiguration;
-        const exposure=2**(level+(renderTools.cinematic()?(visual.preset()==="evening" ? .08 : -.06):renderTools.studio()?.22:0));
+        const exposure=2**(level+(manual?0:renderTools.cinematic()?(visual.preset()==="evening" ? .08 : -.06):renderTools.studio()?.22:0));
         if(config.exposure!==exposure)config.exposure=exposure;
         const label=(level>0?"+":"")+level.toFixed(1)+" EV";
         if($("exposureLabel").textContent!==label)$("exposureLabel").textContent=label;

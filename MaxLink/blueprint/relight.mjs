@@ -16,6 +16,7 @@ for(const pass of ['day','evening']){
   const porch=y<0&&Math.abs(x)<1;
   if(porch)lamp.xyz[1]=-.26;
   lamp.size=porch?.13:Math.max(.18,lamp.size);
+  lamp.kind='disk';
   lamp.rgb=pass==='day'?[1,.68,.44]:[1,.51,.25];
   lamp.watts*=porch?(cfg.evening?2.6:.4):cfg.evening?1.12:.74;
  }

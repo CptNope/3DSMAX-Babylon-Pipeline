@@ -44,3 +44,11 @@ test("fixture occlusion, sky transfer and surface absorption are independent",()
  const black=prepare([{...oak,color:[0,0,0]}],lights);
  assert.equal(sample(render({power:2,ambient:2,fixture:2},black),.5)[0],0);
 });
+
+test("disk flux falls with distance, stops at a partition and emits downwards",()=>{
+ const beam=(x,y)=>cache.lamps[Math.floor(4*(6+x))+48*36+3264*Math.floor(y*4)];
+ assert.ok(beam(.6,.65)>beam(.6,.12)*2);
+ assert.equal(beam(.6,1.4),0);
+ assert.equal(beam(-.5,.5),0);
+ assert.equal(cache.disk.length,48*1632*4);
+});

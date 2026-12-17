@@ -62,7 +62,7 @@ def publish_blueprint(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "radiance.js", "indirect.js", "optics.js", "transport.js", "fixtures.json", "light.png", "evening.webp", "light-uv.bin"):
+    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "radiance.js", "indirect.js", "camera.js", "optics.js", "transport.js", "fixtures.json", "light.png", "evening.webp", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
@@ -132,8 +132,8 @@ def publish_blueprint(root, runtime, vendor):
         path.write_text(text, encoding="utf8")
 
     customize("index.html", [
-        ('<script defer src="viewer.js">', '<script defer src="optics.js"></script><script defer src="indirect.js"></script><script defer src="radiance.js"></script><script defer src="viewer.js">'),
-        ('<small id="renderSource">', '<div id="bouncePanel" hidden><label>Indirect light <input type="range" id="bounceLevel" min="0" max="180" step="5" value="100" aria-label="Live indirect light"><output id="bounceValue" for="bounceLevel">100%</output></label><small id="bounceStatus" role="status"></small><label><input id="paneLight" type="checkbox" checked> Glass transmission</label><label>Refine still view <select id="refine"><option value="0">Off</option><option value="8">8 samples</option><option value="16" selected>16 samples</option><option value="32">32 samples</option></select></label><small id="refineStatus"></small></div><small id="renderSource">'),
+        ('<script defer src="viewer.js">', '<script defer src="camera.js"></script><script defer src="optics.js"></script><script defer src="indirect.js"></script><script defer src="radiance.js"></script><script defer src="viewer.js">'),
+        ('<small id="renderSource">', source("camera.html").read_text(encoding="utf8")+'<small id="renderSource">'),
         ("MaxLink / Scene review", "Blueprint House | MaxLink"),
         ('<script defer src="asset-rules.js">', '<script defer src="vendor/blueprint.js"></script><script defer src="asset-rules.js">'),
         ('<a href="vendor/collection.txt"', '<a href="../library/" target="_blank" rel="noopener">Downloads</a><a href="vendor/collection.txt"'),
@@ -141,6 +141,10 @@ def publish_blueprint(root, runtime, vendor):
         ('</aside>', '<a href="../credits.txt" id="panelCredits">Blueprint credits and license</a></aside>'),
         ('value="1.55" step=".05" id="sun"', 'value="2.25" step=".05" id="sun"'),
         ('</head>', '<script defer src="landscape.js"></script><script defer src="openings.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
+    meadow = json.loads(source("meadow.json").read_text(encoding="utf8"))
+    if len(meadow)!=106 or any(len(row)!=4 or not all(type(x) in (float,int) for x in row) for row in meadow):
+        raise ValueError("Check the public meadow placement schedule")
+    customize("landscape.js", [("/* meadow survey */[]", json.dumps(meadow,allow_nan=False))])
     customize("viewer.js", [
         # Audit records the initial collision flags and restores them on layer changes.
         ("m.checkCollisions=true;m.receiveShadows=true;",
@@ -198,6 +202,11 @@ body:not(.presenting) #workLink{margin-right:0}
 #bouncePanel{margin:6px 0 10px}
 #bouncePanel label{display:flex;align-items:center;gap:5px;font-size:13px}
 #bouncePanel label{margin-top:6px}
+#photoControls{background:#f3f6f6;padding:3px 9px 9px;border-radius:7px}
+#photoControls label{justify-content:space-between}
+#photoControls select{max-width:94px}
+#archStill{width:100%;background:var(--teal);color:white;margin-top:10px}
+#archHint{font-variant-numeric:tabular-nums;margin-bottom:9px}
 #bouncePanel select{flex:1;min-width:0;font-size:12px;padding:5px}
 #bouncePanel input[type=range]{flex:1;min-width:38px;width:auto}
 #bouncePanel output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}

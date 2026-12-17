@@ -137,7 +137,12 @@ bg=world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.77
 if cfg.get('evening'):
  bg.inputs['Color'].default_value=(.24,.39,.78,1);bg.inputs['Strength'].default_value=.30
 for item in cfg.get('lights',[]):
- light=bpy.data.lights.new('Practical','POINT');light.color=item['rgb'];light.energy=item['watts'];light.shadow_soft_size=item.get('size',.2)
+ disk=item.get('kind')=='disk'
+ light=bpy.data.lights.new('Practical','AREA' if disk else 'POINT')
+ light.color=item['rgb'];light.energy=item['watts']
+ if disk:
+  light.shape='DISK';light.size=2*item['size']
+ else:light.shadow_soft_size=item.get('size',.2)
  bulb=bpy.data.objects.new('Practical',light);sc.collection.objects.link(bulb);bulb.location=item['xyz']
 # Direct sun stays with Babylon. Bake environment light and diffuse interreflection.
 obj.select_set(True);bpy.context.view_layer.objects.active=obj

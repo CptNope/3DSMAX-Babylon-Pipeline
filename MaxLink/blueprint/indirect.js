@@ -3,7 +3,7 @@
 // keeps the visibility links between changes of light direction or power.
 const indirect=(()=>{
  const B=BABYLON;
- let generation=0,worker,map,context,image,fixtures,failed=false,loading=false;
+ let generation=0,worker,map,context,image,disks,fixtures,failed=false,loading=false;
  let activeKey="",pending=null,inFlight=false,version=0,readyKey="",applied=false;
  let lastCheck=-Infinity,layout=null,sentLayout=null,changeAt=0,watch=[],revision=0;
  const status=text=>{if($("bounceStatus").textContent!==text)$("bounceStatus").textContent=text;};
@@ -87,11 +87,12 @@ const indirect=(()=>{
     inFlight=false;
     if(activeKey&&(data.id===version||pending&&sentLayout===layout)){
      if(!map){
-      map=new B.DynamicTexture("Live diffuse field",{width:96,height:1632},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
+      map=new B.DynamicTexture("Live diffuse field",{width:144,height:1632},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
       map.gammaSpace=false;map.anisotropicFilteringLevel=1;map.wrapU=map.wrapV=0;
-      context=map.getContext();image=context.createImageData(96,1632);
+      context=map.getContext();image=context.createImageData(96,1632);disks=context.createImageData(48,1632);
      }
-     image.data.set(data.pixels);context.putImageData(image,0,0);map.update(false);generation++;
+     image.data.set(data.pixels);context.putImageData(image,0,0);
+     disks.data.set(data.disk);context.putImageData(disks,96,0);map.update(false);generation++;
      applied=true;readyKey=data.id===version?activeKey:"";
      if(readyKey)status("Live · two diffuse bounces");
     }
@@ -103,7 +104,7 @@ const indirect=(()=>{
  }
  function update(){
   if(failed)return;
-  const level=Number($("bounceLevel").value);
+  const level=Number($("bounceLevel").value)||Number($("areaLevel").value);
   if(!renderTools.cinematic()||navigating||!level||busy){
    if(activeKey){activeKey="";pending=null;version++;applied=false;}
    if(!level)status("Live bounce off");
@@ -125,7 +126,7 @@ const indirect=(()=>{
   const dir=sun.direction.scale(-1/sun.direction.length()).asArray();
   const power=renderTools.liveSun()?sun.intensity:0;
   const tint=sun.diffuse.asArray();
-  const fixture=night ? .69 : gold ? .48 : .23;
+  const fixture=(night ? .69 : gold ? .48 : .23)*Number($("areaLevel").value)/100;
   const ambient=night ? .14 : preset==="cloud" ? 2.8 : gold ? 1.3 : 2.05;
   const key=[...dir,power,...tint,fixture,ambient,revision].join(":");
   if(key===activeKey)return;
@@ -140,5 +141,6 @@ const indirect=(()=>{
   scene.onDisposeObservable.addOnce(()=>worker?.terminate());
  }
  return {install,generation:()=>generation,refresh:()=>{lastCheck=-Infinity;},texture:()=>map,level:()=>applied&&renderTools.cinematic()&&!navigating?Number($("bounceLevel").value)/100:0,
-    settled:()=>failed||!renderTools.cinematic()||!Number($("bounceLevel").value)||!!activeKey&&readyKey===activeKey};
+    area:()=>applied&&renderTools.cinematic()&&!navigating?Number($("areaLevel").value)/100:0,
+    settled:()=>failed||!renderTools.cinematic()||(!Number($("bounceLevel").value)&&!Number($("areaLevel").value))||!!activeKey&&readyKey===activeKey};
 })();

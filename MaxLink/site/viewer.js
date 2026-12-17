@@ -93,6 +93,7 @@ function lighting(){
     if(cinematic){
         shadows.bias=.00012;shadows.normalBias=.004;
         shadows.filteringQuality=B.ShadowGenerator.QUALITY_HIGH;
+        if(typeof photo!=="undefined")photo.soften(shadows);
     }
     library.cast(shadows);sceneObjects.cast(shadows);
     for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);

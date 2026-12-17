@@ -123,7 +123,7 @@ const landscape=(()=>{
         m.material=mat;m.isPickable=false;m.isVisible=false;
         return m;
     }
-    // Batches of folded grass blades, arching leaves and flower spikes.
+    // Seeded meadow grass from the public placement schedule.
     // Keep the grass approach and the measured paths clear.
     function border(compact){
         const rng=random(7724),pos=[],normal=[],colors=[],tri=[];
@@ -131,7 +131,7 @@ const landscape=(()=>{
             pos.push(x,y,z);normal.push(nx,ny,nz);
             colors.push(c[0]*k,c[1]*k,c[2]*k,1);
         }
-        const deep=[.041,.107,.027],sage=[.117,.201,.078],gold=[.32,.26,.098],violet=[.34,.17,.55];
+        const deep=[.041,.107,.027],sage=[.117,.201,.078],gold=[.32,.26,.098];
         function blade(x,z,a,h,lean,w,c,base=level){
             const u=Math.cos(a),v=Math.sin(a),i=pos.length/3;
             const dx=u*lean,dz=v*lean,y=base-.012;
@@ -143,102 +143,16 @@ const landscape=(()=>{
             vertex(x+dx,y+h,z+dz,0,1,0,c,k*1.35);
             tri.push(i,i+1,i+2,i+1,i+3,i+2,i+2,i+3,i+4);
         }
-        function flower(x,z,h,bright,base=level){
-            const a=tau*rng(),dx=.10*Math.cos(a),dz=.10*Math.sin(a);
-            blade(x,z,a,h,Math.hypot(dx,dz),.009,deep,base);
-            const y=base+h-.014,white=[.98,.88,.66],c=bright?white:violet;
-            for(let s=0;s<(compact?4:7);s++){
-                const b=s*2.4+a,u=Math.cos(b),v=Math.sin(b);
-                const w=bright?.037:.024,off=bright?0:s*.027;
-                const i=pos.length/3;
-                vertex(x+dx,y+off,z+dz,0,1,0,c,bright?.72:.52);
-                for(const sign of [-1,1])vertex(x+dx+w*(u-sign*v*.76),y+off+.02,
-                    z+dz+w*(v+sign*u*.76),u*.6,.8,v*.6,c,.78+.3*rng());
-                vertex(x+dx+u*w*1.68,y+off+(bright?.005:.048),z+dz+v*w*1.68,0,1,0,c,1.28);
-                tri.push(i,i+1,i+2,i+1,i+2,i+3);
-            }
-        }
-        function tuft(x,z,h,width,kind){
-            const c=kind===0?deep:kind===1?sage:gold;
-            for(let i=0;i<(compact?9:21);i++){
-                const a=tau*rng(),r=width*Math.sqrt(rng());
-                blade(x+Math.cos(a)*r*.36,z+Math.sin(a)*r*.36,a,
-                    h*(.66+.5*rng())*(1-.34*r/width),r,.004+.009*rng(),c);
-            }
-        }
-        // Drifts follow the outside of the white pickets and turn the corner.
-        for(const side of [-1,1]){
-            const corner=side<0?7.48:10.35;
-            for(let i=0;i<(corner+3.5)*7;i++){
-                const d=1.12+i/7,turn=d>corner;
-                const offset=.22+.23*rng()+.10*Math.cos(2*d);
-                const x=side*(turn?corner+offset:d),z=turn?5.86-(d-corner):5.9+offset;
-                const group=Math.sin(d*2.6+side*.8);
-                tuft(x,z,.29+.25*rng()+group*.12,.22+.09*rng(),group>.55?1:group<-.6?2:0);
-                if(group>-.55)for(let k=0;k<(compact?2:4);k++)
-                    flower(x+.3*(rng()-.5),z+.27*(rng()-.5),.31+.37*rng(),group<.26);
-                if(!compact&&i%2===0)
-                    tuft(x+(turn?side*.21:0),z+(turn?0:.21),.15+.17*rng(),.17,i%3?0:1);
-            }
-            for(let i=0;i<59;i++){
-                const z=6.55+i*.14,fade=1-(z-6.55)/11;
-                const x=side*(1.08+.10*rng()+.04*Math.sin(z*2));
-                tuft(x,z,(.13+.18*rng())*fade,.14+.05*rng(),i%9<5?1:0);
-                if(i%5===0)flower(x,z,.29*fade,true);
-            }
-            for(let i=0;i<44;i++){
-                const z=3.66+rng()*1.6,x=side*(1.3+rng()*(corner-2.1));
-                // The front walk runs east from the steps. Leave room for bent blades.
-                if(x<-.99||z>4.48)tuft(x,z,.16+.18*rng(),.2,1);
-            }
-        }
-        // Sparse verge growth and taller seed heads under the orchard.
-        for(const [x,z] of [[-8,-1],[10.5,2.2],[-17,2],[10,-5],[17,17],[-17,13],[-10,-12]]){
-            for(let i=0;i<(compact?12:27);i++){
-                const a=rng()*tau,r=.25+1.15*rng();
-                const east=x+Math.cos(a)*r,north=z+Math.sin(a)*r;
-                if(east>7.72&&(east<9.68||east>11.24||north> -3.98&&north< -1.88))continue;
-                tuft(east,north,.24+.56*rng(),.34,i%5===0?2:i%2);
-            }
-        }
-        // Smaller secondary growth softens the gaps between the large
-        // perennials. Keep it in the same draw, outside the gate and path.
-        if(!compact){
-            function seed(x,z,h){
-                const a=rng()*tau,u=Math.cos(a),v=Math.sin(a);
-                const color=[.32,.32,.105];
-                blade(x,z,a,h,.088,.0027,deep);
-                for(let j=0;j<9;j++){
-                    const t=j/9,b=a+2.4*j,q=Math.cos(b),s=Math.sin(b);
-                    const tx=x+.088*u+.038*t*u,tz=z+.088*v+.038*t*v;
-                    const y=level+h-.03+t*.114,i=pos.length/3;
-                    vertex(tx,y,tz,u,.7,v,color,.78);
-                    vertex(tx+.017*q-.005*s,y+.027,tz+.017*s+.005*q,q,.7,s,gold,.94);
-                    vertex(tx+.017*q+.005*s,y+.027,tz+.017*s-.005*q,q,.7,s,gold,1.2);
-                    vertex(tx+.025*q,y+.047,tz+.025*s,0,1,0,gold,1.33);
-                    tri.push(i,i+1,i+2,i+2,i+1,i+3);
-                }
-            }
-            for(const sign of [-1,1]){
-                for(let j=0;j<85;j++){
-                    const x=sign*(1.22+rng()*(sign<0?6.1:9)),z=6.17+rng()*.53;
-                    const h=.36+.18*Math.sin(3*x)+rng()*.19;
-                    if(j%3!==0)seed(x,z,h);
-                    for(let k=0;k<26;k++){
-                        const a=rng()*tau,r=.04+rng()*.18;
-                        blade(x+Math.sin(a)*r*.42,z+Math.cos(a)*r*.42,a,
-                            h*(.23+.54*rng()),r*.87,.003+.004*rng(),k%4?deep:sage);
-                    }
-                }
-                // A strip of short lawn blades meets the entry walk.
-                for(let j=0;j<775;j++){
-                    const z=6.7+rng()*6.2,x=sign*(1.04+Math.pow(rng(),1.9)*5);
-                    const patch=noise(x*2.3,z*2.3),a=tau*rng();
-                    const tint=[.15+.08*patch,.26+.11*patch,.071];
-                    for(let i=0;i<4;i++)
-                        blade(x,z,a+i*2.4,.032+.036*patch*rng(),.018+rng()*.034,
-                            .002+rng()*.003,tint);
-                }
+        // Surveyed meadow clumps, in metres. Leave the south approach
+        // open. The fence, garden beds and flowering shrubs are in the GLB.
+        const meadow=/* meadow survey */[];
+        for(const [x,z,h,r] of meadow){
+            for(let j=0;j<(compact?21:58);j++){
+                const a=tau*rng(),d=r*Math.sqrt(rng()),u=Math.cos(a),v=Math.sin(a);
+                const height=h*(.58+.46*rng())*(1-.49*d/r);
+                const c=j%7===0?gold:j%3?sage:deep;
+                blade(x+u*d*.54,z+v*d*.54,a,height,d*.56,.003+rng()*.007,c);
+                if(!compact&&j%6===0)blade(x+u*d,z+v*d,a,height*1.19,.038,.002,gold);
             }
         }
         const mesh=new B.Mesh("Meadow planting",scene);
@@ -259,11 +173,11 @@ const landscape=(()=>{
                 const x=p[i],z=p[i+2],y=p[i+1];
                 let k;
                 if(lawn){
-                    const edge=Math.min(Math.abs(z-6.25)+Math.max(0,Math.abs(x)-8.45),
-                        z>3&&z<15?Math.abs(Math.abs(x)-1.1):10);
+                    const edge=Math.abs(z-6.25)+Math.max(0,Math.abs(x)-8.45);
+                    const garden=x>-9.85&&x<10.37&&z<5.76&&z>-12.22;
                     const variation=noise(x*.41,z*.41)*.27+noise(x*1.1,z*.9)*.09;
                     k=(.84+variation)*(1-.47*Math.exp(-edge*edge*3));
-                    colors[j]*=.9;colors[j+2]*=1.09;
+                    colors[j]*=garden?.61:1.04;colors[j+1]*=garden?.98:1.08;colors[j+2]*=garden?.76:1.21;
                 }else if(brick){
                     k=.73+.35*noise(x*7,z*6)+.07*noise(x*46,z*67);
                 }else{

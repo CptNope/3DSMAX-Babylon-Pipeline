@@ -240,7 +240,7 @@ if(mlBounce.x>0.5){
 // The dynamic field is additive and independent of the baked-light switch.
 // Reconstruct an irradiance lobe from RGB energy and its first directional
 // moment. A small normal offset keeps samples on the room side of walls.
-if(mlIndirect>0. && mlBounce.z<.5 && mlPlant<.5){
+if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
     vec3 at=vPositionW+normalW*.14;
     float inner=smoothstep(-.05,.28,-at.z)*(1.-smoothstep(12.,12.4,-at.z))*
         smoothstep(-5.1,-4.65,at.x)*(1.-smoothstep(5.52,5.95,at.x))*
@@ -248,10 +248,10 @@ if(mlIndirect>0. && mlBounce.z<.5 && mlPlant<.5){
     if(inner>0.){
         vec3 coord=clamp(vec3(at.x+6.,at.y,3.-at.z)*4.-.5,vec3(0.),vec3(47.,23.,67.));
         float base=min(22.,floor(coord.y));
-        vec2 here=vec2((coord.x+.5)/96.,(coord.z+.5+base*68.)/1632.);
+        vec2 here=vec2((coord.x+.5)/144.,(coord.z+.5+base*68.)/1632.);
         vec2 up=vec2(0.,1./24.);
         vec3 flux=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
-        here.x+=.5;
+        here.x+=1./3.;
         vec3 moment=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base)*2.-1.;
         float oriented=clamp(1.+1.24*dot(normalW,moment),.25,2.1);
         vec3 diffuseGI=2.*flux*flux*oriented;
@@ -267,6 +267,15 @@ if(mlIndirect>0. && mlBounce.z<.5 && mlPlant<.5){
             energy+=vec3(.078,.063,.047)*(1.-mlBounce.y);
         }
         finalColor.rgb+=albedo*energy*mlIndirect*inner;
+        // Third strip stores signed square roots of the incoming area-light
+        // vector. Project onto the receiving normal, then apply diffuse BRDF.
+        here.x+=1./3.;
+        vec3 rays=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
+        rays=(255.*rays-128.)/127.;
+        vec3 incident=32.*rays*abs(rays);
+        float irradiance=max(0.,dot(incident,normalW));
+        vec3 lamp=mix(vec3(1.,.68,.44),vec3(1.,.51,.25),mlBounce.y);
+        finalColor.rgb+=surfaceAlbedo*lamp*(irradiance/3.141593)*mlArea*inner;
     }
 }
 #endif`;
@@ -340,8 +349,8 @@ if(mlSlab.z>0.){
         getClassName(){return "HouseLight";}
         getUniforms(){
             return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"},
-                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"},{name:"mlIndirect",size:1,type:"float"},{name:"mlFinish",size:1,type:"float"},{name:"mlSlab",size:4,type:"vec4"},{name:"mlSample",size:1,type:"float"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\nuniform float mlSample;\nuniform vec4 mlSlab;\nuniform float mlFinish;\nuniform float mlIndirect;\n#endif\n"};
+                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"},{name:"mlIndirect",size:1,type:"float"},{name:"mlFinish",size:1,type:"float"},{name:"mlSlab",size:4,type:"vec4"},{name:"mlSample",size:1,type:"float"},{name:"mlArea",size:1,type:"float"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\nuniform float mlArea;\nuniform float mlSample;\nuniform vec4 mlSlab;\nuniform float mlFinish;\nuniform float mlIndirect;\n#endif\n"};
         }
         getSamplers(samplers){samplers.push("mlVolume","mlDiffuse","mlBehind");}
         bindForSubMesh(buffer){
@@ -366,6 +375,7 @@ if(mlSlab.z>0.){
                 name==="Warm quartz"||name==="marble_01" ? .32 : 0;
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
+            buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
             buffer.updateFloat("mlFinish",name==="Fiddle leaf fig"?2:
                 name==="Hearth brick"||name==="brick_wall_001"?1:0);
             if(map){

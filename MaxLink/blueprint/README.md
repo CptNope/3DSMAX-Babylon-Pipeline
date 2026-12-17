@@ -34,6 +34,15 @@ Select a named stop, then **Match Max camera** to recall the measured viewpoint 
 
 The original lightmaps supply the base. The new layer includes artistic compensation for bright windows, pale plaster, brick and foliage. It approximates reflectance from material factors and typical texture colors. The 25 cm grid can miss thin trim, and fixed fixture positions do not follow edited lamp meshes. Large changes to the architecture still require new bakes. The worker runs on supported desktops in Cinematic only. This is specific to Blueprint's dimensions and materials.
 
+### Architectural lighting and stills
+
+Open [the kitchen in Cinematic](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&render=cinematic&area=100&soft=45&room=1) and choose **Match Max camera**. In **MaxLink render** use the following controls.
+
+- **Area lights** adjusts the live contribution from the fixture schedule. The two Cycles bakes use 48 downward-facing disk emitters. The worker integrates 12 equal-area samples on each nearby disk with emitter cosine, inverse-square falloff and visibility through the grid. A third strip in the live texture stores the signed irradiance vector. The material projects it onto its surface normal. This local approximation fades between 2.5 and 3 m and uses a display gain. The fixed bake, emissive shades and accent lights remain at zero.
+- **Soft shadows** varies the search and filter radius of the sun's contact-hardening shadows. Zero switches back to percentage-closer filtering. These shadows depend on the gap between the caster and receiver.
+- **Manual exposure** pauses adaptation. Aperture, shutter duration and ISO set exposure relative to f/4, 1/60 s, ISO 200. EV compensation remains active. The controls affect brightness only. They do not simulate focus blur or shutter motion.
+- **Architectural still · PNG** renders the current composition and edits at up to 3,840 pixels on the long edge with a 9.4 megapixel budget. Leave the camera still through 64 samples. The viewer returns to its previous resolution afterwards. **Save PNG** retains the regular resolution and sample choices. Desktop WebGL 2 and half-float rendering are required for the full preset.
+
 ### Reflections, glass and progressive stills
 
 [Compare the view through the sink window](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=7&render=cinematic&room=1&transmit=1&samples=16). Choose **Match Max camera**, then change one control at a time.
@@ -44,7 +53,7 @@ The original lightmaps supply the base. The new layer includes artistic compensa
 
 This is temporal supersampling of a rasterized image. It smooths thin edges and highlights but cannot resolve missing geometry, recursive reflections or caustics. Tour and video playback use the moving view. The additional captures and accumulation are disabled in XR.
 
-The public model uses a generated atlas of broad leaves, narrow leaves, pine needles and dogwood sprays. Tapered roots and forks share the trunk mesh. Studio adds bark variation, backlit leaves and varied lawn color. The desktop border includes fine grass and seed heads. These details leave the gates, floor geometry and teleport targets alone.
+The public model uses a generated atlas of broad leaves, narrow leaves, pine needles and dogwood sprays. Tapered roots and forks share the trunk mesh. Studio adds bark variation, backlit leaves and varied lawn color. The meadow uses 106 measured clumps of grass. The south approach is open lawn. These details leave the gates, floor geometry and teleport targets alone.
 
 The soft contact pass follows the low vertices of open furniture frames. It clusters points within 25 mm of each mesh base, places a small contact under each foot and keeps a wider, lighter shadow beneath the whole piece. These are approximate floor contacts. The layer does not solve occlusion against arbitrary shelves or sloped surfaces.
 
@@ -74,7 +83,7 @@ After building the static site, use Blender 4.2 with the bundled glTF importer. 
 blender --background --factory-startup --threads 8 --python-exit-code 1 --python blueprint/still.py -- ../pages-output/blueprint/tour ../living.png --view 2 --width 1920 --samples 64
 ```
 
-The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
+Add `--architectural` for at least 3840 px and 128 path-traced samples. Set `--aperture 4 --shutter 60 --iso 200` to use the default exposure offsets. The shutter argument is the denominator in seconds. The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
 
 ## Asset library
 
@@ -92,7 +101,7 @@ After building the site, run `node tests/exterior.mjs ../pages-output/blueprint/
 
 [windows.py](windows.py) measures the individual widths, depths and bearings of 209 parts across eleven windows. Run `python -B blueprint/windows.py "$capture" "$work/windows.json"` on the matching local capture. Compare that schedule against [windows.json](windows.json) before updating the frozen base. The kitchen windows have their own [corner schedule](corner.json).
 
-The generated walkway uses an original 8 by 4 inch clay paving pattern. The garage walk and stoop use the concrete finish. The grass south of the brick walk follows the saved project. The porch soffit closes the exposed strip between the ceiling and fascia.
+The generated walkway uses an original 8 by 4 inch clay paving pattern. The garage walk and stoop use the concrete finish. The grass south of the brick walk follows the saved project. [roof.mjs](roof.mjs) corrects the frozen west hip, fits the rear end panel and crown under the zinc, closes the porch returns and adds raked soffits. The steel flue, collar and supported cap follow the surveyed profile. The web plants use original meshes and measured positions. No vendor foliage geometry is distributed. The web-only rows of flowers outside the south gate have been removed.
 
 ## Navigate
 

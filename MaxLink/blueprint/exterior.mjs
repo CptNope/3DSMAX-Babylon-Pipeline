@@ -1,8 +1,10 @@
 import sharp from 'sharp';
+import {roof} from './roof.mjs';
 
 // The compact base GLB predates the measured exterior. Correct it before
 // baking, so the app, offline renderer and walking surfaces agree.
 export function exterior(doc){
+ roof(doc);
  const root=doc.getRoot();
  const find=name=>root.listNodes().find(n=>n.getName()===name);
  const primitive=name=>find(name).getMesh().listPrimitives()[0];

@@ -97,30 +97,55 @@ function prepare(meshes,lights){
    }
   }
  }
- // Fixture visibility is independent of the current dimmer. Trace short
- // segments with the same solid boundaries used by the sunlight gather.
- const lamps=new Float32Array(count);
- for(const [[east,north,height],watts] of lights){
-  const target=[east,height,-north].map((x,k)=>(x-lower[k])*4);
-  const end=target.map(Math.floor);
+ // Downward Lambertian disks. Integrate equal-area quadrature samples
+ // over each emitter. For radiant power P, L=P/(pi*A), so A cancels
+ // when multiplying by each sample's area A/N. Keep the vector integral
+ // for the receiving normal in the shader and scalar flux for bounce.
+ const lamps=new Float32Array(count),field=new Float32Array(count*3);
+ const disk=new Uint8ClampedArray(count*4),N=12;
+ for(const [[east,north,height],watts,radius=.18] of lights){
+  const origin=[east,height,-north].map((x,k)=>(x-lower[k])*4);
+  const end=origin.map(Math.floor);
   if(end.some((a,k)=>a<0||a>=size[k]))continue;
-  for(let y=Math.max(0,end[1]-10);y<=Math.min(23,end[1]+10);y++)
-   for(let z=Math.max(0,end[2]-10);z<=Math.min(67,end[2]+10);z++)
-    for(let x=Math.max(0,end[0]-10);x<=Math.min(47,end[0]+10);x++){
-     const i=x+48*z+3264*y,dir=[target[0]-x-.5,target[1]-y-.5,target[2]-z-.5];
-     const d=Math.hypot(...dir)/4;
-     if(d>=2.5)continue;
-     const delta=dir.map(a=>1/Math.abs(a)),next=delta.map(a=>a*.5);
-     let cell=i;
-     while(Math.min(...next)<1){
-      const k=next.indexOf(Math.min(...next)),neg=dir[k]<0;
-      if(boundary[cell*6+2*k+Number(neg)]){cell=-1;break;}
-      cell+=neg?-step[k]:step[k];next[k]+=delta[k];
+  const points=Array.from({length:N},(_,s)=>{
+   const r=4*radius*Math.sqrt((s+.5)/N),a=2.399963*s;
+   return [origin[0]+r*Math.cos(a),origin[1],origin[2]+r*Math.sin(a)];
+  }).filter(t=>t.every((v,k)=>v>=0&&v<size[k]));
+  for(let y=Math.max(0,end[1]-12);y<=end[1];y++)
+   for(let z=Math.max(0,end[2]-12);z<=Math.min(67,end[2]+12);z++)
+    for(let x=Math.max(0,end[0]-12);x<=Math.min(47,end[0]+12);x++){
+     const i=x+48*z+3264*y;
+     for(const target of points){
+      const dx=target[0]-x-.5,dy=target[1]-y-.5,dz=target[2]-z-.5;
+      const r2=dx*dx+dy*dy+dz*dz;
+      if(dy<=0||r2>=144)continue;
+      const ax=1/Math.abs(dx),ay=1/dy,az=1/Math.abs(dz);
+      let tx=ax*.5,ty=ay*.5,tz=az*.5,cell=i;
+      while(Math.min(tx,ty,tz)<1){
+       let face;
+       if(tx<=ty&&tx<=tz){face=dx<0?1:0;tx+=ax;}
+       else if(ty<=tz){face=2;ty+=ay;}
+       else{face=dz<0?5:4;tz+=az;}
+       if(boundary[cell*6+face]){cell=-1;break;}
+       cell+=(face%2?-1:1)*step[face>>1];
+      }
+      if(cell<0)continue;
+      const d=Math.sqrt(r2),fade=clamp((12-d)/2,0,1);
+      const flux=fade*watts/(Math.PI*N)*dy/d/Math.max(.015625,r2/16);
+      lamps[i]+=flux*.22;
+      field[3*i]+=dx/d*flux;field[3*i+1]+=dy/d*flux;field[3*i+2]+=dz/d*flux;
      }
-     if(cell>=0)lamps[i]+=watts/19*(1-d/2.5)**2/(.25+d*d);
     }
  }
- return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky};
+ for(let i=0;i<count;i++){
+  const j=4*(i%48+48*(67-Math.floor(i/48)%68+68*Math.floor(i/3264)));
+  for(let c=0;c<3;c++){
+   const v=field[3*i+c];
+   disk[j+c]=128+Math.sign(v)*127*Math.sqrt(Math.min(1,Math.abs(v)/32));
+  }
+  disk[j+3]=255;
+ }
+ return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky,disk};
 }
 
 // Rebuild a small depth image facing the current sun. This pass is separate
@@ -206,5 +231,5 @@ if(typeof module!=="undefined")module.exports={prepare,solve};
 else self.onmessage=({data})=>{
  if(data.meshes)cache=prepare(data.meshes,data.lights);
  const pixels=solve(cache,data);
- self.postMessage({id:data.id,pixels},[pixels.buffer]);
+ self.postMessage({id:data.id,pixels,disk:cache.disk},[pixels.buffer]);
 };

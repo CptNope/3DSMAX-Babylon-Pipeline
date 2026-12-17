@@ -105,6 +105,11 @@ plaster and foliage response is tuned for the browser.
 Cinematic now captures changing reflections, estimates transmission through
 window and shower glass, and accumulates subpixel samples in still views.
 
+The revised envelope includes the corrected porch hip, end panel, roof trim
+and round flue. Original grass and evergreen meshes use measured locations.
+Day and evening lighting was rebuilt with disk emitters. Manual exposure,
+soft shadows and architectural PNG capture are available in Cinematic.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

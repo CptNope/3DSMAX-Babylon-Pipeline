@@ -43,10 +43,10 @@ export function grounds(doc,objects,{mesh,add,place,atlas,sprays,finish,rod,box,
    }
    indices.push(start,start+1,start+2,start,start+2,start+3);
   }
-  for(let i=0;i<(pine?42:17);i++){
-   const t=i/(pine?42:17),a=i*2.399+rng()*.32;
-   const h=pine?13+83*t:(orchard?39:44)+44*t;
-   const radius=(pine?37*(1-t):35*Math.sqrt(1-t*t))*(.83+rng()*.25);
+  for(let i=0;i<(pine?68:17);i++){
+   const t=i/(pine?68:17),a=i*2.399+rng()*.32;
+   const h=pine?9+88*t:(orchard?39:44)+44*t;
+   const radius=(pine?38*(1-t)**1.08:35*Math.sqrt(1-t*t))*(.83+rng()*.25);
    const end=[Math.sin(a)*radius,h,Math.cos(a)*radius];
    wood.push(rod([0,pine?h+4:h*.61,0],end,pine?.64:1.24,.31));
    if(!pine){
@@ -56,11 +56,11 @@ export function grounds(doc,objects,{mesh,add,place,atlas,sprays,finish,rod,box,
      wood.push(rod(fork,[radius*.94*Math.sin(b),h+5,radius*.94*Math.cos(b)],.56,.12,4));
     }
    }
-   for(let j=0;j<(pine?7:18);j++){
-    const f=.26+.78*rng(),b=a+(rng()-.5)*1.3;
-    const size=pine?3+24*(1-t):17+12*rng();
+   for(let j=0;j<(pine?10:18);j++){
+    const f=pine?.64+.39*rng():.26+.78*rng(),b=a+(rng()-.5)*1.3;
+    const size=pine?3+20*(1-t):17+12*rng();
     spray(end[0]*f+(rng()-.5)*size*.59,h+size*(rng()-.38)*.63,
-      end[2]*f+(rng()-.5)*size*.59,b+j*1.18,size,slender?size*.95:size*.72,pine?size*.8:12*(rng()-.5));
+      end[2]*f+(rng()-.5)*size*.59,b+j*1.18,size,slender?size*.95:size*.72,pine?size*.46:12*(rng()-.5));
    }
   }
   const crown=doc.createPrimitive().setMaterial(leaf);
@@ -79,6 +79,13 @@ export function grounds(doc,objects,{mesh,add,place,atlas,sprays,finish,rod,box,
   for(const node of root.listNodes().slice(-2))node.setScale([width/100,height/100,width/100]);
  }
  planting(doc,place,finish,atlas);
+ // Keep the older backdrop behind the surveyed row of evergreens.
+ // Apply the same displacement to branch and canopy vertices.
+ for(const name of ['Trunks','Canopy']){
+  const p=root.listNodes().find(n=>n.getName()===name).getMesh().listPrimitives()[0];
+  const xyz=p.getAttribute('POSITION').getArray();
+  for(let i=2;i<xyz.length;i+=3)xyz[i]-=10*Math.max(0,Math.min(1,(-xyz[i]-13)/5));
+ }
  // Replace the two boxed slabs with a continuous graded apron, court and lane.
  removeBox('stone',[154.8,520,-34,371,756,-16.2]);
  removeBox('stone',[371,520,-32,606,756,-29.4]);

@@ -141,11 +141,11 @@ for(const [name,b,m,outline] of schedule){
   continue;
  }
  if(name.startsWith('BP_Roof_Porch_')){
-  const side=name.at(-1),ax=side==='E'?0:1;
+  const side=name.at(-1),ax=side==='S'?1:0;
   const shape=new T.Shape((side==='E'?[[283,-89],[283,288],[194,288],[194,0]]:side==='W'?[[-192,-89],[-103,0],[-192,0]]:[[-192,-89],[283,-89],[194,0],[-103,0]]).map(v=>new T.Vector2(...v)));
   geo=new T.ExtrudeGeometry(shape,{depth:5,bevelEnabled:false});
   const pos=geo.attributes.position;
-  for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+111+(ax?pos.getY(i)+89:283-pos.getX(i))*29.7/89);
+  for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+111+(ax?pos.getY(i)+89:side==='W'?pos.getX(i)+192:283-pos.getX(i))*29.7/89);
   geo.computeVertexNormals();
  }else if(/_Picket/.test(name)){
   const a=Math.max(w,d)/2;

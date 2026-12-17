@@ -2,7 +2,7 @@
 import argparse
 import hashlib
 import json
-from math import radians
+from math import radians, log2
 from pathlib import Path
 import sys
 
@@ -16,9 +16,18 @@ parser.add_argument('--view', type=int, default=2, choices=range(13))
 parser.add_argument('--evening', action='store_true')
 parser.add_argument('--width', type=int, default=1920)
 parser.add_argument('--samples', type=int, default=64)
+parser.add_argument('--architectural', action='store_true', help='Render at least 3840 px wide with 128 samples')
+parser.add_argument('--aperture', type=float, default=4)
+parser.add_argument('--shutter', type=float, default=60, help='Reciprocal seconds')
+parser.add_argument('--iso', type=float, default=200)
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
 if not 320 <= args.width <= 7680 or not 1 <= args.samples <= 2048:
     parser.error('Use 320–7680 px and 1–2048 samples')
+if args.architectural:
+    args.width = max(3840, args.width)
+    args.samples = max(128, args.samples)
+if not (1 <= args.aperture <= 32 and 1 <= args.shutter <= 8000 and 25 <= args.iso <= 12800):
+    parser.error('Check aperture, shutter and ISO')
 if args.output.suffix.lower() != '.png' or args.output.exists():
     parser.error('Provide a new PNG path')
 model = json.loads((args.tour / 'model.json').read_bytes())
@@ -44,6 +53,8 @@ scene.render.image_settings.file_format = 'PNG'
 scene.view_settings.view_transform = 'AgX'
 scene.view_settings.look = 'AgX - Medium High Contrast'
 scene.view_settings.exposure = (-.3 if exterior else 1.4) + (.4 if args.evening else 0)
+ev100 = log2(args.aperture**2 * args.shutter * 100 / args.iso)
+scene.view_settings.exposure += log2(480) - ev100
 # The GLB contains the browser's material adaptations. The ambient lightmaps
 # are deliberately excluded here. Cycles traces direct and indirect light.
 for m in bpy.data.materials:
@@ -88,7 +99,8 @@ def light(name, kind, position, color, watts, size):
         lamp.angle = size
         ob.rotation_euler = Vector((.9,.65,-1)).to_track_quat('-Z','Y').to_euler()
     else:
-        lamp.shadow_soft_size = size
+        lamp.shape = 'DISK'
+        lamp.size = 2 * size
 
 scene.world = bpy.data.worlds.new('Sky')
 scene.world.use_nodes = True
@@ -104,7 +116,7 @@ bg.inputs['Strength'].default_value = .14 if args.evening else .34
 if not args.evening:
     light('Sun', 'SUN', (0,0,14), (1,.85,.69), 3.1, .07)
 for xyz, power, radius in json.loads(Path(__file__).with_name('fixtures.json').read_bytes()):
-    light('Fixture','POINT',xyz,(1,.56,.29),power*(1.15 if args.evening else .41),radius)
+    light('Fixture','AREA',xyz,(1,.56,.29),power*(1.15 if args.evening else .41),radius)
 
 def convert(values):
     x,y,z = values

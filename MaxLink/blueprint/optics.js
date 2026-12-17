@@ -155,10 +155,10 @@ const optics=(()=>{
   const room=$("look").value==="hdr"&&$("room").checked&&!!scene.environmentTexture;
   const panes=$("paneLight").checked;
   // Do not retain a frame across editor gizmos or transient overlays.
-  const samples=editor.active()&&!renderTools.saving()?0:+$("refine").value;
+  const samples=renderTools.architectural()?64:editor.active()&&!renderTools.saving()?0:+$("refine").value;
   const lens=[cam.uniqueId,w,h,cam.fov,cam.projectionPlaneTilt,...cam.getViewMatrix().m].join(",");
   const light=[visual.preset(),...sun.direction.asArray(),sun.intensity,scene.environmentIntensity,
-   scene.environmentTexture?.uniqueId,$("envAngle").value,indirect.generation(),indirect.level(),
+   scene.environmentTexture?.uniqueId,$("envAngle").value,indirect.generation(),indirect.level(),$("softness").value,$("areaLevel").value,
    scene.imageProcessingConfiguration.exposure,revision,room].join(",");
   if(owner!==cam||contact!==$("contact").checked||target!==samples){
    clearHistory();owner=cam;contact=$("contact").checked;target=samples;view="";

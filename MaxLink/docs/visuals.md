@@ -38,6 +38,14 @@ The directional light uses real-time shadow mapping against visible geometry. Op
 
 Blueprint Cinematic estimates [live reflected light](../blueprint/README.md#cinematic-walkthrough) on top of that base. The sun contributes while Live sunlight is active. Sky and fixture contributions change with the light preset. The result can lag behind the direct shadows as you drag. The browser keeps the standard lighting if the worker is unavailable. Use these views for visual comparison. They cannot measure illuminance or reproduce a V-Ray path trace.
 
+### Architectural stills in Blueprint
+
+Choose [Cinematic in the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&render=cinematic&room=1&area=100&soft=45). Use **Area lights** for the live disk emitters and **Soft shadows** to widen the penumbra as a shadow travels away from its caster. The baked contribution remains when you turn off the live lamps.
+
+For a consistent series, select **Manual exposure** and start at f/4, 1/60 s, ISO 200. Doubling ISO or exposure time brightens the image by one stop. Switching from f/4 to f/8 reduces exposure by two stops. EV100 is calculated as log₂(aperture² × 100 / (seconds × ISO)). These are relative settings for the web renderer. Existing exposure compensation still applies.
+
+**Architectural still · PNG** temporarily raises resolution and accumulates 64 samples, then restores the walkthrough. For full light transport use [the offline Cycles option](../blueprint/README.md#path-traced-stills). See [lighting and capture limits](../blueprint/README.md#architectural-lighting-and-stills) for both modes.
+
 ### A stationary Cinematic view
 
 1. [Open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&render=cinematic&room=1&transmit=1&samples=16) on desktop. Under **MaxLink render**, choose **Match Max camera**. Stop moving and wait for **Refined · 16 samples**.

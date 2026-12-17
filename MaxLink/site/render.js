@@ -2,7 +2,7 @@
 // MaxLink's real-time review and still renderer. One shared scene, so material
 // choices, the selected camera, doors and visible layers agree with the viewer.
 const renderTools=(()=>{
-    let capturing=false,grade=false,cinema=false,initialized=false,model=null,prior=null;
+    let architecture=false,capturing=false,grade=false,cinema=false,initialized=false,model=null,prior=null;
     const coarse=matchMedia("(pointer: coarse)");
     const supported=()=>engine.webGLVersion>=2&&!coarse.matches;
     const feedback=t=>$("renderNote").textContent=t;
@@ -11,6 +11,7 @@ const renderTools=(()=>{
         const high=$("renderQuality").value==="cinematic";
         $("qualityHint").textContent=high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":"";
         if($("bouncePanel")){
+            photo.controls();
             $("bouncePanel").hidden=!high||!highEnd();
             $("bounceValue").textContent=$("bounceLevel").value+"%";
         }
@@ -44,6 +45,7 @@ const renderTools=(()=>{
     function link(params){
         params.set("render",$("renderQuality").value);
         if($("bounceLevel")&&$("renderQuality").value==="cinematic"){
+            photo.write(params);
             params.set("bounce",$("bounceLevel").value);
             params.set("samples",$("refine").value);
             params.set("transmit",+$("paneLight").checked);
@@ -60,6 +62,7 @@ const renderTools=(()=>{
         const high=choice==="cinematic"&&highEnd();
         $("renderQuality").value=high?"cinematic":choice==="studio"||(!choice&&current?.showcase==="blueprint"&&supported())?"studio":"review";
         if($("bounceLevel")){
+            photo.read(params);
             const v=params.get("bounce"),n=params.get("samples");
             $("refine").value=["0","8","16","32"].includes(n)?n:"16";
             $("paneLight").checked=params.get("transmit")!=="0";
@@ -127,14 +130,18 @@ const renderTools=(()=>{
         if(restore)presentation.apply(old.pose);
         $("matchLens").textContent="Match Max camera";feedback("");
     }
-    async function save(){
+    async function save(fine=false){
         if(capturing||busy||navigating||film.running()||presentation.running()||audit.running()||!active)
             return feedback("Stop playback or wait for the model to load.");
         const button=$("saveStill"),limit=Math.min(engine.getCaps().maxTextureSize,4096);
         const w=engine.getRenderWidth(),h=engine.getRenderHeight();
-        const scale=Math.min(limit/Math.max(w,h),Math.sqrt(9400000/(w*h)),Number($("stillScale").value));
+        if(fine&&(!cinema||!engine.getCaps().textureHalfFloatRender||!engine.getCaps().texelFetch))
+            return feedback("Choose Cinematic on a desktop that supports refinement.");
+        const scale=Math.min((fine?3840:limit)/Math.max(w,h),Math.sqrt(9400000/(w*h)),fine?Infinity:Number($("stillScale").value));
         const width=Math.round(w*scale),height=Math.round(h*scale);
         const owner=active;
+        architecture=fine;
+        if($("archStill"))$("archStill").disabled=true;
         capturing=button.disabled=true;
         feedback("Rendering "+width+" × "+height+"…");
         try{
@@ -147,22 +154,30 @@ const renderTools=(()=>{
                 const finish=()=>{scene.onAfterRenderObservable.remove(observer);clearTimeout(timeout);};
                 const observer=scene.onAfterRenderObservable.add(()=>{
                     if(active!==owner||film.running()||navigating||busy){finish();reject(Error("Interrupted"));return;}
+                    if(fine){
+                        const state=optics.state();
+                        if(!cinema||state.failed){finish();reject(Error("Refinement interrupted"));return;}
+                        $("archHint").textContent=width+" × "+height+" · "+state.frames+" / 64";
+                        if(state.frames!==64){stable=0;return;}
+                    }
                     if(typeof indirect!=="undefined"&&!indirect.settled()){stable=0;return;}
                     if(typeof optics!=="undefined"&&!optics.settled()){stable=0;return;}
                     if(!scene.isReady()||$("bakedLight")?.disabled&&$("bakedLight").textContent.startsWith("Loading")){stable=0;return;}
                     if(++stable<5)return;
                     finish();canvas.toBlob(resolve,"image/png");
                 });
-                const limitMs=cinema&&$("refine")?25000+2000*Number($("refine").value):25000;
+                const limitMs=fine?240000:cinema&&$("refine")?25000+2000*Number($("refine").value):25000;
                 const timeout=setTimeout(()=>{finish();reject(Error("Timeout"));},limitMs);
             });
             if(!blob)throw Error("No pixels");
             const a=document.createElement("a");
-            a.href=URL.createObjectURL(blob);a.download="MaxLink-"+width+"x"+height+".png";a.click();
+            a.href=URL.createObjectURL(blob);a.download=(fine?"Blueprint-Architectural-":"MaxLink-")+width+"x"+height+".png";a.click();
             setTimeout(()=>URL.revokeObjectURL(a.href),15000);
             feedback("Saved "+width+" × "+height+" PNG");
         }catch{feedback("Capture interrupted. Try 1× with the view at rest.");}
         finally{
+            architecture=false;
+            if($("archStill")){$("archStill").disabled=false;$("archHint").textContent="64 samples · up to 3840 px";}
             capturing=button.disabled=false;
             if(!film.fixed()&&!navigating)engine.resize();
         }
@@ -193,7 +208,8 @@ const renderTools=(()=>{
         };
         $("lightPreset").addEventListener("change",controls);
         $("shade").addEventListener("change",updateSun);
-        $("saveStill").onclick=save;$("matchLens").onclick=lens;
+        if($("archStill"))photo.init(()=>save(true));
+        $("saveStill").onclick=()=>save();$("matchLens").onclick=lens;
         scene.onBeforeRenderObservable.add(()=>{
             if(!current||busy)return;
             if(model!==current){releaseLens(false);load(current);}
@@ -203,5 +219,5 @@ const renderTools=(()=>{
         $("shots").addEventListener("change",()=>releaseLens(false));
         engine.onResizeObservable.add(fitLens);
     }
-    return {init,link,readLink,restore,applySun,liveSun,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing};
+    return {init,link,readLink,restore,applySun,liveSun,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
 })();

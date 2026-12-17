@@ -129,3 +129,29 @@ for(const o of lights){
  assert.ok(roof>height/2+inch,'Roof clips fixture '+o.label);
 }
 console.log('PASS · planting, paths and exterior light mounts');
+
+// The west porch hip falls to 116 inches at the outer edge. At the
+// upper porch return, the infill board must stay under the sloped zinc.
+const roofNodes=nodes.filter(n=>n.getName()==='Shell roof');
+const trimNodes=nodes.filter(n=>n.getName()==='Joinery trim');
+const ray=(x,n,h,d)=>new Ray(new V(x*inch,h*inch,-n*inch),new V(...d));
+for(const x of [-191,-179,-161]){
+ const h=200-distance(ray(x,-12,200,[0,-1,0]),roofNodes)/inch;
+ assert(Math.abs(h-(116+(x+192)*29.7/89))<.01,'West hip gradient '+x);
+}
+for(const x of [116,134,150,168,175]){
+ const top=244-.25*(x-106);
+ const hit=distance(ray(x,481.65,310,[0,-1,0]),trimNodes);
+ assert(hit<Infinity&&310-hit/inch<=top-.5,'End panel breaks the roof at '+x);
+ assert(distance(ray(x,483,219,[0,0,1]),trimNodes)<2*inch,'Open end panel '+x);
+}
+for(const x of [198,225,254,274]){
+ const y=110+(283-x)*.25;
+ assert(distance(ray(x,286,y,[0,0,1]),trimNodes)<11*inch,'Porch return '+x);
+}
+const crown=distance(ray(171,479,270,[0,-1,0]),trimNodes);
+assert(crown/inch>44,'Upper crown above the zinc');
+const steel=nodes.filter(n=>n.getName()==='Joinery metal');
+assert(distance(ray(-6,462.5,405,[0,-1,0]),steel)<18*inch,'Flue cap');
+assert(distance(ray(-1.5,467,375,[0,-1,0]),steel)>20*inch,'Square flue corner');
+console.log('PASS · west hip, rear sloped panel, porch returns and round flue');

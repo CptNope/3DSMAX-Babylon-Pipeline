@@ -1,0 +1,18 @@
+<div id="bouncePanel" hidden>
+ <label>Indirect light <input type="range" id="bounceLevel" min="0" max="180" step="5" value="100" aria-label="Live indirect light"><output id="bounceValue" for="bounceLevel">100%</output></label>
+ <small id="bounceStatus" role="status"></small>
+ <label>Area lights <input type="range" id="areaLevel" min="0" max="200" step="5" value="100"><output id="areaValue" for="areaLevel">100%</output></label>
+ <label>Soft shadows <input type="range" id="softness" min="0" max="100" step="5" value="45"><output id="softValue" for="softness">45%</output></label>
+ <label><input id="paneLight" type="checkbox" checked> Glass transmission</label>
+ <label><input id="manualPhoto" type="checkbox"> Manual exposure</label>
+ <div id="photoControls" hidden>
+  <label>Aperture <select id="fstop"><option value="1.4">f/1.4</option><option value="2">f/2</option><option value="2.8">f/2.8</option><option value="4" selected>f/4</option><option value="5.6">f/5.6</option><option value="8">f/8</option><option value="11">f/11</option><option value="16">f/16</option></select></label>
+  <label>Shutter <select id="shutter"><option value="8">1/8 s</option><option value="15">1/15 s</option><option value="30">1/30 s</option><option value="60" selected>1/60 s</option><option value="125">1/125 s</option><option value="250">1/250 s</option><option value="500">1/500 s</option><option value="1000">1/1000 s</option></select></label>
+  <label>ISO <select id="sensitivity"><option>50</option><option>100</option><option selected>200</option><option>400</option><option>800</option><option>1600</option><option>3200</option></select></label>
+  <small id="photoReadout"></small>
+ </div>
+ <label>Refine still view <select id="refine"><option value="0">Off</option><option value="8">8 samples</option><option value="16" selected>16 samples</option><option value="32">32 samples</option></select></label>
+ <small id="refineStatus"></small>
+ <button id="archStill" type="button">Architectural still · PNG</button>
+ <small id="archHint">64 samples · up to 3840 px</small>
+</div>
