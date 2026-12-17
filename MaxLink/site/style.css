@@ -87,9 +87,31 @@ body.dropping #view{cursor:crosshair}
 }
 @media(max-width:365px){header #assetToggle svg{display:none}header #follow{padding:0 3px;font-size:12px}}
 @media(max-height:490px) and (max-width:950px),(min-width:670px) and (max-width:950px) and (max-height:680px){
- body.arranging{grid-template-columns:232px minmax(0,1fr);grid-template-rows:42px minmax(0,1fr)}
+ body.arranging{grid-template-columns:min(268px,38vw) minmax(0,1fr);grid-template-rows:42px minmax(0,1fr)}
+ body.arranging main .bar{gap:2px;padding:3px 6px;flex-wrap:wrap}
+ body.arranging main .bar button{font-size:13px;white-space:nowrap;padding-inline:6px}
+ body.arranging main .bar h1{font-size:17px}
+ body.arranging main .bar #look{font-size:13px}
+ #library #filters input{font-size:13px}
+ #library #filters select{flex-basis:42%;font-size:12px}
  body.arranging #library{grid-row:2;padding-inline:16px}
- #stock{display:grid}
+ #stock{display:grid;scroll-snap-type:none}
+ #stock .sample{width:calc(100% - 6px);height:50px}
+}
+@media(max-height:490px) and (max-width:669px){
+ body.arranging{grid-template-columns:min(224px,46vw) minmax(0,1fr)}
+ body.arranging #library{padding-inline:8px}
+ body.arranging main .bar h1{display:none}
+ body.arranging main .bar{justify-content:space-between}
+ body.arranging main .bar #look{position:static;max-width:110px}
+ #library #filters{flex-wrap:wrap}
+ #library #filters :is(input,select){flex-basis:100%;min-height:34px}
+ #library #filters select{font-size:13px}
+ #library .shelfHead,#library #assetModes button{height:34px;min-height:34px}
+ #library #surfaceFields #surfaceTarget{min-height:34px}
+ #library #assetModes{gap:0}
+ #library #assetModes button{padding-inline:3px}
+ #library #stock button{white-space:normal}
 }
 :root{--paper:#f9fbfc;--ink:#131416;--secondary:#565f63;--line:#e1e6e8;--teal:#1b6c80}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:grid;height:100dvh;grid-template:48px minmax(0,1fr) / 248px minmax(0,1fr);font-variant-numeric:tabular-nums}
