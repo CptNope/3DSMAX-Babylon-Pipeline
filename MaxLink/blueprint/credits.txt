@@ -75,6 +75,12 @@ corner sink, shower, hearth and new bedding. The books and
 fluted vase from the MaxLink collection are CC0. See
 tour/vendor/collection.txt for the collection credits.
 
+The generated model gallery shows four views of each of the 37 published
+Blueprint models and 35 additional design studies. Gallery images by Jeremy
+Anderson are included in the CC BY-SA 4.0 adaptation. Study meshes remain
+private. The generated book stack study is distinct from the CC0 books
+used in the walkthrough.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

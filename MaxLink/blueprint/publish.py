@@ -215,4 +215,6 @@ body.presenting #view:focus{outline:none}
     for asset in (tour / "vendor").glob("bp-*.glb"):
         preview = asset.with_suffix(".webp")
         shutil.copyfile(source("thumbs/" + preview.name), preview)
+    from blueprint.gallery import publish_gallery
+    publish_gallery(output, source)
     print("Blueprint House walkthrough", enriched["hash"])

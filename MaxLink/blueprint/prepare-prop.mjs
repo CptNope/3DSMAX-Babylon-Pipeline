@@ -39,6 +39,42 @@ if(repair.size){
  }
  console.log('Repaired normals',repair.size);
 }
+// A collapsed UV island can leave a zero tangent even when normals are
+// valid. Borrow the closest aligned frame from the same triangle, keeping
+// the authored handedness and projecting onto the local tangent plane.
+const tangents=prim.getAttribute('TANGENT')?.getArray();
+if(tangents&&normals){
+ const missing=new Map();
+ for(let i=0;i<tangents.length;i+=4){
+  if(Math.hypot(tangents[i],tangents[i+1],tangents[i+2])<1e-8)
+   missing.set(i/4,{axis:new Vector3(),score:-Infinity});
+ }
+ if(missing.size){
+  const indices=prim.getIndices().getArray();
+  for(let i=0;i<indices.length;i++){
+   const j=indices[i],best=missing.get(j);
+   if(!best)continue;
+   const n=new Vector3().fromArray(normals,3*j).normalize();
+   const start=i-i%3;
+   for(let k=start;k<start+3;k++){
+    const other=indices[k];
+    if(missing.has(other))continue;
+    const t=new Vector3().fromArray(tangents,4*other).projectOnPlane(n);
+    const aligned=tangents[4*other+3]===tangents[4*j+3];
+    const score=(aligned?3:0)+n.dot(new Vector3().fromArray(normals,3*other));
+    if(t.lengthSq()>1e-8&&score>best.score){
+     best.axis.copy(t).normalize();
+     best.score=score;
+    }
+   }
+  }
+  for(const [j,{axis}] of missing){
+   if(!axis.lengthSq())throw Error('No usable tangent at vertex '+j);
+   axis.toArray(tangents,4*j);
+  }
+  console.log('Repaired tangents',missing.size);
+ }
+}
 await MeshoptSimplifier.ready;
 await doc.transform(weld(),simplify({simplifier:MeshoptSimplifier,
  ratio:Math.min(1,3*Number(budget)/prim.getIndices().getCount()),error:.012}),prune());

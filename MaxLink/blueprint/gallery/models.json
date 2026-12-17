@@ -1,0 +1,271 @@
+{
+  "rocker": {
+    "view": 1,
+    "note": "Look for the pair of oak rockers on the porch."
+  },
+  "blush": {
+    "name": "Blush hydrangea",
+    "category": "Plants"
+  },
+  "pendant": {
+    "view": 3
+  },
+  "sofa": {
+    "view": 2,
+    "note": "In the walkthrough the loose cushions have their own editable finish."
+  },
+  "suv": {
+    "view": 8,
+    "note": "The car follows the slope of the driveway."
+  },
+  "stoneware": {
+    "view": 4
+  },
+  "crabapple": {
+    "name": "Blossoming apple",
+    "category": "Trees"
+  },
+  "clawtub": {
+    "view": 11
+  },
+  "woodstove": {
+    "view": 2
+  },
+  "fig": {
+    "view": 2
+  },
+  "wicker": {
+    "view": 1
+  },
+  "glasslamp": {
+    "view": 6
+  },
+  "reading": {
+    "view": 2
+  },
+  "logbasket": {
+    "view": 2
+  },
+  "platform": {
+    "view": 6
+  },
+  "citrus": {
+    "view": 3
+  },
+  "dresser": {
+    "view": 4
+  },
+  "bedside": {
+    "view": 6
+  },
+  "floorlamp": {
+    "view": 2
+  },
+  "guest": {
+    "view": 12
+  },
+  "snake": {
+    "view": 2
+  },
+  "swing": {
+    "view": 12
+  },
+  "rug": {
+    "view": 2
+  },
+  "lantern": {
+    "view": 1
+  },
+  "porchlight": {
+    "view": 8
+  },
+  "fan": {
+    "view": 6,
+    "note": "A light mask makes the globe glow independently of the walnut blades."
+  },
+  "spot": {
+    "view": 5
+  },
+  "schoolhouse": {
+    "view": 3
+  },
+  "sconce": {
+    "view": 2
+  },
+  "fridge": {
+    "view": 3,
+    "note": "The fitted model adds separate steel panels and dark door seals."
+  },
+  "range": {
+    "view": 3,
+    "note": "The fitted model has separate finishes for its metal panels and controls."
+  },
+  "washer": {
+    "view": 3
+  },
+  "pedsink": {
+    "view": 11
+  },
+  "alcovetub": {
+    "view": 11
+  },
+  "toilet2pc": {
+    "view": 11
+  },
+  "wc": {
+    "view": 11
+  },
+  "riser": {
+    "view": 11
+  },
+  "towel": {
+    "view": 11,
+    "note": "Nickel posts support the towel. The rail and fabric can be refinished separately."
+  },
+  "roll": {
+    "view": 11
+  },
+  "chair": {
+    "name": "Walnut dining chair",
+    "category": "Furniture",
+    "note": "The dining chairs in the walkthrough have separate finishes for the frame and seat."
+  },
+  "table": {
+    "name": "Round oak dining table",
+    "category": "Furniture",
+    "note": "The walkthrough uses a table with a separately editable top and legs."
+  },
+  "coffee": {
+    "name": "Walnut coffee table",
+    "category": "Furniture",
+    "note": "The lower shelf needs more clearance before placement."
+  },
+  "suite": {
+    "name": "Main upholstered bed",
+    "category": "Furniture",
+    "note": "The headboard and bedding need another pass. The walkthrough uses separate fabrics and cushions."
+  },
+  "vessels": {
+    "name": "Fluted stoneware pair",
+    "category": "Decor",
+    "note": "The ivory vase has a closed top. The walkthrough uses a different set of vessels."
+  },
+  "books": {
+    "name": "Stack of art books",
+    "category": "Decor",
+    "note": "The coffee table in the walkthrough uses a separate set of CC0 books."
+  },
+  "print": {
+    "name": "Framed farmhouse print",
+    "category": "Decor",
+    "note": "A study for framed artwork. The house in the print needs to be reoriented."
+  },
+  "curtain": {
+    "name": "Sheer drapery",
+    "category": "Decor",
+    "note": "The fitted sheers in the walkthrough have separate fabric and rod finishes."
+  },
+  "cubicle": {
+    "name": "Corner shower",
+    "category": "Bath",
+    "note": "The fitted shower screen in the walkthrough uses transparent glass."
+  },
+  "tap": {
+    "name": "Nook mixer tap",
+    "category": "Fixtures"
+  },
+  "mixer": {
+    "name": "Vanity mixer tap",
+    "category": "Bath"
+  },
+  "hydrangea": {
+    "name": "Ivory hydrangea",
+    "category": "Plants"
+  },
+  "lavender": {
+    "name": "French lavender",
+    "category": "Plants"
+  },
+  "sage": {
+    "name": "Purple garden sage",
+    "category": "Plants"
+  },
+  "boxround": {
+    "name": "Round boxwood",
+    "category": "Plants"
+  },
+  "boxlow": {
+    "name": "Low boxwood",
+    "category": "Plants",
+    "note": "These dense leaves obscure the branching. The garden uses lighter foliage."
+  },
+  "silver": {
+    "name": "Silver birch",
+    "category": "Trees"
+  },
+  "birch": {
+    "name": "Paper birch",
+    "category": "Trees"
+  },
+  "chestnut": {
+    "name": "Horse chestnut",
+    "category": "Trees"
+  },
+  "cherry": {
+    "name": "Sweet cherry",
+    "category": "Trees"
+  },
+  "dogwood": {
+    "name": "White dogwood",
+    "category": "Trees"
+  },
+  "cedar": {
+    "name": "White cedar",
+    "category": "Trees"
+  },
+  "redbud": {
+    "name": "Eastern redbud",
+    "category": "Trees"
+  },
+  "redbudpink": {
+    "name": "Flowering redbud",
+    "category": "Trees"
+  },
+  "oak": {
+    "name": "White oak",
+    "category": "Trees"
+  },
+  "apple": {
+    "name": "Orchard apple",
+    "category": "Trees"
+  },
+  "shortpine": {
+    "name": "Young pine",
+    "category": "Trees"
+  },
+  "whitepine": {
+    "name": "White pine",
+    "category": "Trees"
+  },
+  "grove": {
+    "name": "Woodland tree",
+    "category": "Trees"
+  },
+  "pine": {
+    "name": "Mature pine",
+    "category": "Trees"
+  },
+  "grass": {
+    "name": "Green meadow grass",
+    "category": "Plants"
+  },
+  "oats": {
+    "name": "Flowering oat grass",
+    "category": "Plants"
+  },
+  "meadow": {
+    "name": "Golden meadow tuft",
+    "category": "Plants",
+    "note": "The crossed grass planes still show their backing. This study needs a transparency mask."
+  }
+}

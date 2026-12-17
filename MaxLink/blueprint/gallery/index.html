@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generated models · Blueprint House · MaxLink</title>
+<meta name="description" content="Explore {{total}} generated models for Blueprint House from four angles. Compare design studies with the {{used}} models used in the walkthrough.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="gallery.css">
+<script defer src="gallery.js"></script>
+</head>
+<body id="top">
+<header>
+ <a class="brand" href="../../overview/"><svg viewBox="0 0 30 30" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</a>
+ <nav aria-label="MaxLink"><a href="../../overview/">Overview</a><a href="../library/">Asset library</a></nav>
+ <a class="tour" href="../tour/">Blueprint House <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+ <div class="intro">
+  <h1>Generated models</h1>
+  <p>Explore {{total}} models made for Blueprint House. Open a model to compare four angles and see how it fits the project.</p>
+ </div>
+ <form id="filters" role="search" hidden>
+  <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+   <input type="search" id="query" aria-label="Search models" placeholder="Search models" maxlength="80">
+  </label>
+  <fieldset><legend>Collection</legend>
+   <button type="button" data-group="all" aria-pressed="true">All models <span>{{total}}</span></button>
+   <button type="button" data-group="house" aria-pressed="false">In walkthrough <span>{{used}}</span></button>
+   <button type="button" data-group="study" aria-pressed="false">Design studies <span>{{studies}}</span></button>
+  </fieldset>
+  <label class="category">Category<select id="category"><option value="">All categories</option>{{categories}}</select></label>
+  <button class="reset" type="reset" hidden>Clear filters</button>
+ </form>
+ <div class="collection">
+  <div class="bar"><span role="status" id="results">{{total}} models</span><a href="#process">How they were made</a></div>
+  <div class="grid">{{cards}}</div>
+  <p id="empty" hidden>No models match these filters. <button type="button">Show all models</button></p>
+  <footer id="process">
+   <h2>From a concept to a room</h2>
+   <p>Jeremy Anderson used ComfyUI to generate concept images with MOSS-Image and turn them into textured meshes with TRELLIS.2. Each preview shows the mesh from four angles. The latest batch added 61 designs to 11 earlier models.</p>
+   <p>For the walkthrough, {{used}} designs were fitted to the house and optimized for the web. The other {{studies}} are studies, including alternatives to the furniture, fittings and planting. Their previews show where further work is needed.</p>
+   <p>Blueprint House adapts Jay Osborne’s <cite>American Farmhouse</cite>. Visualization direction and generated props by Jeremy Anderson. Gallery images and published Blueprint models are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="../credits.txt">Credits and changes</a></p>
+   <a href="#top">Back to top</a>
+  </footer>
+ </div>
+</main>
+<dialog aria-labelledby="title">
+ <div class="head"><span id="position"></span><button id="close" autofocus aria-label="Close model">×</button></div>
+ <div class="detail">
+  <div>
+   <div id="stage" class="photo"><img id="large" alt=""></div>
+   <div id="angles" role="group" aria-label="Model angle"></div>
+  </div>
+  <section>
+   <div id="kind"></div><h2 id="title"></h2>
+   <p id="placement"></p><p id="note"></p>
+   <div id="actions">
+    <a id="place">Place in Blueprint House ↗</a>
+    <a id="download" download>Download GLB</a>
+    <a href="../credits.txt">Credits · CC BY-SA 4.0</a>
+   </div>
+   <button id="copy">Copy model link</button><span role="status" id="feedback"></span>
+  </section>
+ </div>
+ <div class="step"><button id="prev">← Previous model</button><button id="next">Next model →</button></div>
+</dialog>
+</body></html>
