@@ -3,6 +3,7 @@ export { default as makeQR } from "qrcode-generator";
 export { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 export { Engine } from "@babylonjs/core/Engines/engine.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+export { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 export { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 export { RGBE_ReadHeader } from "@babylonjs/core/Misc/HighDynamicRange/hdr.js";
 export { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";

@@ -1,6 +1,6 @@
 "use strict";
 const library=(()=>{
-    const labels={armchair:"Armchair",bench:"Bench",cypress:"Cypress",shrub:"Shrub"};
+    const labels=Object.fromEntries(Object.entries(assetRules.catalog).map(([id,[label]])=>[id,label]));
     const empty=()=>({version:1,rules:[],substitutions:[]});
     const models=new Map(),placed=new Map(),replaced=new Map(),history=[];
     const open=()=>!$("library").hidden;
@@ -46,24 +46,97 @@ const library=(()=>{
         }
         return el;
     }
+    const pending=new Map();
+    let surfaces=false,surfaceTap=null;
+    // Present the mapped finishes first without renumbering saved choices.
+    const picks=()=>surfaces?textures.catalog.map((entry,id)=>[id,entry])
+        .sort(([a],[b])=>Number(a<8)-Number(b<8)):Object.entries(assetRules.catalog);
+    function filter(){
+        const terms=$("stockSearch").value.toLowerCase().trim().split(/\s+/),family=$("stockCategory").value;
+        let n=0;
+        for(const b of $("stock").children){
+            b.hidden=!!(family&&b.dataset.family!==family)||!terms.every(t=>b.dataset.tags.includes(t));
+            if(!b.hidden)n++;
+        }
+        $("stockCount").textContent=n+(surfaces?" finish"+(n===1?"":"es"):" model"+(n===1?"":"s"));
+        $("stockReset").hidden=n>0;
+        $("stock").scrollTop=$("stock").scrollLeft=0;
+    }
+    function grid(){
+        const entries=picks();
+        $("stockSearch").value="";
+        $("stockSearch").placeholder=surfaces?"Search finishes":"Search models";
+        $("stockCategory").replaceChildren(new Option("All types",""),
+            ...[...new Set(entries.map(([,entry])=>entry[1]))].map(name=>new Option(name,name)));
+        $("stock").replaceChildren(...entries.map(([id,entry])=>{
+            const [label,family]=entry,b=document.createElement("button"),name=document.createElement("span");
+            b.type="button";name.textContent=label;
+            b.dataset.tags=entry.join(" ").toLowerCase();b.dataset.family=family;
+            if(surfaces){
+                b.dataset.finish=id;b.append(textures.swatch(id));
+                b.onclick=()=>{presentation.preview(id);syncSurface();};
+            }else{
+                b.dataset.preset=id;
+                if(assetRules.detailed[id]){
+                    const img=new Image();img.alt="";img.draggable=false;img.src="vendor/"+id+".webp";
+                    b.append(img);
+                }else b.append(thumbnail(models.get(id)[0]));
+                b.onclick=()=>arm(id);
+                b.ondragstart=e=>{
+                    if(replace){e.preventDefault();return;}
+                    arm(id);
+                    e.dataTransfer.setData("application/x-maxlink-preset",id);e.dataTransfer.effectAllowed="copy";
+                };
+            }
+            b.append(name);
+            return b;
+        }));
+        filter();
+    }
+    function syncSurface(){
+        const target=$("surfaceTarget"),choice=presentation.finishChoice(),missing=!target.options.length;
+        target.value=$("material").value;
+        $("surfaceKeep").checked=$("retain").checked;
+        $("surfaceKeep").disabled=target.disabled=missing;
+        $("surfaceReset").disabled=missing||choice<0;
+        for(const b of $("stock").children){
+            const id=Number(b.dataset.finish);
+            b.disabled=missing||($("texture").disabled&&id>=5);
+            b.setAttribute("aria-pressed",String(id===choice));
+        }
+        $("surfaceHint").textContent=missing?"No named, opaque materials in this view.":
+            $("texture").disabled?"Only paint is available. Textures need UV channel 1.":
+            (choice<0?"Original":textures.catalog[choice][0])+" · Tap a surface or select a material above.";
+    }
+    function switchMode(mode){
+        stopDrag(true);
+        const was=surfaces;
+        surfaces=mode==="materials";replace=mode==="replace";
+        if(was!==surfaces&&models.size)grid();
+        select(null);
+    }
     async function populate(){
         const assets=await B.SceneLoader.LoadAssetContainerAsync("./","vendor/library.glb",scene,undefined,".glb");
-        const shelf=document.createDocumentFragment();
         for(const id of assetRules.presets){
+            if(assetRules.detailed[id])continue;
             const mesh=assets.meshes.find(n=>n.name===id);
             if(!mesh?.geometry)throw Error("Missing starter model.");
-            const tile=document.createElement("button"),name=document.createElement("span");
-            tile.type="button";tile.dataset.preset=id;tile.draggable=true;tile.setAttribute("aria-pressed","false");
-            name.textContent=labels[id];tile.append(thumbnail(mesh),name);
-            tile.onclick=()=>arm(id);
-            tile.ondragstart=e=>{
-                if(replace){e.preventDefault();return;}
-                arm(id);
-                e.dataTransfer.setData("application/x-maxlink-preset",id);e.dataTransfer.effectAllowed="copy";
-            };
-            shelf.append(tile);models.set(id,mesh);
+            models.set(id,[mesh]);
         }
-        $("stock").replaceChildren(shelf);
+        grid();
+    }
+    function fetchModel(id){
+        if(models.has(id))return Promise.resolve();
+        if(!pending.has(id)){
+            const request=B.SceneLoader.LoadAssetContainerAsync("./","vendor/"+id+".glb",scene,undefined,".glb")
+                .then(assets=>{
+                    const parts=assets.meshes.filter(m=>m.geometry&&m.getTotalVertices());
+                    if(!parts.length)throw Error("Missing geometry.");
+                    models.set(id,parts);
+                }).finally(()=>pending.delete(id));
+            pending.set(id,request);
+        }
+        return pending.get(id);
     }
     async function ensure(){
         if(!loading){
@@ -73,10 +146,14 @@ const library=(()=>{
         await loading;
     }
     function make(row){
-        const src=models.get(row.preset),mesh=new B.Mesh("Layout / "+targetName(row),scene);
-        src.geometry.applyToMesh(mesh);mesh.material=src.material;
-        mesh.receiveShadows=true;mesh.checkCollisions=true;mesh.isPickable=true;
-        return mesh;
+        let root;
+        for(const src of models.get(row.preset)){
+            const mesh=new B.Mesh((root?"Part / ":"Layout / ")+targetName(row),scene);
+            src.geometry.applyToMesh(mesh);mesh.material=src.material;
+            mesh.receiveShadows=true;mesh.checkCollisions=true;mesh.isPickable=true;
+            if(root)mesh.parent=root;else root=mesh;
+        }
+        return root;
     }
     function position(mesh,row){
         mesh.position.copyFromFloats(...row.at);mesh.scaling.setAll(row.scale);
@@ -100,7 +177,7 @@ const library=(()=>{
         const y=axes.map(a=>a.normalize().y),k=y.map(Math.abs).indexOf(Math.max(...y.map(Math.abs)));
         const box=target.getBoundingInfo().boundingBox,extent=box.extendSize.asArray()[k];
         if(!extent)return;
-        const height=2*models.get(row.preset).getBoundingInfo().boundingBox.extendSize.y;
+        const height=Math.max(...models.get(row.preset).map(m=>m.getBoundingInfo().boundingBox.maximum.y));
         const up=[0,0,0];up[k]=Math.sign(y[k]);
         const u=V.FromArray(up),x=k===0?new V(0,0,1):new V(1,0,0),z=V.Cross(x,u);
         // Cancel the target's non-uniform scaling before turning the asset.
@@ -127,15 +204,22 @@ const library=(()=>{
     function render(){
         clear();
         if(!models.size||suspended||!active||!items().length)return;
+        const missing=[...new Set(items().map(r=>r.preset).filter(id=>!models.has(id)))];
+        if(missing.length){
+            const origin=key;
+            Promise.all(missing.map(fetchModel)).then(()=>{
+                if(key===origin){render();lighting();update();}
+            }).catch(()=>say("Download failed. Reopen Assets to retry."));
+        }
         const nodes=new Set(active.meshes.map(m=>m.name));
         for(const row of layout.rules){
-            if(nodes.has(row.node))continue;
+            if(nodes.has(row.node)||!models.has(row.preset))continue;
             const mesh=make(row);position(mesh,row);placed.set(row,mesh);
         }
         if(layout.substitutions.length){
             for(const target of candidates()){
                 const row=assetRules.match(target.name,layout.substitutions);
-                if(row)substitute(target,row);
+                if(row&&models.has(row.preset))substitute(target,row);
             }
         }
     }
@@ -166,6 +250,7 @@ const library=(()=>{
     }
     function status(){
         if(!models.size)return;
+        if(items().some(r=>pending.has(r.preset)))return say("Loading model…");
         if(replace){
             const prefix=$("assetPrefix").value.trim();
             const n=count(prefix);
@@ -178,8 +263,17 @@ const library=(()=>{
     }
     function update(){
         $("replaceFields").hidden=!replace;
-        $("placeMode").setAttribute("aria-pressed",String(!replace));
+        $("placeMode").setAttribute("aria-pressed",String(!replace&&!surfaces));
         $("replaceMode").setAttribute("aria-pressed",String(replace));
+        $("materialMode").setAttribute("aria-pressed",String(surfaces));
+        $("assetAction").hidden=surfaces;
+        $("surfaceFields").hidden=$("surfaceHint").hidden=!surfaces;
+        if(surfaces){
+            document.body.classList.remove("dropping");
+            $("surfaceTarget").replaceChildren(...Array.from($("material").options,o=>new Option(o.text,o.value)));
+            syncSurface();
+            return;
+        }
         for(const btn of $("stock").children){
             btn.setAttribute("aria-pressed",String(btn.dataset.preset===preset));btn.draggable=!replace;
         }
@@ -215,6 +309,7 @@ const library=(()=>{
         if(!open())return;
         if(!replace)select(null);
         preset=id;armed=!replace;moving=false;update();
+        fetchModel(id).catch(()=>say("Download failed. Choose the model to retry."));
     }
     function applyRule(){
         try{
@@ -228,9 +323,14 @@ const library=(()=>{
     function hit(x,y,ground){
         const box=canvas.getBoundingClientRect();
         const own=new Set(placed.values()),base=new Set(active.meshes);
+        // Allow decor on placed and replacement tables. Exclude the moving object.
+        if(ground){
+            for(const [row,root] of placed)if(row!==selected)base.add(root);
+            for(const {mesh} of replaced.values())base.add(mesh);
+        }
         const result=scene.pick(x-box.left,y-box.top,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&
-            (ground?base.has(m):own.has(m)));
-        if(!ground)return [...placed].find(([,m])=>m===result?.pickedMesh)?.[0];
+            (ground?base.has(m)||base.has(m.parent):own.has(m)||own.has(m.parent)));
+        if(!ground)return [...placed].find(([,m])=>m===result?.pickedMesh||m===result?.pickedMesh?.parent)?.[0];
         const normal=result?.getNormal(true);
         if(!result?.pickedPoint||!normal||normal.y<.72)return null;
         return result.pickedPoint.asArray().map(round);
@@ -265,7 +365,11 @@ const library=(()=>{
         $("library").hidden=false;$("assetToggle").setAttribute("aria-expanded","true");
         document.body.classList.add("arranging");
         engine.resize();
-        try{await ensure();update();}
+        try{
+            await ensure();
+            if(items().some(r=>!models.has(r.preset)))render();
+            update();
+        }
         catch{say("Models unavailable. Close and reopen Assets to retry.");}
     }
     function stopDrag(cancel){
@@ -284,8 +388,17 @@ const library=(()=>{
     function init(){
         $("assetToggle").onclick=()=>open()?close():show();
         $("assetDone").onclick=close;
-        $("placeMode").onclick=()=>{replace=false;select(null);};
-        $("replaceMode").onclick=()=>{replace=true;select(null);};
+        $("placeMode").onclick=()=>switchMode("place");
+        $("replaceMode").onclick=()=>switchMode("replace");
+        $("materialMode").onclick=()=>switchMode("materials");
+        $("stockSearch").oninput=$("stockCategory").onchange=filter;
+        $("stockReset").onclick=()=>{$("stockSearch").value=$("stockCategory").value="";filter();};
+        $("surfaceTarget").onchange=e=>{presentation.selectMaterial(e.target.value);syncSurface();};
+        $("surfaceReset").onclick=()=>{presentation.preview(-1);syncSurface();};
+        $("surfaceKeep").onchange=e=>{
+            $("retain").checked=e.target.checked;
+            $("retain").dispatchEvent(new Event("change"));syncSurface();
+        };
         $("assetPrefix").oninput=status;
         $("applyRule").onclick=applyRule;
         $("moveAsset").onclick=()=>{moving=!moving;update();};
@@ -327,6 +440,7 @@ const library=(()=>{
         });
         canvas.addEventListener("pointerdown",e=>{
             if(!open()||replace||!e.isPrimary||e.button!==0||busy)return;
+            if(surfaces){surfaceTap={id:e.pointerId,x:e.clientX,y:e.clientY};return;}
             const row=armed||moving?null:hit(e.clientX,e.clientY,false);
             if(!row&&!armed&&!moving)return;
             e.stopImmediatePropagation();e.preventDefault();canvas.setPointerCapture(e.pointerId);
@@ -344,6 +458,17 @@ const library=(()=>{
             }
         },true);
         canvas.addEventListener("pointerup",e=>{
+            if(surfaceTap?.id===e.pointerId){
+                const {x,y}=surfaceTap;surfaceTap=null;
+                if(!open()||!surfaces||Math.hypot(x-e.clientX,y-e.clientY)>5)return;
+                const rect=canvas.getBoundingClientRect(),pick=scene.pick(x-rect.left,y-rect.top);
+                const name=presentation.materialName(pick?.pickedMesh?.material);
+                if(name){
+                    if(name!==$("material").value)presentation.selectMaterial(name);
+                    syncSurface();
+                }else $("surfaceHint").textContent="Choose a named, opaque scene material from the list.";
+                return;
+            }
             if(!drag||e.pointerId!==drag.id)return;
             e.stopImmediatePropagation();
             if(!drag.row)drop(e.clientX,e.clientY);
@@ -376,9 +501,10 @@ const library=(()=>{
         for(const id of ["vr","walk","present","play","more","reset","next","prev"])
             $(id).addEventListener("click",close,true);
         $("shots").addEventListener("change",close,true);
-        window.addEventListener("hashchange",()=>{if(wantsEditor())show();});
+        window.addEventListener("hashchange",()=>{if(wantsEditor()){switchMode(editorMode());show();}});
     }
-    const wantsEditor=()=>new URLSearchParams(location.hash.slice(1)).get("assets")==="1";
+    const editorMode=()=>new URLSearchParams(location.hash.slice(1)).get("assets");
+    const wantsEditor=()=>["1","materials"].includes(editorMode());
     function load(data,first){
         suspended=false;
         if(first){
@@ -393,15 +519,16 @@ const library=(()=>{
             ensure().then(()=>{if(origin===key){render();lighting();update();}})
                 .catch(()=>say("Could not load saved models."));
         }
-        if(first&&wantsEditor()&&!client.presenting())show();
+        if(first&&wantsEditor()&&!client.presenting()){switchMode(editorMode());show();}
+        else if(open())update();
     }
     function suspend(on){
         suspended=on;
         if(on){close();clear();}else render();
     }
     function cast(generator){
-        for(const mesh of placed.values())generator.addShadowCaster(mesh,false);
-        for(const {mesh} of replaced.values())generator.addShadowCaster(mesh,false);
+        for(const mesh of placed.values())generator.addShadowCaster(mesh,true);
+        for(const {mesh} of replaced.values())generator.addShadowCaster(mesh,true);
     }
     return {init,load,close,cast,suspend,render,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
 })();

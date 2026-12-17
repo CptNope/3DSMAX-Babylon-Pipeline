@@ -18,16 +18,19 @@ async function check(){
             p.on("response",r=>{if(r.status()>=400)errors.push(r.url());});
             await p.goto(url+"#assets=1");
             const ready=()=>p.waitForFunction(()=>typeof current!=="undefined"&&current&&!busy&&
-                $("stock").children.length===4&&scene.isReady(),null,{timeout:90000});
+                $("stock").children.length===14&&scene.isReady(),null,{timeout:90000});
             await ready();
             const editor=()=>p.evaluate(()=>scene.meshes.filter(m=>m.name.startsWith("Layout / ")).length);
             const tap=async selector=>mobile?p.tap(selector):p.click(selector);
             const floor=async()=>p.evaluate(()=>{
                 const box=canvas.getBoundingClientRect();
                 for(let y=.44;y<.92;y+=.012)for(let x=.21;x<.82;x+=.025){
-                    const hit=scene.pick(x*box.width,y*box.height,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&active.meshes.includes(m));
-                    if(hit?.getNormal(true)?.y>.8&&hit.pickedMesh.name.startsWith("Floor"))
-                        return {x:Math.round(x*box.width),y:Math.round(y*box.height)};
+                    // Choose a patch of floor away from edges. Native drops round to whole pixels.
+                    const px=Math.round(x*box.width),py=Math.round(y*box.height);
+                    if([[0,0],[-2,-2],[2,-2],[-2,2],[2,2]].every(([dx,dy])=>{
+                        const hit=scene.pick(px+dx,py+dy,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&active.meshes.includes(m));
+                        return hit?.getNormal(true)?.y>.8&&hit.pickedMesh.name.startsWith("Floor");
+                    }))return {x:px,y:py};
                 }
             });
             const pos=await floor();
@@ -71,9 +74,45 @@ async function check(){
             await tap("#compareRevs");await p.waitForSelector("#revisionBar");
             assert.equal(await editor(),0);
             await tap("#reviewDone");assert.equal(await editor(),3);
+            await tap("#assetToggle");
+            await tap("#clearLayout");
+            await tap("#placeMode");
+            await p.selectOption("#stockCategory","Decor");
+            assert.equal(await p.locator("#stock button:visible").count(),4);
+            await p.fill("#stockSearch","terracotta");
+            await tap("#stockReset");
+            await p.fill("#stockSearch","POTTED");
+            await tap('[data-preset="planter"]');
+            const spot=await floor();
+            if(mobile)await p.locator("#view").tap({position:spot});
+            else await p.locator("#view").click({position:spot});
+            await p.waitForFunction(()=>scene.meshes.some(m=>m.name.startsWith("Layout / Potted plant")&&
+                m.getChildMeshes().length&&m.material.albedoTexture?.isReady()));
+            await p.reload();await ready();
+            await p.waitForFunction(()=>scene.meshes.some(m=>m.name.startsWith("Layout / Potted plant")));
+            await tap("#materialMode");
+            assert.equal(await p.locator("#stock button").count(),24);
+            await p.selectOption("#surfaceTarget","oak");
+            await p.fill("#stockSearch","indigo linen");
+            assert.equal(await p.locator("#stock button:visible").count(),1);
+            await tap("#surfaceKeep");
+            await tap('[data-finish="15"]');
+            await p.waitForFunction(()=>{
+                const m=active.materials.find(m=>m.name==="oak");
+                return m.albedoTexture?.isReady()&&m.bumpTexture?.isReady()&&m.albedoTexture.url.endsWith("linen.jpg");
+            });
+            const link=await p.evaluate(()=>presentation.viewURL().href);
+            assert.ok(link.includes("finish=15")&&link.includes("kept="));
+            await tap("#surfaceReset");
+            assert.equal(await p.textContent("#finishName"),"Original");
+            await p.goto(url+"?catalog#assets=materials");
+            await p.waitForSelector('[data-finish="8"]');
+            assert.equal(await p.locator("#materialMode").getAttribute("aria-pressed"),"true");
+            await p.goto(link);
+            await p.waitForFunction(()=>$("finishName").textContent==="Indigo linen");
             assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);
             assert.deepEqual(errors,[]);
-            console.log("PASS • asset placement, substitution, export, reload, undo, import and compare at",width);
+            console.log("PASS • layout, detailed models, filters, mapped finishes and share links at",width);
             await p.close();
         }
     }finally{await browser.close();}

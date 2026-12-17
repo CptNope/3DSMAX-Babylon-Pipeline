@@ -104,8 +104,16 @@
 </aside>
 <section id="library" aria-label="Asset library" hidden>
 <div class="shelfHead"><h2>Asset library</h2><button id="assetDone">Done</button></div>
-<div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="replaceMode" aria-pressed="false">Replace</button></div>
-<div id="stock" aria-label="Starter models"></div>
+<div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="replaceMode" aria-pressed="false">Replace</button><button id="materialMode" aria-pressed="false">Materials</button></div>
+<div id="surfaceFields" hidden>
+<div class="assetLine"><label for="surfaceTarget">Apply to</label><select id="surfaceTarget"></select></div>
+<div class="assetLine"><label><input type="checkbox" id="surfaceKeep"> Keep finishes</label><button id="surfaceReset">Original</button></div>
+</div>
+<div class="assetLine" id="filters"><input id="stockSearch" type="search" autocomplete="off" aria-label="Search library" maxlength="80" placeholder="Search models"><select id="stockCategory" aria-label="Filter category"></select></div>
+<div class="stockInfo"><span id="stockCount" role="status"></span><a href="vendor/collection.txt" target="_blank" rel="noopener">CC0 sources</a></div>
+<div id="stock" aria-label="Library results"></div>
+<button id="stockReset" hidden>No matches · Clear filters</button>
+<p id="surfaceHint" role="status" hidden></p>
 <div id="assetAction">
 <div id="replaceFields" hidden>
 <label for="assetPrefix">Object name starts with</label>

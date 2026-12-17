@@ -61,7 +61,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
 | Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
 | Keep a material palette | Enable **Keep finishes** | [Track material assignments across renames](MaxLink/docs/revisions.md#keep-a-finish-through-a-rename) and restore saved views and lighting per project. |
-| Replace furniture and vegetation | [Web assets…](MaxLink/docs/web-assets.md) | Assign a starter model or a local GLB to selected Max objects. Keep independent planting in the private project folder. |
+| Furnish a scene | [Web assets…](MaxLink/docs/web-assets.md) | Place or replace objects with 14 furniture, planting and decor presets. See the [CC0 collection sources](MaxLink/collection.txt). |
 | Inspect model cost | [Scene performance](MaxLink/docs/geometry.md#read-the-performance-panel) | Rank objects and repeated shapes, frame a placement and compare active triangle counts. |
 | Publish two device versions | [Create Device Websites.cmd](MaxLink/docs/geometry.md#publish-both-versions) | Export a desktop site and a lighter Quest site from the same preview. |
 | Tune Quest rendering | Choose a profile under **VR & phone** | Request 70%, 85% or 100% of the headset runtime's normal framebuffer dimensions. |
@@ -70,7 +70,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Make a walkthrough video | [Edit camera sequence](MaxLink/docs/visuals.md#build-a-camera-sequence) | Reorder saved views and adjust holds, cuts or camera moves. Record the canvas in a supported browser. |
 | Compare options | [Name alternatives in Max](MaxLink/docs/design.md#prepare-design-alternatives) | Switch geometry while keeping one camera. All options are downloadable in the same GLB. |
 | Check afternoon shade | Set the date, coordinates, UTC offset and north in **Sun** | Play through a day or drag the time slider for a visual shadow study. |
-| Try finishes | Select a material and open **Texture library** | Preview procedural wood, concrete or terrazzo on surfaces with UVs. |
+| Try finishes | [Assets → Materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) | Search 24 finishes, select a surface and share a view with the chosen finish. |
 | Collect comments | Select **Add pin** and tap a surface | Save a camera and note locally. Exchange notes as a separate file for the same model revision. |
 | Check room layouts | [Open Plan](MaxLink/docs/inspection.md) and select a level | Adjust the cut height, measure a clearance or tap a named floor to start walking there. |
 | Explain building assemblies | Use Section or Explode | Cut along any world axis or separate parts vertically by level. Done restores the model. |

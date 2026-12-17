@@ -195,7 +195,11 @@ class Panel(W.QDialog):
             form.addRow(W.QLabel(f"{len(selection)} selected   •   {len(library.items)} project assignments"))
             choices=W.QComboBox()
             for title,code in (("Italian cypress","cypress"),("Garden shrub","shrub"),
-                               ("Upholstered armchair","armchair"),("Slatted bench","bench"),("Local GLB…","file")):
+                               ("Upholstered armchair","armchair"),("Slatted bench","bench"),
+                               ("Vintage sofa","sofa"),("Dining chair","dining"),("Coffee table","coffee"),
+                               ("Potted plant","planter"),("Tall shrub","hedge"),("Low shrub","bush"),
+                               ("Dome lamp","lamp"),("Fluted vase","vase"),("Bound books","books"),
+                               ("Citrus bowl","bowl"),("Local GLB…","file")):
                 choices.addItem(title,code)
             fit=W.QComboBox()
             for title,code in (("Match height","height"),("Fit inside","contain"),("Match all dimensions","bounds")):

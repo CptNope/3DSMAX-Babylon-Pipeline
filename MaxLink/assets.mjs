@@ -6,6 +6,7 @@ import {Box3,Matrix4,Vector3} from 'three';
 import {copyToDocument,transformMesh,unpartition} from '@gltf-transform/functions';
 import {starter,presets} from './starter-assets.mjs';
 import assetRules from './site/asset-rules.js';
+import {collection} from './collection.mjs';
 
 const count=mesh=>mesh.listPrimitives().reduce((n,p)=>n+(p.getIndices()??p.getAttribute('POSITION')).getCount()/3,0);
 function bounds(mesh,matrix){
@@ -44,7 +45,9 @@ async function importAsset(doc,file,io,guard){
     const stat=fs.lstatSync(file);
     if(!stat.isFile()||stat.isSymbolicLink()||stat.size>128*1024*1024)
         throw Error('Choose a regular, unlinked asset GLB up to 128 MiB.');
-    const bytes=fs.readFileSync(file);
+    return importBytes(doc,fs.readFileSync(file),io,guard);
+}
+async function importBytes(doc,bytes,io,guard){
     guard(bytes);
     const src=await io.readBinary(bytes),r=src.getRoot();
     const hash=createHash('sha256').update(bytes).digest('hex');
@@ -81,6 +84,7 @@ export async function applyAssets(doc,path,io,guard,report){
         throw Error('Expected a version 1 asset list with up to 5000 rules.');
     const root=doc.getRoot(),scene=root.listScenes()[0];
     const names=new Map(),library=new Map(),fitted=new Map(),used=new Set(),boxes=new Map();
+    let pack;
     for(const n of root.listNodes())names.set(n.getName(),names.has(n.getName())?null:n);
     const summary=report.assets={replaced:0,placed:0,removedTriangles:0,addedTriangles:0,items:[]};
     const rules=manifest.rules.slice(),explicit=new Set(rules.map(r=>r.node));
@@ -110,7 +114,7 @@ export async function applyAssets(doc,path,io,guard,report){
             throw Error('Invalid placement or asset choice for '+node);
         if(file!==undefined&&(typeof file!=='string'||!/^([^/\\:\x00-\x1f]+)\.glb$/i.test(file)))
             throw Error('Choose a plain GLB filename beside the asset list.');
-        if(preset!==undefined&&!presets.includes(preset))throw Error('Unknown starter asset.');
+        if(preset!==undefined&&!assetRules.presets.includes(preset))throw Error('Unknown starter asset.');
         if(at&&names.has(node))throw Error('Placement conflicts with existing node '+node);
         const target=names.get(node);
         if(!at&&!target?.getMesh()){
@@ -120,7 +124,13 @@ export async function applyAssets(doc,path,io,guard,report){
         }
         const id=preset??file;
         if(!library.has(id)){
-            const entry=preset?{mesh:starter(doc,preset)}:await importAsset(doc,resolve(dirname(path),file),io,guard);
+            let entry;
+            if(!preset)entry=await importAsset(doc,resolve(dirname(path),file),io,guard);
+            else if(presets.includes(preset))entry={mesh:starter(doc,preset)};
+            else{
+                pack??=collection();
+                entry=await importBytes(doc,Buffer.from(pack[preset+'.glb'],'base64'),io,guard);
+            }
             library.set(id,entry);
         }
         const {mesh,hash}=library.get(id);

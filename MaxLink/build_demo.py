@@ -15,6 +15,11 @@ from sample_finishes import finishes,table_maps
 ASSETS = bridge.RUNTIME
 VENDOR = ("engine-09.js", "library.glb", "Babylon-LICENSE.md", "NOTICE.md",
           "Plex-LICENSE.txt", "ibm-plex-sans-latin-400-normal.woff2", "ibm-plex-sans-latin-600-normal.woff2")
+VENDOR += ("collection.txt",)
+VENDOR += tuple(key+ext for key in "sofa dining coffee planter lamp vase books bowl hedge bush".split()
+                for ext in (".glb",".webp"))
+VENDOR += tuple(key+ext for key in "oak planks linen marble brick turf".split()
+                for ext in (".jpg","-n.jpg",".webp"))
 
 
 def build(destination):

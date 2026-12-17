@@ -2,6 +2,40 @@
 // Small deterministic, tileable base-colour maps. Generate only on first use.
 const textures=(()=>{
     const cache=new Map();
+    // Append only. Numeric finish IDs are already stored in tour settings and links.
+    // Label, family, base map, sRGB tint, roughness, search terms.
+    const catalog=[
+        ["Pale ash","Paint",null,"#d4bc96"],["Walnut","Paint",null,"#704634"],
+        ["Sage","Paint",null,"#718578"],["Charcoal","Paint",null,"#303938"],["Chalk","Paint",null,"#eeeae1"],
+        ["White oak","Wood",null,"#caa97c",.55],["Cast concrete","Stone",null,"#a29e95",.89],
+        ["Terrazzo","Stone",null,"#ded9c9",.38],
+        ["Natural oak","Wood","oak","#ffffff",.48,"veneer timber"],
+        ["Smoked oak","Wood","oak","#866451",.54,"dark walnut veneer"],
+        ["Honey oak","Wood","oak","#ffc883",.4,"gold veneer"],
+        ["Oak boards","Wood","planks","#ffffff",.58,"floor planks parquet"],
+        ["Dark boards","Wood","planks","#806455",.46,"floor planks walnut"],
+        ["Sky linen","Fabric","linen","#ffffff",.92,"textile upholstery light blue"],
+        ["Teal linen","Fabric","linen","#9db9a0",.88,"textile green upholstery"],
+        ["Indigo linen","Fabric","linen","#506792",.9,"textile blue upholstery"],
+        ["Cocoa linen","Fabric","linen","#db8b68",.9,"textile brown upholstery"],
+        ["White marble","Stone","marble","#ffffff",.2,"polished countertop"],
+        ["Grey marble","Stone","marble","#898f92",.53,"honed gray countertop"],
+        ["Rose marble","Stone","marble","#f7c3b1",.32,"pink countertop"],
+        ["Red brick","Masonry","brick","#ffffff",.86,"clay wall"],
+        ["Umber brick","Masonry","brick","#ab8977",.89,"brown wall"],
+        ["Meadow","Landscape","turf","#ffffff",.97,"green grass ground lawn"],
+        ["Dry grass","Landscape","turf","#ffcb8a",.98,"ground lawn meadow"]
+    ];
+    function map(name,normal){
+        const path="vendor/"+name+(normal?"-n":"")+".jpg";
+        if(!cache.has(path)){
+            const t=new B.Texture(path,scene,false,false);
+            t.gammaSpace=!normal;
+            if(normal)t.level=.65;
+            cache.set(path,t);
+        }
+        return cache.get(path);
+    }
     function make(id){
         if(cache.has(id))return cache.get(id);
         const size=512,texture=new B.DynamicTexture("Study "+id,size,scene,true);
@@ -34,7 +68,7 @@ const textures=(()=>{
         texture.update(false);cache.set(id,texture);
         return texture;
     }
-    const fields=["albedoTexture","metallicTexture","bumpTexture","roughness","metallic"];
+    const fields=["albedoTexture","metallicTexture","bumpTexture","roughness","metallic","invertNormalMapX","invertNormalMapY"];
     function capture(ref,uv){
         return {ref,uv,original:ref.albedoColor.clone(),saved:Object.fromEntries(fields.map(k=>[k,ref[k]]))};
     }
@@ -43,9 +77,24 @@ const textures=(()=>{
         Object.assign(mat.ref,mat.saved);
     }
     function apply(mat,id){
-        mat.ref.albedoColor.set(1,1,1);
-        Object.assign(mat.ref,{albedoTexture:make(id),roughness:[.55,.89,.38][id-5],
-            metallic:0,metallicTexture:null,bumpTexture:null});
+        const [,,name,tint,roughness]=catalog[id];
+        mat.ref.albedoColor.copyFrom(name?B.Color3.FromHexString(tint).toLinearSpace():B.Color3.White());
+        Object.assign(mat.ref,{albedoTexture:name?map(name,false):make(id),roughness,
+            metallic:0,metallicTexture:null,bumpTexture:name?map(name,true):null,
+            invertNormalMapX:!scene.useRightHandedSystem,invertNormalMapY:scene.useRightHandedSystem});
     }
-    return {capture,restore,apply};
+    function swatch(id){
+        const [,,name,tint]=catalog[id],chip=document.createElement("div");
+        chip.className="sample";
+        chip.style.backgroundColor=tint;
+        if(name)chip.style.backgroundImage="url(vendor/"+name+".webp)";
+        else if(id>=5){
+            const canvas=document.createElement("canvas");
+            canvas.width=224;canvas.height=128;
+            canvas.getContext("2d").drawImage(make(id).getContext().canvas,0,0,224,128);
+            chip.append(canvas);
+        }
+        return chip;
+    }
+    return {capture,restore,apply,catalog,swatch};
 })();

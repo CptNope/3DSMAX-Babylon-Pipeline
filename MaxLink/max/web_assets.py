@@ -7,7 +7,8 @@ import re
 import shutil
 import tempfile
 
-PRESETS=("cypress","shrub","armchair","bench")
+PRESETS=("cypress","shrub","armchair","bench","sofa","dining","coffee","planter",
+         "lamp","vase","books","bowl","hedge","bush")
 
 
 def save_json(path,data):

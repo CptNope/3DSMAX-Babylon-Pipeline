@@ -1,10 +1,7 @@
 "use strict";
 /* Loaded before viewer.js. Only init() touches the Babylon scene during setup. */
 const presentation=(()=>{
-    const colors=[
-        ["Pale ash","#d4bc96"],["Walnut","#704634"],["Sage","#718578"],
-        ["Charcoal","#303938"],["Chalk","#eeeae1"]
-    ];
+    const colors=textures.catalog.slice(0,5).map(([name,,map,tint])=>[name,tint]);
     const maxViews=40;
     let fixed=[],personal=[],index=0,animation=null,selected="",shade=-1,comparing=false;
     let materials=new Map(),key="",shareTimer,basePose,paused=false;
@@ -171,7 +168,7 @@ const presentation=(()=>{
         if(Array.isArray(rows))for(const pair of rows.slice(0,100)){
             if(!Array.isArray(pair))continue;
             const [name,id]=pair;
-            if(typeof name==="string"&&name.length<=(current.static?512:517)&&Number.isInteger(id)&&id>=0&&id<=7)kept.set(name,id);
+            if(typeof name==="string"&&name.length<=(current.static?512:517)&&Number.isInteger(id)&&id>=0&&id<textures.catalog.length)kept.set(name,id);
         }
         $("retain").checked=Array.isArray(rows);
         $("resetFinishes").hidden=!$("retain").checked;
@@ -313,10 +310,13 @@ const presentation=(()=>{
                 }
             }catch{}
         }
-        if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<=7&&materials.has(args.get("material")))
+        if(args.has("finish")&&Number.isInteger(color)&&color>=-1&&color<textures.catalog.length&&materials.has(args.get("material")))
             selectMaterial(args.get("material"),color);
     }
     function init(){
+        textures.catalog.forEach(([name],id)=>{
+            if(id>=8)$("texture").add(new Option(name,String(id)));
+        });
         const narrow=matchMedia("(max-width:950px)");
         function placeFinishes(){
             if(narrow.matches)$("tour").after($("finishes"));
@@ -398,6 +398,12 @@ const presentation=(()=>{
             url.hash=params.toString();
             return url;
     }
+    function preview(id){
+        if(!materials.has(selected)||(!materials.get(selected).uv&&id>=colors.length))return;
+        shade=id;comparing=false;finish(true);
+    }
     return {init,load,tick,stop,visit,currentPose,apply,valid,views,viewURL,running:()=>!!animation,
+        selectMaterial,preview,finishChoice:()=>comparing?-1:shade,
+        materialName:ref=>materials.get(ref?.name)?.ref===ref&&ref?ref.name:null,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();

@@ -3,6 +3,8 @@ import {Document,NodeIO} from '@gltf-transform/core';
 import {dedup,weld,prune} from '@gltf-transform/functions';
 import {fileURLToPath} from 'node:url';
 import {starter,presets} from './starter-assets.mjs';
+import {writeFileSync,copyFileSync} from 'node:fs';
+import {collection} from './collection.mjs';
 
 const doc=new Document(),scene=doc.createScene();
 doc.createBuffer();
@@ -18,3 +20,6 @@ for(const id of presets){
 }
 await doc.transform(weld(),prune({keepAttributes:true}),dedup());
 await new NodeIO().write(fileURLToPath(new URL('./site/vendor/library.glb',import.meta.url)),doc);
+const vendor=new URL('./site/vendor/',import.meta.url);
+for(const [name,value] of Object.entries(collection()))writeFileSync(new URL(name,vendor),Buffer.from(value,'base64'));
+copyFileSync(new URL('./collection.txt',import.meta.url),new URL('collection.txt',vendor));

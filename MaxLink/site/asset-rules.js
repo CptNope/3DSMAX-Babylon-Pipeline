@@ -1,7 +1,26 @@
 "use strict";
 // One deterministic name matcher for browser previews and offline exports.
 const assetRules=(()=>{
-    const presets=["armchair","bench","cypress","shrub"];
+    // Stable keys are shared with planting.json, the processor and Max.
+    const detailed={
+        sofa:["Vintage sofa","Furniture","couch upholstery seating living room"],
+        dining:["Dining chair","Furniture","leather tufted seating"],
+        coffee:["Coffee table","Furniture","wood stone living room"],
+        planter:["Potted plant","Plants","indoor terracotta greenery"],
+        lamp:["Dome lamp","Decor","brass bedside table light rust"],
+        vase:["Fluted vase","Decor","ceramic ivory pottery"],
+        books:["Bound books","Decor","stack shelf reading"],
+        bowl:["Citrus bowl","Decor","fruit kitchen pottery orange"],
+        hedge:["Tall shrub","Plants","garden outdoor landscape"],
+        bush:["Low shrub","Plants","garden outdoor landscape"]
+    };
+    const catalog={...detailed,
+        armchair:["Armchair","Furniture","starter seating"],
+        bench:["Bench","Furniture","starter slatted garden"],
+        cypress:["Cypress","Plants","starter tree landscape"],
+        shrub:["Shrub","Plants","starter garden landscape"]
+    };
+    const presets=Object.keys(catalog);
     const protectedName=/(?:^|[ _.-])(floor|walkable|stair|ramp|wall|ceiling|roof|glass|glaz|window|door|collider|structure|rail|column|keep)/i;
     function clean(row,sub=false){
         const {preset,yaw=0,scale=1}=row;
@@ -34,6 +53,6 @@ const assetRules=(()=>{
         }
         return best;
     }
-    return {clean,substitutions,match,presets};
+    return {clean,substitutions,match,presets,catalog,detailed};
 })();
 if(typeof module!=="undefined")module.exports=assetRules;

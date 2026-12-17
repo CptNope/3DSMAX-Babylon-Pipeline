@@ -12,7 +12,15 @@ This example replaces boxes with detailed models. It adds triangles. For a perfo
 
 ## Arrange a layout in the browser
 
-[Open the Garden study with Assets selected](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). In another project, select **Assets** in the header. If you are in presentation mode, exit presentation first. The four thumbnails come from the same starter geometry used by the processor. The library downloads on first use.
+[Open the Garden study with Assets selected](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). In another project, exit presentation mode and select **Assets**. Search by name or a keyword such as `seating`, `terracotta` or `garden`. Filter by type and scroll the thumbnails horizontally on a phone. The four lightweight models load together. Each detailed model downloads on selection or when a saved layout needs it.
+
+| Type | Preset IDs for the browser, Max and processor |
+| --- | --- |
+| Furniture | `sofa`, `dining`, `coffee`, `armchair`, `bench` |
+| Plants | `planter`, `hedge`, `bush`, `cypress`, `shrub` |
+| Decor | `lamp`, `vase`, `books`, `bowl` |
+
+The lamp is a decorative model. Add lighting separately in Max. To change a finish on an exported scene material, use the [material catalog](design.md#try-a-textured-surface).
 
 1. **Place** a shrub or seat by dragging the thumbnail onto a level model surface. On a phone, tap a thumbnail, then tap the surface. Orbit or zoom before choosing the model for a clearer view.
 2. **Adjust** the selected model with Rotation and Scale. Drag a placed model, or select it from the edit list and use **Move** to pick a new spot. Use **Remove**, **Clear all** or **Undo** to revise the layout. Undo remembers the last 30 changes until you reload or switch projects.
@@ -22,20 +30,20 @@ This example replaces boxes with detailed models. It adds triangles. For a perfo
 
 Prefix matching ignores case and checks a word or numeric boundary. `Chair` matches `Chair west` and `Chair02`, but skips `Chairlift`. The longest matching prefix wins. Explicit per-object assignments take priority in the processor. Structural names such as doors, floors, walls and stairs are excluded. Use unique, single-part mesh names. Browser placement supports 500 objects and 50 prefix rules. Browser previews fit replacements to the original height and use real-time lighting. Always check the processed export for complex hierarchies, scale and material differences.
 
-The following file works in the browser, the project planting folder and the CLI. The positions use world metres with Y up. The browser editor supports the four starter presets. Use the Max panel or the CLI for private custom GLBs.
+The following file works in the browser, the project planting folder and the CLI. The positions use world metres with Y up. The browser editor accepts the 14 built-in presets. Use the Max panel or the CLI for private custom GLBs.
 
 ```json
 {
   "version": 1,
-  "rules": [{"node":"Shrub entry","preset":"shrub","at":[2,0,1],"scale":0.8}],
-  "substitutions": [{"prefix":"Chair","preset":"bench","yaw":15,"scale":1}]
+  "rules": [{"node":"Plant entry","preset":"planter","at":[2,0,1],"scale":0.8}],
+  "substitutions": [{"prefix":"Chair","preset":"dining","yaw":15,"scale":1}]
 }
 ```
 
 ## Assign a replacement in 3ds Max
 
 1. Save the Max file, run **Enable Processing.cmd**, start **Start Preview.cmd** and run the updated [MaxLink.py](../max/MaxLink.py) panel.
-2. Select one or more mesh objects with unique exported names. Choose **Web assets…**. Pick a cypress, shrub, upholstered armchair, slatted bench or **Local GLB…**.
+2. Select one or more mesh objects with unique exported names. Choose **Web assets…**. Pick a built-in preset or **Local GLB…**.
 3. Choose the fit. **Match height** preserves proportions and seats the object at the source base. **Fit inside** preserves proportions within the source box. **Match all dimensions** can stretch the model independently along each axis. **Turn** is the angle around the up axis. **Scale** is an extra multiplier after fitting.
 4. Click **Assign selected** and then **Sync now**. Confirm that the result faces the intended direction, sits on the floor and does not obstruct a walkway. Check the report for any missing matches.
 5. Move or rename the objects and sync again. The panel resolves saved handles against the current export. To go back, select the objects, choose **Web assets… → Restore selected**, and sync. This clears the assignments and keeps the cached asset files.
@@ -71,7 +79,7 @@ python -B -c "import build_demo,bridge,example,pathlib; p=pathlib.Path('state/ga
 node process.mjs state/garden/source.glb state/garden/web.glb --assets state/garden/assets.json --sky --lod
 ```
 
-CLI rules without `at` replace a uniquely named existing mesh. Use `"strict":true` at the top level to stop on a missing or ambiguous target. Otherwise the processor warns and skips that rule. Accepted fits are `height`, `contain` and `bounds`. The four starter identifiers are `cypress`, `shrub`, `armchair` and `bench`.
+CLI rules without `at` replace a uniquely named existing mesh. Use `"strict":true` at the top level to stop on a missing or ambiguous target. Otherwise the processor warns and skips that rule. Accepted fits are `height`, `contain` and `bounds`. Use the preset IDs in the table above.
 
 ```json
 {

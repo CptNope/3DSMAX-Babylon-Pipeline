@@ -15,7 +15,22 @@ body.arranging #panel,body.arranging #tools,body.arranging #more{display:none}
 #library #assetDone{color:var(--teal)}
 #assetModes{border-bottom:1px solid #d2dddf;margin:8px 0 12px}
 #assetModes button{flex:1}
-#stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:951px){body.arranging{grid-template-columns:294px minmax(0,1fr)}}
+#stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:clamp(192px,calc(100dvh - 435px),570px);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#library:has(#assetEdit:not([hidden])) #stock{max-height:clamp(135px,calc(100dvh - 556px),460px)}
+#library:has(#surfaceFields:not([hidden])) #stock{max-height:clamp(180px,calc(100dvh - 420px),660px)}
+#library #filters select{flex:0 0 41%;font-size:13px}
+.stockInfo{display:flex;justify-content:space-between;align-items:center;color:#506369;font-size:12px;margin:7px 0}
+.stockInfo a{color:var(--teal);text-underline-offset:3px}
+#surfaceFields label{gap:6px}
+#library #surfaceFields .assetLine{justify-content:space-between;margin-top:2px}
+#library #surfaceKeep{min-height:0;accent-color:var(--teal)}
+#surfaceReset,#stockReset{color:var(--teal)}
+#surfaceHint{font-size:13px;color:#44565b;margin:10px 0}
+#stock img{display:block;width:100%;aspect-ratio:320/232;pointer-events:none}
+#stock .sample{aspect-ratio:1.85;background-size:cover;background-blend-mode:multiply;margin:0 4px 5px;border-radius:3px;overflow:hidden}
+#stock button[data-finish],#library:has(#replaceMode[aria-pressed=true]) #stock button{cursor:pointer}
+#stock button[aria-pressed=true] img{mix-blend-mode:multiply}
 #stock button{background:#edf1f1;padding:4px 0 7px;height:auto;display:block;border:1px solid transparent;color:#28383c;cursor:grab;touch-action:manipulation}
 #stock button:hover{border-color:#9ab0b5}
 #stock button[aria-pressed=true]{background:#e7f3f4;color:#0c5563;border:1px solid #176b7b;border-radius:6px}
@@ -48,14 +63,21 @@ body.dropping #view{cursor:crosshair}
  #library button,#library input,#library select{min-height:44px}
  #library .shelfHead{height:40px}
  #assetModes{margin:0 0 8px}
- #stock{display:flex;gap:6px}
- #stock button{flex:1;min-width:0;padding:0 0 4px}
- #stock canvas{height:54px;object-fit:contain}
+ #stock{display:flex;gap:6px;scroll-snap-type:x proximity}
+ #stock button{flex:0 0 105px;min-width:0;padding:0 0 4px;scroll-snap-align:start}
+ #stock canvas,#stock img{height:54px;object-fit:contain}
+ #stock .sample{margin:3px 3px 1px;height:51px}
+ #library .stockInfo{margin:4px 0}
+ #library #filters{margin-top:4px}
+ #library #surfaceFields #surfaceReset{min-height:34px}
+ #library:has(#surfaceFields:not([hidden])) .shelfHead{height:34px}
+ #library:has(#surfaceFields:not([hidden])) #surfaceHint{margin:5px 0}
+ body.arranging{grid-template-rows:48px minmax(0,1fr) min(48dvh,398px)}
  #assetHint,#assetStore{margin:6px 0}
  #assetEdit input[type=range]{max-width:none}
  #assetEdit{padding:0}
  #assetAction:has(#assetEdit:not([hidden])) #assetHint{margin:3px 0}
- #library:has(#assetEdit:not([hidden])) #stock canvas{display:none}
+ #library:has(#assetEdit:not([hidden])) #stock :is(canvas,img){display:none}
  #library:has(#assetEdit:not([hidden])) #stock button{min-height:36px;padding:0}
 }
 @media(max-width:620px){

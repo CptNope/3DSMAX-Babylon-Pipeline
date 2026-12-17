@@ -51,6 +51,13 @@ async function run(id,rules,opts={}){
     assert.deepEqual(fs.readFileSync(input),Buffer.from(original));
     return {doc:await io.readBinary(bytes),report,bytes};
 }
+test('all detailed presets export with embedded maps and grounded transforms',async()=>{
+    const rules=Object.keys(assetRules.detailed).map((preset,i)=>({preset,node:'Detail '+i,at:[3*i,1,0]}));
+    const {doc,report}=await run('collection',rules);
+    assert.equal(report.assets.placed,10);
+    for(const rule of rules)assert.ok(Math.abs(bounds(node(doc,rule.node)).min.y-1)<.001,rule.preset);
+    assert.ok(doc.getRoot().listTextures().some(t=>t.getImage()?.length));
+});
 test('prefix rules use boundaries and specificity and give individual assignments priority',async()=>{
     const substitutions=[{prefix:'Tree',preset:'shrub'},{prefix:'Tree 1',preset:'bench'},{prefix:'Chair',preset:'armchair'}];
     assert.equal(assetRules.match('Chairlift',substitutions),null);

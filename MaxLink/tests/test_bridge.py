@@ -131,7 +131,8 @@ class Preview(unittest.TestCase):
                     notes=["private"],lat=12,lon=42)
         result=bridge.validate_review(review,self.first)
         self.assertEqual(result,dict(views=[view],scheme="B",material="",shade=7))
-        for mod in [dict(scheme=" "),dict(scheme="../"),dict(scheme=12),dict(shade=8)]:
+        self.assertEqual(bridge.validate_review(dict(review,shade=23),self.first)["shade"],23)
+        for mod in [dict(scheme=" "),dict(scheme="../"),dict(scheme=12),dict(shade=24)]:
             with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)
     def test_camera_sequence(self):
         view=dict(name="Lobby",mode="orbit",eye=[0,1,0],target=[0,0,0])
