@@ -29,6 +29,8 @@ Extract the project into a writable directory if you downloaded a ZIP. Double-cl
 
 Keep the console open. On the same PC, enter `http://127.0.0.1:8765/` in your browser. The first run shows **Courtyard House**, **Watching folder**, and a revision number. Later launches can show the last accepted scene instead.
 
+Select **Editor** above the model to open the [authoring workspace](docs/web-assets.md#full-screen-editor). The live revision button lets you pause or resume updates. A paused, docked timeline can stay open while the next revision loads. Save local object edits before changing model revisions. Run **max/MaxLink.py** inside 3ds Max to enable **Sync full scene on save**, then optionally **Also sync after edits settle**. The latter is experimental. Each export takes time on the Max UI thread. The local server listens on this computer only. Share the preview window in a call for remote review.
+
 **Projects** lists the local preview and [public walkthroughs](../README.md#open-a-project-online). Public examples open in a new tab from the live preview. They never receive your GLB. A fresh clone includes the shareable [Blueprint build](blueprint/README.md).
 
 For manual installation or a different port, open PowerShell in **MaxLink** and use

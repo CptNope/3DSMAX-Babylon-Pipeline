@@ -29,6 +29,7 @@
  </div>
  <nav aria-label="Overview">
   <a href="#workflow">Workflow</a>
+  <a href="#editor">Scene editor</a>
   <a href="#tools">Review tools</a>
   <a href="#examples">Walkthroughs</a>
   <a href="#future">Future ideas</a>
@@ -43,9 +44,10 @@
    <p>Use the Khronos exporter in 3ds Max to save one binary glTF file (GLB) with embedded textures. Drop it in the incoming folder. A local Python bridge checks the file and opens the latest scene in Babylon.js.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/max-vray.md">Set up 3ds Max</a>
   </li>
-  <li><h3>Review the next edit</h3>
-   <p>Move a wall in Max and export under the same name. The browser keeps your viewpoint. Each export sends the full scene. MaxLink can update individual meshes and finishes when their identities and structure still match.</p>
-   <p>The optional Max panel adds preflight checks and sync on save. Test it with your exporter and V-Ray setup before using it on a project.</p>
+  <li id="live"><h3>Follow a live design</h3>
+   <p>Run <strong>Start Preview.cmd</strong> on the design computer. In 3ds Max, save the scene, run <strong>max/MaxLink.py</strong> and enable <strong>Sync full scene on save</strong>. To follow supported changes between saves, enable <strong>Also sync after edits settle</strong>. That option is experimental.</p>
+   <p>Each update exports a GLB. The local viewer checks for updates every 1.5 seconds and keeps your viewpoint on the same project. Allow time for export and processing. Click the live revision in the editor to pause or resume sync. Save your browser edits before changing revisions.</p>
+   <p>The preview runs on that computer. For a remote review, share the preview window on a call. Public links show a published snapshot and have no connection to a designer’s open Max file.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/revisions.md">How revision tracking works</a>
   </li>
   <li><h3>Share a snapshot</h3>
@@ -53,6 +55,45 @@
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/client.md">Prepare a client review</a>
   </li>
  </ol>
+</section>
+<section class="author wrap" id="editor">
+ <div class="intro">
+  <h2>Full-screen scene editor</h2>
+  <div><p>Choose <strong>Editor</strong> above the model. Keep the hierarchy, 3D view, properties and camera timeline open together. On a phone, switch between Scene and Properties below the view.</p>
+   <a class="out" href="../blueprint/tour/#editor=1&amp;view=2">Edit Blueprint House</a>
+   <a class="out" href="../garden/#editor=1">Edit Garden study</a>
+  </div>
+ </div>
+ <figure><a href="../blueprint/tour/#editor=1&amp;view=2"><img width="1440" height="900" loading="lazy" src="editor.jpg" alt="MaxLink with the living room armchair selected, its 3D move handles, properties and camera timeline"></a>
+  <figcaption>Blueprint House. Search for “Living” and select the armchair to try this view.</figcaption>
+ </figure>
+ <div class="editorGuide">
+  <div>
+   <h3>Rearrange the room</h3>
+   <p>Check several objects to move them together. Use the inspector to snap a rotation, duplicate a chair or change just its upholstery. Delete works on existing editable furniture, copies and placed assets. Recover originals from <strong>Removed</strong> in the hierarchy. Fixed building parts stay protected.</p>
+   <p>Use <strong>History</strong> to revisit the last 30 edits. Save a named configuration in your browser or download the JSON to reopen on the same model revision. Browser edits leave the Max source unchanged.</p>
+   <h3>Time a walkthrough</h3>
+   <p>Scrub the timeline and drag the edges of holds and moves to retime them. Choose <strong>Undock</strong> and drag its top bar to move the panel. Dock it again or hide it for more space. Choose <strong>Video</strong> to return to the shot list, map a route or record a walkthrough.</p>
+   <a class="out" href="#live">How live updates work</a>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/web-assets.md">Editor guide</a>
+  </div>
+  <div><h3>Keyboard shortcuts</h3>
+   <dl>
+    <dt>Move, rotate, scale</dt><dd>W, E, R</dd>
+    <dt>Focus selection</dt><dd>F</dd>
+    <dt>Toggle an object</dt><dd>Shift + click</dd>
+    <dt>Duplicate</dt><dd>Ctrl + D</dd>
+    <dt>Remove selection</dt><dd>Delete</dd>
+    <dt>Undo</dt><dd>Ctrl + Z</dd>
+    <dt>Redo</dt><dd>Ctrl + Shift + Z</dd>
+    <dt>Save or load</dt><dd>Ctrl + S</dd>
+    <dt>Toggle timeline</dt><dd>T</dd>
+    <dt>Play or pause</dt><dd>Space</dd>
+    <dt>Clear selection or exit</dt><dd>Esc</dd>
+   </dl>
+   <p>Use Command instead of Ctrl on Mac. Press <strong>?</strong> in the editor for the shortcut list.</p>
+  </div>
+ </div>
 </section>
 <section class="tools wrap" id="tools">
  <h2>Review tools</h2>

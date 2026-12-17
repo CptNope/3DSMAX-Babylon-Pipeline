@@ -1,0 +1,75 @@
+// Run with a generated Blueprint tour URL. Only this fresh browser profile is edited.
+const {chromium}=require("playwright-core");
+const assert=require("node:assert/strict");
+(async()=>{
+ const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+ const p=await browser.newPage({viewport:{width:1440,height:900}});
+ p.setDefaultTimeout(45000);
+ const errors=[];p.on("pageerror",e=>{console.error(e.message);errors.push(e.message);});
+ const shot=async name=>{
+  if(process.env.TEST_SHOTS)await p.screenshot({path:process.env.TEST_SHOTS+"/author-"+name+".jpg",quality:88});
+ };
+ const click=id=>p.locator("#"+id).click();
+ const keys=async combo=>{await p.focus("#view");await p.keyboard.press(combo);};
+ const ready=()=>p.waitForFunction(()=>typeof current!=="undefined"&&current?.objects&&!busy&&editor.active()&&scene.isReady());
+ const count=()=>p.evaluate(()=>active.meshes.find(m=>m.name==="Furniture upholstery").getTotalIndices());
+ try{
+  await p.goto(new URL("#editor=1&view=2&room=0&contact=0&style=original",process.argv[2]).href);
+  await ready();
+  await p.evaluate(()=>{$("shade").checked=false;lighting();});
+  for(const el of ["tree","inspector","editorBar","timeline"])assert(await p.isVisible("#"+el),el);
+  console.log("Editor ready");
+  await p.fill("#treeSearch","Living");
+  await p.locator("#tree button").filter({hasText:"Living armchair"}).first().click();
+  await p.waitForFunction(()=>!$("objectMarker").hidden);
+  await shot("desktop");
+  const original=await count();
+  await keys("e");assert.equal(await p.getAttribute("#rotateHandle","aria-pressed"),"true");
+  await keys("w");await keys("Delete");
+  const reduced=await count();assert(reduced>0&&reduced<original);
+  assert.equal(await p.innerText("#removedCount"),"1");
+  await keys("Control+z");assert.equal(await count(),original);
+  await keys("Control+Shift+z");assert.equal(await count(),reduced);
+  await click("historyOpen");await shot("history");await click("editorInfoClose");
+  await click("editorSave");await click("workspaceSave");
+  assert.match(await p.innerText("#workspaceFeedback"),/Saved a new/);await click("workspaceClose");
+  await p.reload();await ready();assert.equal(await count(),reduced);
+  await p.evaluate(()=>{$("shade").checked=false;lighting();});
+  await p.click("#removed summary");await p.click('[aria-label="Restore Living armchair"]');
+  assert.equal(await count(),original);
+  await click("editorSave");await click("workspaceLoad");
+  await p.waitForFunction(()=>$("workspaceFeedback").textContent.includes("Loaded"));
+  await click("workspaceClose");assert.equal(await count(),reduced);
+  await p.click('[aria-label="Restore Living armchair"]');
+  await keys("Control+d");
+  assert((await p.evaluate(()=>sceneObjects.extras().length))>0);
+  await keys("Delete");assert.equal(await p.evaluate(()=>sceneObjects.extras().length),0);
+  await keys("Control+z");assert((await p.evaluate(()=>sceneObjects.extras().length))>0);
+  console.log("Original, copy, history and file restore passed");
+  await p.fill("#treeSearch","Living");
+  await p.keyboard.press("Backspace");assert.equal(await p.inputValue("#treeSearch"),"Livin");
+  await click("timelineFloat");
+  assert(await p.evaluate(()=>$("timeline").classList.contains("floating")));
+  await shot("float");
+  const rect=await p.locator("#timelineTime").boundingBox();
+  await p.mouse.move(rect.x+8,rect.y+12);await p.mouse.down();
+  await p.mouse.move(rect.x+32,rect.y-120,{steps:3});await p.mouse.up();
+  assert((await p.locator("#timelineTime").boundingBox()).y<rect.y-50);
+  await click("timelineFloat");
+  const old=await p.inputValue("#timelineHold");
+  await p.fill("#timelineHold","4");await p.keyboard.press("Tab");
+  await keys("Control+z");assert.equal(await p.inputValue("#timelineHold"),old);
+  await keys("Control+y");assert.equal(await p.inputValue("#timelineHold"),"4");
+  await keys("Space");await p.waitForFunction(()=>Number($("timelineSeek").value)>.1);await keys("Space");
+  await keys("t");assert(!await p.isVisible("#timeline"));
+  await p.setViewportSize({width:390,height:790});
+  await shot("phone");await click("showProps");await shot("inspector");
+  await click("editorTimeline");await shot("mobile-time");
+  assert(await p.evaluate(()=>document.body.scrollWidth<=innerWidth&&$("timeline").scrollWidth<=$("timeline").clientWidth));
+  await click("editorExit");assert(await p.isVisible("#editorTool"));
+  await p.click("#assetToggle");await p.click("#objectMode");assert(await p.isVisible("#tree"));
+  assert.deepEqual(errors,[]);
+  console.log("PASS • dock, drag, shortcuts, mobile layout and exit");
+ }catch(e){await shot("failure");throw e;}
+ finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

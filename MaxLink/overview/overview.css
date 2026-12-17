@@ -40,11 +40,12 @@ h1{font-size:clamp(54px,7.4vw,145px);line-height:1.05;letter-spacing:-.062em}
 .action{background:var(--white);color:var(--ink);min-height:54px;padding:14px 24px;gap:24px}
 .action:hover{background:var(--sky)}
 .action:focus-visible{outline-color:var(--white)}
-nav{display:grid;grid-template-rows:repeat(5,1fr)}
+nav{display:grid;grid-template-rows:repeat(6,1fr)}
 nav a{display:flex;align-items:flex-start;justify-content:space-between;background:var(--mist);padding:clamp(18px,1.6vw,36px);text-decoration:none;letter-spacing:-.02em;font-weight:600;font-size:var(--lead)}
 nav a:nth-child(2){background:var(--sky)}
 nav a:nth-child(3){background:var(--coast)}
-nav a:nth-child(4){background:var(--teal);color:var(--white)}
+nav a:nth-child(4){background:#366c77;color:var(--white)}
+nav a:nth-child(5){background:var(--teal);color:var(--white)}
 nav a:last-child{background:var(--ink);color:var(--white)}
 nav a::after{content:"↓";font:400 1.2em Arial,sans-serif;transition:transform .22s}
 nav a:hover::after{transform:translateY(8px)}
@@ -60,6 +61,17 @@ nav a:hover{text-decoration:underline}
 main a.out{margin:18px 24px 0 0;color:var(--teal)}
 main a.out:hover,footer a:hover{text-decoration:underline}
 .tools{background:var(--paper)}
+.author{background:#fff}
+.author h2{max-width:12ch}
+.author figure a{display:block;border:1px solid #c8d7da}
+.editorGuide{display:grid;grid-template-columns:50% 40%;gap:10%;margin-top:clamp(42px,5vw,86px)}
+.editorGuide p,.editorGuide dl{margin-top:18px}
+.editorGuide p+h3{margin-top:40px}
+.editorGuide dl{display:grid;grid-template-columns:1fr auto;font-size:var(--small)}
+.editorGuide :is(dd,dt){padding:9px 0;border-top:1px solid #ccd9dc}
+.editorGuide dd{text-align:right;font-weight:600;padding-left:12px}
+#live{scroll-margin-top:48px}
+@media(max-width:760px){.editorGuide{grid-template-columns:1fr;gap:42px}}
 .comparison{display:grid;grid-template-columns:32% 62%;gap:6%;align-items:center;margin-top:clamp(38px,4vw,75px)}
 figcaption{font-size:var(--small);margin-top:14px}
 .toggle:not([hidden]){display:inline-flex;background:var(--mist);margin:28px 0 6px}

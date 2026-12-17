@@ -2,7 +2,7 @@
 const library=(()=>{
     const labels=Object.fromEntries(Object.entries(assetRules.catalog).map(([id,[label]])=>[id,label]));
     const empty=()=>({version:1,rules:[],substitutions:[]});
-    const models=new Map(),placed=new Map(),replaced=new Map(),history=[];
+    const models=new Map(),placed=new Map(),replaced=new Map();
     const open=()=>!$("library").hidden;
     const say=text=>$("assetHint").textContent=text;
     const round=n=>Math.round(n*10000)/10000;
@@ -273,8 +273,9 @@ const library=(()=>{
         }catch{$("assetStore").textContent="Storage unavailable. Export to keep edits.";}
     }
     function record(snapshot=stored()){
-        if(history.at(-1)!==snapshot)history.push(snapshot);
-        if(history.length>30)history.shift();
+        editLog.store("Edit asset layout",snapshot,stored,prior=>{
+            layout=JSON.parse(prior);select(null);change();
+        });
     }
     function change(){
         render();lighting();save();update();
@@ -331,7 +332,7 @@ const library=(()=>{
         $("assetList").replaceChildren(new Option(all.length?"Edit layout ("+all.length+")":"No layout edits",""),
             ...all.map(r=>new Option(targetName(r),keyOf(r))));
         $("assetList").value=keyOf(selected);$("assetList").disabled=!all.length;
-        $("assetUndo").disabled=!history.length;
+
         $("clearLayout").disabled=!all.length;
         document.body.classList.toggle("dropping",open()&&(armed||moving));
         status();
@@ -393,6 +394,7 @@ const library=(()=>{
         armed=false;change();
     }
     function close(){
+        if(editor.active()){editor.exit();return;}
         if(!open())return;
         stopDrag(true);
         sceneObjects.cancel();$("library").hidden=true;
@@ -477,10 +479,6 @@ const library=(()=>{
             list.splice(list.indexOf(selected),1);
             select(null);change();
         };
-        $("assetUndo").onclick=()=>{
-            if(!history.length)return;
-            layout=JSON.parse(history.pop());select(null);change();
-        };
         for(const id of ["assetYaw","assetScale"]){
             $(id).oninput=()=>{
                 if(!selected)return;
@@ -545,10 +543,10 @@ const library=(()=>{
         },true);
         canvas.addEventListener("pointercancel",()=>stopDrag(true),true);
         document.addEventListener("keydown",e=>{
-            if(!open()||e.key!=="Escape")return;
+            if(!open()||e.key!=="Escape"||document.querySelector("dialog[open]:not(.dockedTimeline)"))return;
             if(drag)stopDrag(true);
             else if(armed||moving)select(null);
-            else close();
+            else if(!editor.active())close();
         });
         $("importLayout").onclick=()=>$("assetFile").click();
         $("clearLayout").onclick=()=>{record();layout=empty();select(null);change();};
@@ -579,7 +577,7 @@ const library=(()=>{
         sceneObjects.bind(data);
         if(first){
             key="maxlink:layout:1:"+projectKey(data);
-            history.length=0;serial=0;replace=false;prior=null;
+            serial=0;replace=false;prior=null;
             try{layout=validate(JSON.parse(localStorage.getItem(key)||'{"version":1,"rules":[]}'));}
             catch{layout=empty();}
             select(null);
@@ -608,7 +606,7 @@ const library=(()=>{
         return result;
     }
     function restore(data){
-        layout=structuredClone(data);history.length=0;
+        layout=structuredClone(data);
         selected=null;armed=moving=false;preset="";prior=null;
         render();save();
     }
@@ -619,5 +617,9 @@ const library=(()=>{
             placement:row,root:mesh,pieces:[mesh,...mesh.getChildMeshes()].map(source=>({source})),
             overlays:[],whole:[],parts:[],size:mesh.getBoundingInfo().boundingBox.extendSize.scale(2)}));
     }
-    return {init,load,close,cast,suspend,render,prepare,restore,placements,position,snapshot:()=>JSON.parse(stored()),refreshMatches,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
+    function recompose(fn){
+        if(!layout.substitutions.length){fn();return;}
+        clear();fn();render();
+    }
+    return {init,load,close,cast,suspend,render,show,switchMode,recompose,refresh:update,prepare,restore,placements,position,snapshot:()=>JSON.parse(stored()),refreshMatches,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
 })();

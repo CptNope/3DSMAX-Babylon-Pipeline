@@ -63,7 +63,8 @@ const workspace=(()=>{
         sceneObjects.validate(data.objects,data.layout);
     }
     function apply(data){
-        library.close();library.clear();study.close();inspection.close();pins.cancel();presentation.stop();
+        if(!editor.active())library.close();
+        library.clear();study.close();inspection.close();pins.cancel();presentation.stop();
         for(const id of controls){
             const el=$(id),v=data.settings[id];
             if(el.type==="checkbox")el.checked=v;
@@ -81,6 +82,8 @@ const workspace=(()=>{
         bake=data.baked;document.dispatchEvent(new Event("workspacebake"));
         inspection.loaded();
         $("workspaceName").value=data.name;
+        editLog.clear();
+        if(editor.active())editor.rebind();
     }
     async function load(data){
         if(loading)return;

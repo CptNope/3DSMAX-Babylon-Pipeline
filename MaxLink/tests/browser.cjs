@@ -6,7 +6,7 @@ const {chromium}=require("playwright-core");
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"maxlink-test-"));
 const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
-for(const item of ["bridge.py","example.py","revisions.py","mesh_patch.py","site/asset-rules.js","site/objects.js","site/library.js","site/workspace.js","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/geometry.js","site/style.css","site/vendor"])
+for(const item of ["bridge.py","example.py","revisions.py","mesh_patch.py","site/asset-rules.js","site/objects.js","site/library.js","site/editor.js","site/workspace.js","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/geometry.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
 fs.copyFileSync(path.join(src,"site/projects.js"),file("site/projects.js"));
 const py=process.env.PYTHON||"python";
@@ -95,6 +95,7 @@ async function run(){
   assert.deepEqual(errors,[]);
   console.log("PASS • GLB validation, walk, wireframe, pause, folder sync, node patch, rejected input, full replacement and camera continuity");
   await p.close();
+  await require("./live-editor.cjs")(browser,url,send);
   await require("./devices.cjs")(browser,url);
   await require("./sync.cjs")(browser,url,dir,py);
 }

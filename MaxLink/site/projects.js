@@ -46,6 +46,10 @@
         files.id="menuFiles";
         files.onclick=()=>{dialog.close();workspace.open();};
         dialog.append(files);
+        const author=el("button","Open full-screen editor");
+        author.id="menuEditor";
+        author.onclick=()=>{dialog.close();editor.open();};
+        dialog.append(author);
         const links=[];
         function row(key,label,note,url,views){
             const a=el("a");

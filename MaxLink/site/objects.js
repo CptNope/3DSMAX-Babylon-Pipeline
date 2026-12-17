@@ -2,7 +2,7 @@
 // A revision-local draft. Whole nodes keep their geometry and instancing.
 // Blueprint also supplies disjoint vertex spans in its world-space furniture batches.
 const sceneObjects=(()=>{
-    let originals=[],rows=[],sources=new Map(),edits=new Map(),history=[],selected,move=false,tap,key;
+    let originals=[],rows=[],sources=new Map(),edits=new Map(),selected,move=false,tap,key;
     const extras=new Map(),hidden=new Map(),masked=new Set();
     const handles={};
     let tool="translate",anchor,drag=null,preview,slot="all",serial=0;
@@ -12,7 +12,8 @@ const sceneObjects=(()=>{
     const round=v=>Number(v.toFixed(3));
     const picks=new Set(),snapIds=["Grid","Angle","Scale"];
     let sets=new Map(),layers=new Map(),multi=false,visibleRows=[],movingGroup=null,groupMarkers=[],previewPlan=null;
-    const allRows=()=>rows.concat(library.placements());
+    const visibleRowsOnly=()=>rows.filter(r=>!edits.get(r.name)?.deleted);
+    const allRows=()=>visibleRowsOnly().concat(library.placements());
     const members=()=>allRows().filter(r=>picks.has(r.name));
     function reselect(){
         const available=new Map(allRows().map(r=>[r.name,r]));
@@ -20,12 +21,15 @@ const sceneObjects=(()=>{
         selected=available.get(picks.has(selected?.name)?selected.name:[...picks].at(-1));
     }
     function choose(names,add=false,frame=false){
+        if(editor.active()&&!activeTab())library.switchMode("edit");
+        if(editor.active())film.pauseDock();
         detach();move=false;slot="all";
         if(!add)picks.clear();
         const remove=add&&names.every(n=>picks.has(n));
         for(const name of names)remove?picks.delete(name):picks.add(name);
         selected=null;reselect();update();
         if(frame&&selected)focus();
+        if(frame&&selected&&editor.active())editor.panel("properties");
     }
     function snap(type,value){
         const step=Number($("snap"+type).value);
@@ -57,7 +61,7 @@ const sceneObjects=(()=>{
         return layers.get(m)||(parent&&parent!=="__root__"?parent:"Scene");
     }
     function tree(){
-        if(!activeTab())return;
+        if(!activeTab()&&!editor.active())return;
         const host=$("tree"),scroll=host.scrollTop;
         const expanded=new Set([...host.querySelectorAll("details[open]")].map(el=>el.dataset.key));
         const query=$("treeSearch").value.toLowerCase().trim();
@@ -86,7 +90,7 @@ const sceneObjects=(()=>{
             if(saved){
                 const del=tag("button","×");
                 del.setAttribute("aria-label","Forget set "+title);
-                del.onclick=e=>{e.preventDefault();sets.delete(title);savePreferences();tree();};
+                del.onclick=e=>{e.preventDefault();recordSet("Remove selection set");sets.delete(title);savePreferences();tree();};
                 head.append(del);
             }
             node.append(head);host.append(node);
@@ -108,10 +112,25 @@ const sceneObjects=(()=>{
         if(!host.children.length)host.append(tag("p","No matching objects."));
         host.scrollTop=scroll;
         $("treeCount").textContent=visibleRows.length+" objects";
+        const removed=originals.filter(r=>edits.get(r.name)?.deleted);
+        $("removed").hidden=!removed.length;$("removedCount").textContent=removed.length;
+        $("removedList").replaceChildren(...removed.map(r=>{
+            const line=tag("div"),button=tag("button","Restore");
+            line.className="treeRow";button.setAttribute("aria-label","Restore "+r.name);
+            button.onclick=()=>{
+                const next=new Map(edits),value={...next.get(r.name)};
+                delete value.deleted;next.set(r.name,value);
+                change(next,false,null,"Restore "+r.name);choose([r.name]);
+            };
+            line.append(tag("span",r.name),button);return line;
+        }));
         $("treeAll").disabled=!visibleRows.length;
         $("selectionCount").textContent=picks.size+" selected";
         $("clearPick").disabled=!picks.size;
         $("saveSet").disabled=!picks.size||!$("setName").value.trim();
+    }
+    function recordSet(label){
+        editLog.store(label,new Map(sets),()=>new Map(sets),state=>{sets=new Map(state);savePreferences();tree();});
     }
     function initTree(){
         $("treeSearch").oninput=$("setName").oninput=tree;
@@ -123,7 +142,7 @@ const sceneObjects=(()=>{
         $("saveSet").onclick=()=>{
             const label=$("setName").value.trim();
             if(!sets.has(label)&&sets.size>=50)return say("Remove a saved set before adding another.");
-            sets.set(label,[...picks]);$("setName").value=$("treeSearch").value="";
+            recordSet("Save selection set");sets.set(label,[...picks]);$("setName").value=$("treeSearch").value="";
             savePreferences();tree();
         };
         for(const t of snapIds)$("snap"+t).onchange=savePreferences;
@@ -150,7 +169,7 @@ const sceneObjects=(()=>{
         rows.push({name,whole,parts,base,size:high.subtract(low),pieces});
     }
     function bind(data){
-        release();sources.clear();rows=[];serial=0;slot="all";edits.clear();history=[];tap=null;selected=null;move=false;
+        release();sources.clear();rows=[];serial=0;slot="all";edits.clear();editLog.clear();tap=null;selected=null;move=false;
         const meshes=active.meshes.filter(m=>m.getTotalVertices());
         if(data.showcase==="blueprint"&&data.objects){
             const props=meshes.filter(m=>m.name==="Prop"),byName=new Map(meshes.map(m=>[m.name,m]));
@@ -181,7 +200,7 @@ const sceneObjects=(()=>{
                 ![e.yaw,e.pitch??0,e.roll??0].every(x=>Number.isFinite(x)&&Math.abs(x)<=180)||
                 !Number.isFinite(e.scale)||e.scale<.1||e.scale>5)continue;
             const source=originals.find(r=>r.name===(e.copyOf??name));
-            if(!source||e.copyOf&&(originals.some(r=>r.name===name)||++serial>100))continue;
+            if(!source||e.deleted&&e.copyOf||e.copyOf&&(originals.some(r=>r.name===name)||++serial>100))continue;
             const finishes={};
             source.pieces.forEach((_,i)=>{
                 const id=e.finishes?.[i];
@@ -204,7 +223,7 @@ const sceneObjects=(()=>{
         }
         selected=rows.find(r=>r.name===selected?.name);
         $("objectList").replaceChildren(new Option("Choose an object ("+rows.length+")",""),
-            ...rows.map((row,i)=>new Option(row.name,i)));
+            ...rows.flatMap((row,i)=>edits.get(row.name)?.deleted?[]:[new Option(row.name,i)]));
     }
     const radians=degrees=>(degrees||0)*Math.PI/180;
     const rotation=e=>B.Quaternion.RotationYawPitchRoll(radians(e?.yaw),radians(e?.pitch),radians(e?.roll));
@@ -284,8 +303,8 @@ const sceneObjects=(()=>{
             if(!e)continue;
             row.pieces.forEach((part,i)=>{
                 const id=e.finishes?.[i];
-                if(!e.copyOf&&id===undefined)return;
-                isolate(row,part,i,id);
+                if(!e.deleted&&!e.copyOf&&id===undefined)return;
+                if(!e.deleted)isolate(row,part,i,id);
                 if(e.copyOf)return;
                 const {source,start,end}=part;
                 if(start===undefined)hide(source);
@@ -403,11 +422,18 @@ const sceneObjects=(()=>{
         $("groupMarkers").replaceChildren(...groupMarkers.map(item=>item.el));
         $("objectList").value=selected&&!selected.placement?String(rows.indexOf(selected)):"";
         $("objectControls").hidden=!selected;
-        $("objectUndo").disabled=!history.length;
+        $("editorFrame").disabled=!selected;
+        $("selectionDetails").hidden=!selected||!editor.active();
+        if(selected){
+            const e=entry(selected);
+            $("activeName").textContent=group.length>1?group.length+" objects":selected.label||selected.name;
+            $("activeBounds").textContent=group.length>1?"Pivot · "+(selected.label||selected.name):
+                selected.size.asArray().map(v=>(v*e.scale).toFixed(2)).join(" × ")+" m";
+        }
         $("objectClear").disabled=!edits.size;
         $("objectMove").setAttribute("aria-pressed",String(move));
         $("objectMove").textContent=move?"Cancel":"Place on";
-        $("objectDelete").hidden=!group.length||!group.every(r=>r.copyOf);
+        $("objectDelete").disabled=!group.length;
         $("objectReset").hidden=!!placed||group.some(r=>r.copyOf);
         $("pieceFinish").hidden=!!placed;
         $("objectPitch").disabled=$("objectRoll").disabled=!!placed;
@@ -421,22 +447,27 @@ const sceneObjects=(()=>{
             "Switch to Materials or HDR to see finishes.":tool==="rotate"?"Drag a ring to rotate around the base.":
             tool==="scale"?"Drag any handle to resize proportionally.":"Drag an arrow or plane to move.");
     }
-    function change(next,undo=false,layout){
+    function change(next,undo=false,layout,label="Transform selection"){
         if(!undo){
-            history.push({edits,layout:layout?library.snapshot():null,after:layout?JSON.stringify(layout):null});
-            if(history.length>30)history.shift();
+            const read=()=>({edits,names:[...picks],layout:layout?library.snapshot():null});
+            editLog.store(label,read(),read,prior=>{
+                change(prior.edits,true,prior.layout);
+                choose(prior.names);
+            });
         }
         visual.invalidate();
         let rebuild=false;
         for(const [name,value] of edits){
             const other=next.get(name);
-            if(value.copyOf!==other?.copyOf||value.finishes!==other?.finishes)rebuild=true;
+            if(value.deleted!==other?.deleted||value.copyOf!==other?.copyOf||value.finishes!==other?.finishes)rebuild=true;
         }
-        for(const [name,value] of next)if(!edits.has(name)&&(value.copyOf||value.finishes))rebuild=true;
+        for(const [name,value] of next)if(!edits.has(name)&&(value.deleted||value.copyOf||value.finishes))rebuild=true;
         applyGroup(rows.filter(r=>edits.get(r.name)!==next.get(r.name)),r=>next.get(r.name));
         edits=next;move=false;
         if(layout){library.restore(layout);lighting();}
-        if(rebuild){list();rebuildExtras();inspection.loaded();}
+        if(rebuild){
+            list();library.recompose(rebuildExtras);inspection.loaded();lighting();
+        }
         try{if(edits.size)localStorage.setItem(key,JSON.stringify([...edits]));else localStorage.removeItem(key);}
         catch{$("objectStore").textContent="Storage unavailable. Changes last until reload.";}
         update();
@@ -505,7 +536,7 @@ const sceneObjects=(()=>{
                 next.set(name,{...e,at,copyOf});names.push(name);
             }
         }
-        change(next,false,layout);choose(names,false,true);
+        change(next,false,layout,"Duplicate selection");choose(names,false,true);
     }
     function applyFinish(id){
         const next=new Map(edits);
@@ -516,15 +547,22 @@ const sceneObjects=(()=>{
             }
             next.set(r.name,{...e,finishes});
         }
-        change(next);
+        change(next,false,null,"Change finish");
     }
-    function undo(){
-        const prior=history.pop();
-        if(prior.after&&JSON.stringify(library.snapshot())!==prior.after){
-            history.push(prior);
-            return say("The placement layout changed. Undo its changes in Place first.");
+    function remove(){
+        const group=members();
+        if(!group.length)return;
+        const next=new Map(edits);
+        let layout;
+        for(const row of group){
+            if(row.placement){
+                layout??=library.snapshot();
+                layout.rules=layout.rules.filter(r=>r.node!==row.label);
+            }else if(row.copyOf)next.delete(row.name);
+            else next.set(row.name,{...entry(row),deleted:true});
         }
-        change(prior.edits,true,prior.layout);
+        change(next,false,layout,"Delete "+(group.length>1?group.length+" objects":group[0].label||group[0].name));
+        choose([]);
     }
     // The proxy sits at the shared floor pivot. Babylon handles ray/plane
     // intersections while each gesture commits a single reversible draft edit.
@@ -656,8 +694,9 @@ const sceneObjects=(()=>{
         $("objectPart").onchange=e=>{slot=e.target.value;finishFields();};
         $("objectFinish").onchange=e=>applyFinish(Number(e.target.value));
         $("objectCopy").onclick=duplicate;
-        $("objectDelete").onclick=$("objectReset").onclick=()=>{
-            const next=new Map(edits);for(const name of picks)next.delete(name);change(next);
+        $("objectDelete").onclick=remove;
+        $("objectReset").onclick=()=>{
+            const next=new Map(edits);for(const name of picks)next.delete(name);change(next,false,null,"Reset selection");
         };
         for(const t of ["translate","rotate","scale"])$(t+"Handle").onclick=()=>{
             tool=t;move=false;update();
@@ -670,8 +709,7 @@ const sceneObjects=(()=>{
         $("objectList").onchange=e=>{const row=rows[e.target.value];choose(row?[row.name]:[],multi&&!!row,true);};
         $("objectMove").onclick=()=>{move=!move;update();};
         $("objectFocus").onclick=focus;
-        $("objectUndo").onclick=undo;
-        $("objectClear").onclick=()=>change(new Map());
+        $("objectClear").onclick=()=>change(new Map(),false,null,"Reset scene edits");
         for(const [id,field,out,unit] of [["objectYaw","yaw","objectDegrees","°"],["objectScale","scale","objectFactor","×"]]){
             $(id).oninput=()=>{$(out).textContent=$(id).value+unit;};
             $(id).onchange=()=>transform({[field]:Number($(id).value)});
@@ -708,7 +746,7 @@ const sceneObjects=(()=>{
         let copies=0;
         for(const [name,e] of data.edits){
             const source=base.get(e.copyOf??name);
-            if(!source||!name||typeof name!=="string"||name.length>300||seen.has(name)||
+            if((e.deleted!==undefined&&(typeof e.deleted!=="boolean"||e.copyOf))||!source||!name||typeof name!=="string"||name.length>300||seen.has(name)||
                (e.copyOf!==undefined&&(!e.copyOf||names.has(name)||++copies>100))||
                !Array.isArray(e.at)||e.at.length!==3||!e.at.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6)||
                ![e.yaw,e.pitch??0,e.roll??0].every(d=>Number.isFinite(d)&&Math.abs(d)<=180)||
@@ -727,9 +765,9 @@ const sceneObjects=(()=>{
         $("multiPick").setAttribute("aria-pressed",String(multi));
         $("treeSearch").value="";
         restorePreferences(data);
-        change(new Map(data.edits),true);history=[];
+        change(new Map(data.edits),true);editLog.clear();
         choose(data.selection);
     }
     return {snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,extras:()=>[...extras.keys()],dragging:()=>!!drag,
-        refresh:()=>{if(activeTab())update();else detach();},cancel:()=>{tap=null;move=false;detach();}};
+        refresh:()=>{if(activeTab())update();else{detach();if(editor.active())tree();}},cancel:()=>{tap=null;move=false;detach();}};
 })();

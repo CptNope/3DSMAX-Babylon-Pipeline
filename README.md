@@ -17,7 +17,13 @@ Review a building in a browser, walk through it on a phone or headset, and compa
 
 Choose **Projects** in the top bar to switch examples or open **MaxLink overview**. Opening a different project loads a new page. Export any layout you want to keep first.
 
-### Save an editable project
+### Full-screen editor and live review
+
+[Edit Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#editor=1&view=2) · [Edit Garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#editor=1) · [Shortcuts and timeline](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#editor)
+
+Use **Editor** to keep the hierarchy and inspector beside the model. Delete editable original furniture or new assets, restore removed originals and use History to undo or redo changes. Choose Timeline to dock the camera track. [Live review](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#live) follows GLB exports on the design computer. Published examples are snapshots.
+
+## Save an editable project
 
 [Open the Garden editor](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=edit), search the hierarchy for `Chair` and choose **All**. Move the pair together using **Snapping**. Choose **Projects → Save / load project** to keep named versions locally or [download and reopen the configuration](MaxLink/docs/web-assets.md#save-and-load-an-editable-project) on the same model revision.
 

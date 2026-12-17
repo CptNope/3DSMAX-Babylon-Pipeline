@@ -33,6 +33,9 @@ const film=(()=>{
         sync();
     }
     function update(){
+        previous=snapshot();
+        $("clipAdd").disabled=shots.length>=40;
+        $("clipRemove").disabled=shots.length<=2;
         $("filmDuration").textContent=total().toFixed(1)+" s";
         $("filmAdd").disabled=shots.length>=40;
         $("filmPlay").disabled=shots.length<2;
@@ -45,7 +48,19 @@ const film=(()=>{
             else localStorage.removeItem(key);
         }catch{status("Browser storage unavailable. Export tour settings to keep edits.");}
     }
-    function change(){custom=true;update();}
+    let previous="";
+    const snapshot=()=>JSON.stringify({shots,custom});
+    function change(){
+        custom=true;
+        if(timeline?.editor&&previous&&previous!==snapshot()){
+            editLog.store("Edit camera sequence",previous,snapshot,state=>{
+                ({shots,custom}=JSON.parse(state));
+                draw();
+                if(timeline){pauseTimeline();drawTimeline(Math.min(timeline.time,total()));}
+            });
+        }
+        update();
+    }
     function draw(){
         const list=$("filmList");list.replaceChildren();
         shots.forEach((shot,i)=>{
@@ -171,7 +186,13 @@ const film=(()=>{
             $("timelineLater").disabled=$("timelineEase").disabled=last;
             $("timelineMove").disabled=last||s.ease==="cut";
         }
+        if(timeline.preserve)return;
         pose(time);
+        if(timeline.editor){
+            const point=walk.position.clone();
+            walk.getViewMatrix(true);
+            presentation.apply({mode:"orbit",eye:point.asArray(),target:point.add(walk.getForwardRay().direction.scale(3)).asArray()});
+        }
     }
     function drawTimeline(time){
         const track=$("timelineTrack");
@@ -230,10 +251,40 @@ const film=(()=>{
     }
     function timelineSize(){
         if(!timeline)return;
-        document.body.style.setProperty("--dock",$("timeline").offsetHeight+"px");
+        if(timeline.editor)timeline.preserve=true;
+        else document.body.style.setProperty("--dock",$("timeline").offsetHeight+"px");
         engine.resize();
         drawTimeline(timeline.time);
+        timeline.preserve=false;
     }
+    function dock(open){
+        const el=$("timeline");
+        if(!open){
+            if(!timeline?.editor)return;
+            pauseTimeline();timeline=null;el.close();el.classList.remove("dockedTimeline","floating");
+            el.style.removeProperty("left");el.style.removeProperty("top");
+            $("timelineDone").textContent="Back to shots";
+            for(const id of ["clipAdd","clipRemove","timelineFloat"])$(id).hidden=true;
+            return;
+        }
+        sync();update();
+        if(!shots.length)return;
+        const first=shots.findIndex(s=>s.view===Number($("editorCamera").value));
+        timeline={editor:true,time:atShot(Math.max(0,first)),last:null};
+        $("timelineView").replaceChildren(...refs.map((v,i)=>new Option(v.name,i)));
+        el.classList.add("dockedTimeline");el.show();
+        $("timelineDone").textContent="Hide";
+        for(const id of ["clipAdd","clipRemove","timelineFloat"])$(id).hidden=false;
+        $("timelineFloat").textContent="Undock";
+        pauseTimeline();timelineSize();
+    }
+    function selectDock(view){
+        if(!timeline?.editor)return;
+        const index=shots.findIndex(s=>s.view===view);
+        if(index<0)return;
+        timeline.preserve=true;seek(atShot(index));timeline.preserve=false;
+    }
+    function pauseDock(){if(timeline?.editor&&timeline.last!==null)pauseTimeline();}
     function openTimeline(){
         if(!shots.length||run||live)return;
         timeline={before:presentation.currentPose("Return"),time:0,last:null};
@@ -252,7 +303,18 @@ const film=(()=>{
     }
     function timelineControls(){
         $("timelineOpen").onclick=openTimeline;
-        $("timelineDone").onclick=closeTimeline;
+        $("timelineDone").onclick=()=>timeline?.editor?editor.toggleTimeline():closeTimeline();
+        $("clipAdd").onclick=()=>{
+            pauseTimeline();
+            const i=timeline.index+1;
+            shots.splice(i,0,make(Number($("editorCamera").value)));
+            change();drawTimeline(atShot(i));
+        };
+        $("clipRemove").onclick=()=>{
+            pauseTimeline();
+            const i=timeline.index;
+            shots.splice(i,1);change();drawTimeline(atShot(Math.min(i,shots.length-1)));
+        };
         $("timeline").oncancel=e=>{e.preventDefault();closeTimeline();};
         $("timelineSeek").oninput=e=>{pauseTimeline();seek(Number(e.target.value));};
         $("timelinePlay").onclick=()=>{
@@ -437,5 +499,5 @@ const film=(()=>{
         refs=views();custom=!!sequence;shots=custom?sequence.map(s=>({...s})):refs.map((_,i)=>make(i));
         update();
     }
-    return {init,load,tick,write,restore,running:()=>!!timeline||!!run||!!live,fixed:()=>!!run?.height};
+    return {init,load,tick,write,restore,dock,selectDock,pauseDock,timelineSize,running:()=>!!timeline&&(!timeline.editor||timeline.last!==null)||!!run||!!live,fixed:()=>!!run?.height};
 })();

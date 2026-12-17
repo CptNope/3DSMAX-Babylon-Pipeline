@@ -6,7 +6,7 @@
 <script defer src="vendor/engine-11.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
-<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="editor.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 <script defer src="workspace.js"></script>
 <script defer src="projects.js"></script>
 </head>
@@ -112,7 +112,9 @@
 <p>For sync on save, run max/MaxLink.py in Max and enable the save option.</p></details>
 </aside>
 <section id="library" aria-label="Asset library" hidden>
-<div class="shelfHead"><h2>Asset library</h2><button id="assetProject">Save / load</button><button id="assetDone">Done</button></div>
+<div id="editorRail" hidden></div>
+<div id="inspector">
+<div class="shelfHead"><h2 id="shelfName">Asset library</h2><button id="assetProject">Save / load</button><button id="assetDone">Done</button></div>
 <div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="objectMode" aria-pressed="false">Edit</button><button id="replaceMode" aria-pressed="false">Replace</button><button id="materialMode" aria-pressed="false">Materials</button></div>
 <div id="objectFields" hidden>
 <details id="hierarchy" open>
@@ -121,6 +123,7 @@
 <div id="tree" aria-label="Scene objects"></div>
 <div class="assetLine"><input id="setName" placeholder="Selection name" aria-label="Selection name" maxlength="40"><button id="saveSet">Save set</button></div>
 </details>
+<details id="removed" hidden><summary>Removed <span id="removedCount"></span></summary><div id="removedList"></div></details>
 <div id="selectionBar" class="assetLine"><button id="multiPick" aria-pressed="false">Multi-select</button><span id="selectionCount"></span><button id="clearPick">Clear</button></div>
 <details id="snaps"><summary>Snapping <span id="snapSummary">Off</span></summary>
 <div class="snapSettings">
@@ -128,6 +131,7 @@
 <label>Angle<select id="snapAngle"><option value="0">Off</option><option value="5">5°</option><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="90">90°</option></select></label>
 <label>Scale<select id="snapScale"><option value="0">Off</option><option value=".05">5%</option><option value=".1">10%</option><option value=".25">25%</option></select></label>
 </div></details>
+<div id="selectionDetails" hidden><b id="activeName"></b><small id="activeBounds"></small></div>
 <p id="objectHint" role="status"></p>
 <div class="assetLine"><select id="objectList" aria-label="Scene object"></select></div>
 <div id="objectControls" hidden>
@@ -135,7 +139,7 @@
 <button id="translateHandle" aria-pressed="true">Move</button><button id="rotateHandle" aria-pressed="false">Rotate</button><button id="scaleHandle" aria-pressed="false">Scale</button>
 </div>
 <div class="assetLine"><button id="objectMove" aria-pressed="false">Place on</button><button id="objectFocus">Focus</button><button id="objectReset">Reset</button></div>
-<div class="assetLine"><button id="objectCopy">Duplicate</button><button id="objectDelete" hidden>Delete copy</button></div>
+<div class="assetLine"><button id="objectCopy">Duplicate</button><button id="objectDelete">Delete</button></div>
 <div id="pieceFinish">
 <label for="objectPart">Surface</label><select id="objectPart"></select>
 <label for="objectFinish">Finish</label><select id="objectFinish"></select>
@@ -146,8 +150,9 @@
 <label>Scale <input type="range" id="objectScale" min=".1" max="5" step=".05"><output id="objectFactor" for="objectScale"></output></label>
 <div class="assetLine"><label>X (m)<input type="number" step=".05" id="objectX"></label><label>Y (m)<input type="number" step=".05" id="objectY"></label><label>Z (m)<input type="number" step=".05" id="objectZ"></label></div>
 </div>
-<div class="assetLine"><button id="objectUndo">Undo</button><button id="objectClear">Reset all</button></div>
+<div class="assetLine"><button id="objectUndo">Undo</button><button id="objectRedo">Redo</button><button id="objectClear">Reset all</button></div>
 <small id="objectStore"></small>
+<div id="sceneProperties" hidden><h3>Scene</h3></div>
 </div>
 <div id="surfaceFields" hidden>
 <div class="assetLine"><label for="surfaceTarget">Apply to</label><select id="surfaceTarget"></select></div>
@@ -175,12 +180,29 @@
 <label>Rotation <input type="range" id="assetYaw" min="-180" max="180" step="5" value="0"><output for="assetYaw" id="assetDegrees">0°</output></label>
 <label>Scale <input type="range" id="assetScale" min=".1" max="5" step=".05" value="1"><output for="assetScale" id="assetFactor">1×</output></label>
 </div>
-<div class="assetLine"><select id="assetList" aria-label="Edit placements and rules"></select><button id="assetUndo" disabled>Undo</button></div>
+<div class="assetLine"><select id="assetList" aria-label="Edit placements and rules"></select><button id="assetUndo" disabled>Undo</button><button id="assetRedo" disabled>Redo</button></div>
 <div class="assetLine"><button id="importLayout">Import</button><button id="exportLayout">Export layout</button></div>
 <input type="file" id="assetFile" accept="application/json,.json" hidden>
 <div class="assetLine"><small id="assetStore">Saved locally</small><button id="clearLayout" disabled>Clear all</button></div>
 </div>
+</div>
 </section>
+<div id="editorBar" hidden>
+<div id="editorBrand"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</div>
+<b id="editorTitle"></b>
+<button id="sourceMode" aria-haspopup="dialog"></button>
+<div id="historyActions">
+<button id="undoEdit" title="Undo (Ctrl+Z)" aria-label="Undo edit"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h10q8 0 8 8"/></svg></button>
+<button id="redoEdit" title="Redo (Ctrl+Shift+Z)" aria-label="Redo edit"><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H11q-8 0-8 8"/></svg></button>
+<button id="historyOpen">History</button>
+</div>
+<button id="editorSave">Save / load</button>
+<button id="editorTimeline" aria-pressed="false">Timeline</button>
+<button id="editorKeys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/></svg></button>
+<button id="editorFull" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="editorExit">Exit editor</button>
+</div>
+<div id="editorTabs" hidden><button id="showTree">Scene</button><button id="showProps">Properties</button><button id="showKeys">More</button></div>
 <main>
 <div class="bar"><h1 id="title">Scene review</h1>
 <button id="more" aria-controls="panel" aria-expanded="false">Options</button>
@@ -191,7 +213,7 @@
 <button id="orbit" aria-pressed="true">Orbit</button><button id="walk" aria-pressed="false">Walk</button>
 <button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
 <button id="vr" disabled>VR &amp; phone</button></div>
-<div id="stage"><canvas id="view" tabindex="0" aria-label="Interactive 3D scene"></canvas>
+<div id="stage"><div id="editorView" hidden><select id="editorCamera" aria-label="Editor viewpoint"></select><button id="editorFrame" title="Frame selection (F)">Focus</button><button id="editorVideo">Video</button></div><canvas id="view" tabindex="0" aria-label="Interactive 3D scene"></canvas>
 <div id="revisionBar" hidden>
 <div id="compareModes">
 <button id="priorView">Before</button><button id="deltaView">Changes</button><button id="latestView">After</button>
@@ -205,6 +227,7 @@
 <button id="sectionTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5zm0 0 9 5 9-5m-9 5v8M1 13l11 5 11-5"/></svg>Section</button>
 <button id="explodeTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Explode</button>
 <button id="measureTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure</button>
+<button id="editorTool" title="Open full-screen editor"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8 4v16m8-16v16"/></svg>Editor</button>
 <button id="videoTool"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>Video</button>
 </div>
 <div id="routeBar" hidden><span id="routeInfo" role="status"></span><button id="routeUndo">Undo</button><button id="routeFinish">Use route</button></div>
@@ -258,6 +281,7 @@
 </nav>
 <footer><span id="guide">Drag to rotate · Scroll to zoom · Right drag to pan</span><span id="revision"></span></footer>
 </main>
+<dialog id="editorInfo" aria-labelledby="editorInfoName"><div class="dialogTitle"><h2 id="editorInfoName">Editor</h2><button id="editorInfoClose">Close</button></div><div id="editorContent"></div></dialog>
 <dialog id="qrDialog" aria-labelledby="qrTitle">
 <div class="dialogTitle"><h2 id="qrTitle">Share this view</h2><button id="qrClose">Close</button></div>
 <canvas id="qrImage" aria-label="QR code for the current view"></canvas>
@@ -291,6 +315,9 @@
 <dialog id="timeline" aria-label="Camera timeline">
 <div class="timelineHead">
 <button id="timelinePlay">Play</button><output id="timelineTime"></output><span id="timelineName"></span>
+<button id="clipAdd" hidden title="Add the selected viewpoint">+ Shot</button>
+<button id="clipRemove" hidden>Remove</button>
+<button id="timelineFloat" hidden>Undock</button>
 <button id="timelineDone">Back to shots</button>
 </div>
 <input id="timelineSeek" type="range" aria-label="Scrub camera" min="0" step=".01">

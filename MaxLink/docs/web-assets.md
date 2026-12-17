@@ -12,13 +12,33 @@ Open **Compare** in the garden study. On a phone, open **Options** first. Select
 
 This example replaces boxes with detailed models. It adds triangles. For a performance improvement, use assets with lower triangle counts and smaller maps than the originals. Compare the report, total GLB size and GPU estimate, then test on the target device.
 
+## Full-screen editor
+
+[Open the Blueprint editor](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#editor=1&view=2) or [open Garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#editor=1). Choose **Editor** above a model, or **Projects → Open full-screen editor**. The editor fills the viewer window. The expand button also requests browser full screen where supported. Use the Scene and Properties tabs on a narrow screen.
+
+The hierarchy stays open while you inspect objects, place models or try finishes. Select a name to frame it, or use checkboxes to build a group. The properties inspector shows the scaled dimensions along the original axes. Use the camera menu to change viewpoints. **Timeline** opens a docked camera track. Drag a block edge to adjust timing, or use **Undock** and drag the top bar to move the track. **Video** returns to the regular shot editor for recording.
+
+| Shortcut | Action |
+| --- | --- |
+| W, E, R | Move, rotate, scale |
+| F, Shift + click | Focus, toggle selection |
+| Ctrl + D, Delete | Duplicate, remove |
+| Ctrl + Z, Ctrl + Shift + Z or Ctrl + Y | Undo, redo |
+| Ctrl + S | Save or load a project |
+| T, Space | Toggle the timeline, play or pause |
+| ?, Esc | Show shortcuts, clear selection or exit |
+
+Use Command on Mac. Inputs keep their own keyboard behavior. **History** shows up to 30 object, layout, selection set, shared finish and docked timeline edits. Choose a point to move backward or forward. A new edit clears redo. History resets on reload, on project load and when a new model revision arrives.
+
+**Delete** removes selected editable originals, copies and library placements from your local design. The **Removed** list in the tree restores individual originals even after reload. Downloaded project files retain removals for the same model revision. Restore copies or placements with Undo before closing the session. Building structure and protected navigation elements stay fixed. The source GLB and Max file stay unchanged.
+
 ## Edit existing objects
 
 Try [Blueprint House in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&assets=edit). Select **Assets → Edit**, then tap an object or choose it from the list. Choosing from the list frames the item. **Focus** returns to it.
 
 - **Move** shows arrows for individual axes and small squares for movement in a plane. **Place on** sets the base on a flat surface. The X and Z fields are horizontal coordinates in metres. Y is elevation.
 - **Rotate** shows rings for yaw, pitch and roll around the base. The fields use degrees. **Scale** keeps proportions fixed, from 0.1× to 5×. Dragging a handle counts as one undo step.
-- **Duplicate** adds a copy beside the selected object. Copies inherit its pose and finish choices. Reposition them as needed to clear walls and furniture. Use **Delete copy** to remove one. The local draft supports up to 100 copies.
+- **Duplicate** adds a copy beside the selected object. Copies inherit its pose and finish choices. Reposition them as needed to clear walls and furniture. Use **Delete** to remove one. The local draft supports up to 100 copies.
 - Under **Surface**, choose **Entire object** or one part, such as the upholstery of the living room armchair. Pick a **Finish** to override only that selection. Textured options require UVs. **Use scene finish** removes the override. Check your choices in Materials or HDR studio. The separate **Materials** tab still changes the shared finish.
 - **Undo** keeps 30 changes per session. **Reset** restores the selected original. **Reset all** removes copies and restores all original objects for this revision.
 
@@ -33,7 +53,7 @@ Open [Garden study in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeli
 - **Multi-select** lets you tap additional objects in the scene. Shift, Ctrl or Command while clicking works too. The last selected object is the pivot. Move, rotate, scale or duplicate the selection together. Other selected objects have small teal markers.
 - Name a selection and choose **Save set** to recall it from the tree. Clear the search to see your sets. Check a set to add or remove its members from the selection. **Clear** deselects everything. The × removes only the set.
 - **Snapping** has separate grid, angle and scale settings. The pivot snaps and the other members follow it. **Place on** and shelf placement preserve the height of the picked surface. Turn a setting off to make fine adjustments.
-- Use **Undo** for the entire group edit. A group containing a library placement supports movement, yaw, proportional scale and duplication. Use **Place** to remove a placement. For a group of original objects or their copies, a finish applies to the entire group. Select a single object to edit individual surfaces.
+- Use **Undo** for the entire group edit. A group containing a library placement supports movement, yaw, proportional scale and duplication. Use **Delete** in Edit or **Remove** in Place to remove a placement. For a group of original objects or their copies, a finish applies to the entire group. Select a single object to edit individual surfaces.
 
 ## Save and load an editable project
 

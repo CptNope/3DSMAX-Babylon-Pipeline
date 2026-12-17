@@ -38,6 +38,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      geometry.js
      projects.js
      workspace.js
+     editor.js
      client.js
      audit.js
      immersive.js

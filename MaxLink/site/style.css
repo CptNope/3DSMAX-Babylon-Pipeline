@@ -713,3 +713,117 @@ body.editingFilm #stage{height:100%;width:100%}
 #groupMarkers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #groupMarkers span{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border:2px solid white;border-radius:50%;background:#104e5c;box-shadow:0 0 0 1px #104e5c}
 body:not(.arranging) #groupMarkers{display:none}
+
+/* Full-window authoring workspace */
+#editorTool,#menuEditor{color:var(--teal);font-weight:600}
+#menuEditor{margin-top:6px;width:100%;border:1px solid var(--line)}
+#objectDelete,#library #removedList button{color:#94382b}
+#library #removedList .treeRow{padding:0 4px;justify-content:space-between}
+#library #removedList button{flex:none}
+#removed{margin:4px 0 10px}
+#removedList{max-height:150px;overflow:auto}
+#removedList span{overflow-wrap:anywhere}
+#objectFields #objectUndo,#objectFields #objectRedo,#objectFields #objectClear{padding-inline:4px}
+#library #assetUndo,#library #assetRedo{padding-inline:4px}
+body.authoring{grid-template:52px minmax(0,1fr) auto / clamp(226px,20vw,300px) minmax(0,1fr) clamp(270px,22vw,326px);overflow:hidden}
+body.authoring header,body.authoring main>:not(#stage),body.authoring #panel,body.authoring #markers,body.authoring #assetProject,body.authoring #assetDone,body.authoring #editorTabs,body.authoring :is(#objectUndo,#objectRedo,#assetRedo,#assetUndo),body.authoring #tools{display:none!important}
+body.authoring #library{display:contents}
+#editorBar{display:flex;align-items:center;gap:8px;grid-column:1/-1;grid-row:1;border-bottom:1px solid var(--line);background:#fff;padding:0 16px}
+#editorBrand{font-weight:600;font-size:18px;display:flex;align-items:center;gap:6px;letter-spacing:-.5px}
+#editorBar svg{stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;width:18px;height:18px}
+#editorBar #editorBrand svg{width:25px;height:25px;color:var(--teal)}
+#editorTitle{border-left:1px solid var(--line);padding-left:14px;margin-left:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#editorBar button,#editorView button,#editorTabs button{font-weight:600;font-size:13px;white-space:nowrap;padding-inline:9px;color:var(--ink)}
+#editorBar #sourceMode{font-weight:400;color:var(--secondary);padding-inline:6px;gap:6px}
+#sourceMode:before{content:"";width:7px;height:7px;border-radius:50%;background:#8a9699}
+#sourceMode[data-live=true]:before{background:#147c5f}
+#historyActions{margin-left:auto;display:flex;align-items:center;gap:2px;padding-right:8px;border-right:1px solid var(--line)}
+#editorBar #editorExit{color:white;background:var(--ink);padding-inline:14px}
+#editorBar #editorTimeline[aria-pressed=true],#editorTabs button[aria-pressed=true]{color:var(--teal);border-bottom:2px solid var(--teal)}
+#editorRail,#inspector{min-width:0}
+body.authoring #sceneProperties #look{position:static;margin:0;width:100%;max-width:none}
+body.authoring :is(#editorRail,#inspector){grid-row:2;min-height:0;overflow:auto;scrollbar-width:thin;padding:16px;background:var(--paper);overscroll-behavior:contain}
+body.authoring #editorRail{grid-column:1;border-right:1px solid var(--line);display:flex;flex-direction:column}
+body.authoring #inspector{grid-column:3;border-left:1px solid var(--line)}
+body.authoring #library #hierarchy{margin:0;flex:1;min-height:230px;display:flex;flex-direction:column}
+body.authoring #hierarchy::details-content{flex:1;min-height:0;display:flex;flex-direction:column}
+body.authoring #library #hierarchy>summary{display:block;color:var(--ink);font-size:16px;pointer-events:none;line-height:26px}
+body.authoring #hierarchy #treeCount{font-size:12px}
+body.authoring #library #hierarchy .assetLine{margin:10px 0 6px}
+body.authoring #library #tree{flex:1;min-height:90px;max-height:none;background:transparent;border:0}
+body.authoring #library #tree summary{padding:0 3px;min-height:37px}
+body.authoring #library #tree .treeRow{border:0;min-height:31px}
+body.authoring #library #tree .treeRow:has(:checked){border-radius:5px}
+body.authoring #selectionBar{justify-content:space-between;gap:2px}
+body.authoring #library #selectionBar button{padding-inline:2px}
+body.authoring #inspector .shelfHead{height:26px}
+body.authoring #shelfName{font-size:16px}
+body.authoring #library #assetModes{margin-top:9px;gap:2px}
+#selectionDetails{padding-block:8px}
+#selectionDetails b{font-size:17px;display:block;overflow-wrap:anywhere;font-weight:600}
+#selectionDetails small{font-size:13px;color:var(--secondary)}
+#sceneProperties{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+#sceneProperties label{font-size:13px}
+#library #sceneProperties select{font-size:13px}
+#library #sceneProperties input[type=checkbox]{flex:none;min-height:0}
+#library #sceneProperties #lightControl{margin-top:6px;margin-bottom:0}
+#sceneProperties h3{font-size:14px;margin:0 0 8px}
+body.authoring main{grid-row:2;grid-column:2;margin:0;display:block;border:none;border-radius:0;position:relative}
+body.authoring #stage{height:100%;width:100%}
+#editorView{display:flex;gap:3px;position:absolute;left:12px;top:12px;z-index:2;align-items:center;max-width:calc(100% - 24px);border-radius:7px;border:1px solid var(--line);background:white;padding:3px}
+#editorView select{font:inherit;font-size:13px;max-width:168px;min-width:0;text-overflow:ellipsis;border:0;color:var(--ink);padding-inline:6px;background:white}
+#editorInfo p{line-height:1.5;color:var(--secondary)}
+#editorInfo .keyRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+#editorInfo kbd{font:600 13px "IBM Plex Sans",sans-serif}
+#editorInfo .inline{flex-wrap:wrap}
+#historySteps{max-height:52vh;overflow:auto}
+#historySteps button{width:100%;justify-content:space-between;text-align:left;min-height:36px;height:auto;padding:7px 10px;overflow-wrap:anywhere}
+#historySteps button:disabled{opacity:1;color:#105f6b;background:#e1eef0}
+#historySteps b{font-weight:600}
+#historySteps .undone{opacity:.6}
+#timeline.dockedTimeline{position:static;grid-column:1/-1;grid-row:3;border-top:1px solid #bfcccf;max-height:42dvh;padding:9px 16px 12px}
+#timeline.dockedTimeline .timelineHead{gap:6px}
+#timeline.dockedTimeline #clipAdd{margin-left:auto}
+#timeline.dockedTimeline #timelineDone{margin-left:0}
+#timeline.dockedTimeline button{white-space:nowrap}
+#timeline.dockedTimeline .timelineHead button{font-size:13px;font-weight:600}
+#timeline.dockedTimeline.floating{position:fixed;inset:auto auto 20px max(12px,calc(50vw - 385px));margin:0;width:min(770px,calc(100% - 24px));z-index:6;box-shadow:0 8px 40px #142b3133;border-radius:10px;border:1px solid var(--line)}
+#timeline.floating .timelineHead{cursor:move;touch-action:none}
+@media(max-width:1120px){
+ #editorBar{gap:3px;padding-inline:10px}
+ #editorBar button{padding-inline:7px}
+ body.authoring :is(#editorRail,#inspector){padding:12px}
+ body.authoring #hierarchy #treeCount{font-size:11px}
+}
+@media(max-width:940px){
+ body.authoring{grid-template:48px minmax(0,1fr) auto / 246px minmax(0,1fr)}
+ body.authoring #editorTabs{grid-column:1;grid-row:2;display:flex!important;z-index:1;align-self:start;height:42px;justify-content:space-evenly;align-items:center;background:var(--paper)}
+ body.authoring #library :is(#editorRail,#inspector){grid-column:1;grid-row:2;padding-top:48px;border-right:1px solid var(--line);border-left:none}
+ body.authoring[data-editor-panel=scene] #inspector,body.authoring[data-editor-panel=properties] #editorRail{display:none!important}
+ #editorBar :is(#editorTitle,#historyOpen,#sourceMode,#editorKeys){display:none}
+ #editorTabs button{padding-inline:6px}
+ #timeline.dockedTimeline{padding:5px 10px 8px}
+}
+@media(max-width:680px) and (min-height:501px){
+ body.authoring{grid-template:48px minmax(0,1fr) 40px min(42dvh,390px) / minmax(0,1fr)}
+ body.authoring main{grid-column:1;grid-row:2}
+ body.authoring #editorTabs{grid-column:1;grid-row:3;height:40px}
+ body.authoring #library :is(#editorRail,#inspector){grid-column:1;grid-row:4;padding:8px 16px 16px;border-top:1px solid var(--line)}
+ body.authoring #timeline.dockedTimeline{grid-column:1;grid-row:4;align-self:stretch;max-height:none;z-index:3}
+ body.authoring.hasTimeline #library :is(#editorRail,#inspector){visibility:hidden}
+ #editorView{left:6px;top:6px}
+}
+@media(max-width:680px){
+ #editorBrand,#editorBar #editorSave,#editorBar #editorFull,#timeline.dockedTimeline #timelineFloat{display:none}
+ #historyActions{margin-left:0;margin-right:auto}
+ #timeline.dockedTimeline .timelineHead{gap:2px}
+ #timeline.dockedTimeline .timelineHead button{padding-inline:5px;font-size:12px}
+ #timeline.dockedTimeline #timelinePlay{width:50px}
+ #timeline.dockedTimeline #timelineTime{font-size:12px}
+ #tools .toolRow button{padding-inline:3px}
+ #tools .toolRow svg{display:none}
+}
+@media(max-width:680px) and (max-height:500px){
+ body.authoring{grid-template:42px minmax(0,1fr) auto / min(238px,45vw) minmax(0,1fr)}
+ body.authoring.hasTimeline #timeline.dockedTimeline{position:fixed;inset:auto 0 0;height:auto;max-height:65dvh;z-index:6}
+}

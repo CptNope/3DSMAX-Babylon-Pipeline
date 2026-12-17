@@ -359,6 +359,7 @@ async function load(data){
     client.load(first);
     $("assetToggle").disabled=false;
     library.load(data,first);
+    editor.loaded(data,first);
     $("loading").hidden=true;
     $("vr").disabled=false;
 }
@@ -372,7 +373,7 @@ async function read(name){
 let polling=false;
 function deferPoll(){
     if(library.dragging()||sceneObjects.dragging()||document.body.classList.contains("mapping"))return true;
-    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running()||audit.running();
+    return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]:not(.dockedTimeline)")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){
     if(polling||deferPoll())return;
@@ -409,4 +410,5 @@ film.init();
 client.init();
 audit.init();
 geometryReview.init();
+editor.init();
 poll();setInterval(poll,1500);

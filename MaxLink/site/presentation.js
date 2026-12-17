@@ -487,8 +487,17 @@ const presentation=(()=>{
             url.hash=params.toString();
             return url;
     }
+    function palette(){return {selected,shade,comparing,kept:new Map(kept),retain:$("retain").checked};}
+    function restorePalette(state){
+        kept=new Map(state.kept);
+        $("retain").checked=state.retain;
+        for(const [name,mat] of materials)paintFinish(mat,choiceFor(name)??-1);
+        selectMaterial(state.selected,state.shade);comparing=state.comparing;finish();retain();
+        library.refresh();
+    }
     function preview(id){
         if(!materials.has(selected)||(!materials.get(selected).uv&&id>=colors.length))return;
+        if(editor.active()&&id!==shade)editLog.store("Change shared finish",palette(),palette,restorePalette);
         shade=id;comparing=false;finish(true);
     }
     function snapshot(){
