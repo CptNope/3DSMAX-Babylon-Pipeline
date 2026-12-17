@@ -50,7 +50,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 
 | Task | How it works | What to expect |
 | --- | --- | --- |
-| Review a design revision | Re-export under the same name | The bridge skips duplicates. Simple transform edits can update individual nodes. Other changes load a complete replacement. |
+| Review a design revision | Re-export under the same name | The bridge skips duplicates. [Incremental geometry updates](MaxLink/docs/revisions.md#verify-incremental-geometry) can replace changed meshes while retaining the rest of the scene. |
 | Find changes | [Compare revisions](MaxLink/docs/revisions.md) | See additions, removals, moves, geometry, material and layer changes. Locate a changed object from the list. |
 | Isolate the structure | Open **Layers** and hide furniture or the roof | The viewer updates picking, shadows, floor plans and VR floors. |
 | Check export cost | Open **Export diagnostics** | Inspect file size, triangles, matched Max IDs, bridge time and Max export time when available. |
@@ -74,10 +74,10 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Reuse surface bakes | [Move an object and sync](MaxLink/docs/sync-and-memory.md) | Check cached maps against the current material, mesh and mapping. Confirm a new render for changed finishes. |
 | Reduce texture memory | [Enable Quest optimization](MaxLink/docs/sync-and-memory.md#quest-texture-profile) | Size embedded images for a memory target and review the estimated savings. |
 | Bake procedural surfaces | [Plan a bake](MaxLink/docs/surface-baking.md) | Check the exported UV layout, confirm eligible targets and reconnect color, glossiness and metalness. |
-| Translate V-Ray finishes | [Enable material translation](MaxLink/docs/materials.md) | Preserve existing maps, recover missing channels, preview coated surfaces and choose lightweight or transmission glass. |
+| Translate V-Ray finishes | [Enable material translation](MaxLink/docs/materials.md) | Preserve existing maps, recover missing channels, preview coatings and fabric sheen and choose lightweight or transmission glass. |
 | Check V-Ray materials | Run the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel) | Flags include bitmap connections that disappeared in export and missing UV channels. Rendering uses Babylon.js preview lighting. |
 | Prepare a smaller static model | [Run the processor](MaxLink/docs/processing.md) | Weld identical vertices, share geometry data and convert eligible VRayMtl values. |
-| Add baked shading | Choose sky visibility or embed V-Ray complete maps | The sky bake runs locally without Max. The optional V-Ray render adapter requires a licensed workstation and live testing. |
+| Add baked shading | Choose sky visibility or embed V-Ray complete maps | [Refresh or verify a Cycles lightmap](MaxLink/lightmaps/README.md#refresh-or-verify-in-one-command) on a prepared static snapshot. The sky bake runs locally without Max. The optional V-Ray render adapter requires a licensed workstation and live testing. |
 | Walk or inspect | Use Orbit, Walk, wireframe, sun and shadow controls | Mesh collision checks are included. Desktop walking does not simulate gravity or stairs. |
 | Present on a Quest | Host a [website snapshot](MaxLink/docs/devices.md) over HTTPS and select **VR & phone** | WebXR supports controller teleportation on named floor meshes. |
 | Present on a phone | Choose handheld or landscape split view | Touch movement, optional orientation input and fixed 64 mm stereo. Phone stereo tracks rotation only. |
@@ -95,7 +95,7 @@ flowchart LR
     F -->|HTTPS host| G[Desktop, Quest or phone]
 ```
 
-**The preview is one-way.** The browser never edits the Max scene. Every Max sync writes a complete GLB. The browser can apply eligible transforms, base colors, roughness and metallic changes in place. Website exports are independent snapshots and only change when you deploy a new copy.
+**The preview is one-way.** The browser never edits the Max scene. Every Max sync writes a complete GLB. The browser can update eligible meshes, transforms, base colors, roughness and metallic factors in place. Website exports are independent snapshots and only change when you deploy a new copy.
 
 **Keep projects private.** The viewer needs the GLB to render it, so anyone with access to the site can download the model. Publish only the reviewed snapshot folder. Use access controls that cover every file for confidential projects. Never publish your working folder.
 

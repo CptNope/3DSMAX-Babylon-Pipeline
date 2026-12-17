@@ -15,6 +15,15 @@ For single-material mesh nodes, the bridge hashes the sorted set of verified Max
 
 The preview stores the palette, personal views, shot list, look, HDR intensity and rotation, glazing setting, sunlight and shadows locally in the browser. A local HDR image must be selected again after reopening. Pins stay revision-specific. New live storage keys keep old title-only settings separate. Export existing reviews before upgrading. A snapshot contains only explicitly exported settings and uses material names. It omits Max handles and assignment keys.
 
+## Verify incremental geometry
+
+1. Open a saved project with the updated bridge and refresh the browser. Keep the same exporter settings and scene scope across revisions.
+2. Choose a chair or a roof with a single material. Move vertices without changing its object name, UV channels or material assignments. Sync again.
+3. Look for **Geometry updated** in the revision line and check **Updated meshes**, **Geometry transfer** and **Transfer saved** in the export report. Transfer savings compare the two GLB file sizes. They exclude HTTP overhead, Max export time and geometry processing.
+4. Verify the new shape, including any instances, in **Compare**. If the viewer reports **Loaded**, it used the complete current GLB. A first visit, changed hierarchy, missed revision or incompatible mesh requires that fallback. A static website always uses the complete snapshot.
+
+On a local copy of Blueprint House, raising the roof ridge by 25 cm sent a 13,232-byte geometry file for a 23,205,792-byte model. The browser retained the original garden geometry and material texture. This example isolates one small mesh. Larger edits, rebaked vertex colors and changes to embedded textures can have very different costs.
+
 ## Compare a project
 
 1. Start the local bridge and send a complete GLB. The first accepted revision establishes a baseline.

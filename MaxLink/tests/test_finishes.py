@@ -73,6 +73,17 @@ class Profiles(unittest.TestCase):
         self.assertEqual(row["ior"],1.54)
         self.assertEqual(row["intensity"],2)
 
+    def test_uniform_sheen_and_shared_map(self):
+        self.mat.reflection_metalness=0
+        self.mat.sheen_color=color(255,102,51)
+        self.mat.sheen_amount=.5
+        self.mat.sheen_glossiness=.25
+        self.assertEqual(self.read()["sheen"],dict(color=[.5,.2,.1],roughness=.75))
+        self.mat.sheen_roughness=.35
+        self.assertEqual(self.read()["sheen"]["roughness"],.35)
+        self.mat.texmap_sheen_amount=self.connect()
+        self.assertIn("sheen_amount",self.read()["skip"])
+
     def test_thin_vs_volume(self):
         self.mat.refraction=color(100,170,200)
         self.mat.refraction_glossiness=.6

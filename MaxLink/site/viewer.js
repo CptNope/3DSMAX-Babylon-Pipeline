@@ -112,6 +112,12 @@ function paint(data,action){
     const job=data.processing;
     const tracked=Object.keys(data.finishBindings||{}).length;
     if(tracked)stats["Tracked finishes"]=tracked;
+    if(data.meshPatch&&action==="Geometry updated"){
+        const delta=data.meshPatch;
+        stats["Updated meshes"]=delta.meshes.length;
+        stats["Geometry transfer"]=(delta.bytes/1024).toFixed(1)+" KiB";
+        stats["Transfer saved"]=Math.floor(100*(1-delta.bytes/info.bytes))+"%";
+    }
     if(job){
         stats["Position rows"]=job.before.positionRows.toLocaleString()+" → "+job.after.positionRows.toLocaleString();
         if(job.skyVertices)stats["Sky bake vertices"]=job.skyVertices;
@@ -199,17 +205,86 @@ function projectKey(data){
     return JSON.stringify([location.pathname,data.static?"snapshot":"live",
         data.project??data.hash,data.origin,data.scope,data.title]);
 }
-function tryPatch(data){
-    const patch=data.surfacePatch||data.patch;
+async function replaceGeometry(patch,resolve){
+    if(!/^[a-f0-9]{64}\.mesh\.glb$/.test(patch.file)||!crypto.subtle||
+       !Number.isInteger(patch.bytes)||patch.bytes<28||patch.bytes>16777216||
+       !Array.isArray(patch.meshes)||!patch.meshes.length||patch.meshes.length>128)return false;
+    const swaps=new Map();
+    let staged;
+    try{
+        const response=await fetch(patch.file,{cache:"no-store"});
+        if(!response.ok)return false;
+        const raw=new Uint8Array(await response.arrayBuffer());
+        if(raw.length!==patch.bytes)return false;
+        const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",raw));
+        if([...hash].map(n=>n.toString(16).padStart(2,"0")).join("")!==patch.file.slice(0,64))return false;
+        staged=await B.SceneLoader.LoadAssetContainerAsync("",raw,scene,undefined,".glb");
+        if(navigating||!follow||staged.geometries.length!==patch.meshes.length)return false;
+        // Resolve all placements before touching any live mesh. One shared
+        // prototype may have many instances but needs only one buffer swap.
+        for(const [i,entry] of patch.meshes.entries()){
+            const src=staged.meshes.find(m=>m.name==="Update_"+i);
+            if(!src?.geometry||src.getTotalVertices()!==entry.vertices||
+               (src.getTotalIndices()||src.getTotalVertices())!==entry.triangles*3||
+               !entry.nodes.length)return false;
+            const owners=new Set(entry.nodes.map(resolve));
+            if(owners.size!==entry.nodes.length)return false;
+            for(const mesh of owners){
+                const main=mesh?.sourceMesh||mesh;
+                if(!main?.geometry||main.hasThinInstances||main.skeleton||main.morphTargetManager||
+                   !owners.has(main)||main.instances.some(m=>!owners.has(m))||
+                   main.isUnIndexed!==src.isUnIndexed||main.hasVertexAlpha!==src.hasVertexAlpha)return false;
+                if(swaps.has(main)&&swaps.get(main).next!==src.geometry)return false;
+                swaps.set(main,{before:main.geometry,next:src.geometry});
+            }
+        }
+        function attach(mesh,geometry){
+            mesh.releaseSubMeshes();
+            geometry.applyToMesh(mesh);
+            mesh.refreshBoundingInfo();
+            mesh.computeWorldMatrix(true);
+            for(const instance of mesh.instances){
+                instance.refreshBoundingInfo();
+                instance.computeWorldMatrix(true);
+            }
+        }
+        // Keep the old GPU buffers alive until every replacement succeeds.
+        try{
+            for(const [mesh,{next}] of swaps)attach(mesh,next);
+        }catch(error){
+            for(const [mesh,{before}] of swaps)if(mesh.geometry!==before)attach(mesh,before);
+            throw error;
+        }
+        for(const geometry of staged.geometries){
+            geometry._parentContainer=active;
+            active.geometries.push(geometry);
+        }
+        staged.geometries.length=0;
+        for(const old of new Set([...swaps.values()].map(s=>s.before))){
+            if(!old.meshes.length)old.dispose();
+        }
+        return true;
+    }catch(error){
+        console.warn("Loading full model after geometry update failed.",error);
+        return false;
+    }finally{staged?.dispose();}
+}
+async function tryPatch(data){
+    const patch=data.meshPatch||data.surfacePatch||data.patch;
     if(!current || !patch || current.hash!==patch.base || !active)return null;
-    const nodes=[...active.transformNodes,...active.meshes];
+    const nodes=new Map();
+    // Babylon 9.40 exposes the original glTF indices on loader pointers.
+    for(const n of [...active.transformNodes,...active.meshes]){
+        for(const key of (n._internalMetadata?.gltf??n.metadata?.gltf)?.pointers||[]){
+            if(key.startsWith("/nodes/"))nodes.set(key,nodes.has(key)?null:n);
+        }
+    }
+    const resolve=i=>nodes.get("/nodes/"+i);
     const updates=[],surfaces=[];
     for(const [i,trs] of Object.entries(patch.nodes)){
-        // 9.40 stores node pointers internally. Missing or ambiguous mappings
-        // always fall back to loading the new GLB before retiring the old one.
-        const hits=nodes.filter(n=>(n._internalMetadata?.gltf??n.metadata?.gltf)?.pointers?.includes("/nodes/"+i));
-        if(hits.length!==1 || !hits[0].rotationQuaternion)return null;
-        updates.push([hits[0],trs]);
+        const node=resolve(i);
+        if(!node?.rotationQuaternion)return null;
+        updates.push([node,trs]);
     }
     for(const [name,values] of Object.entries(patch.materials||{})){
         const hits=active.materials.filter(m=>m.name===name);
@@ -217,6 +292,7 @@ function tryPatch(data){
             !Array.isArray(values)||values.length!==5||!values.every(x=>Number.isFinite(x)&&x>=0&&x<=1))return null;
         surfaces.push([hits[0],values]);
     }
+    if(data.meshPatch&&!await replaceGeometry(patch,resolve))return null;
     for(const [node,[t,r,s]] of updates){
         node.position.copyFromFloats(...t);node.rotationQuaternion.copyFromFloats(...r);
         node.scaling.copyFromFloats(...s);node.computeWorldMatrix(true);
@@ -228,8 +304,9 @@ async function load(data){
     const first=!current || projectKey(data)!==projectKey(current);
     audit.close();inspection.close();study.close();pins.cancel();
     let action="Loaded";
-    const surfaces=first?null:tryPatch(data);
-    if(surfaces)action=surfaces.length?"Finishes updated":"Transforms updated";
+    const surfaces=first?null:await tryPatch(data);
+    if(navigating||!follow)return;
+    if(surfaces)action=data.meshPatch?"Geometry updated":surfaces.length?"Finishes updated":"Transforms updated";
     else{
         const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
         if(navigating || !follow){staged.dispose();return;}

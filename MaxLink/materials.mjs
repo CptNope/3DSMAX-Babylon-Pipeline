@@ -1,6 +1,6 @@
 /** Merge VRayMtl profiles into the export, retaining authored textures and advanced shading. */
 import {KHRMaterialsIOR,KHRMaterialsTransmission,KHRMaterialsClearcoat,
-    KHRMaterialsSpecular,KHRMaterialsEmissiveStrength} from '@gltf-transform/extensions';
+    KHRMaterialsSpecular,KHRMaterialsEmissiveStrength,KHRMaterialsSheen} from '@gltf-transform/extensions';
 import {unweldPrimitive} from '@gltf-transform/functions';
 import {generateTangents} from 'three/examples/jsm/libs/mikktspace.module.js';
 import {mapWriter} from './material-maps.mjs';
@@ -15,6 +15,7 @@ function validate(r){
     if((r.ior!=null&&!range(r.ior,1,3))||(r.specular!=null&&!color(r.specular))||
         (r.emission!=null&&!color(r.emission))||(r.intensity!=null&&!range(r.intensity,0,10000))||
         (r.coat!=null&&(!unit(r.coat.amount)||!unit(r.coat.roughness)))||
+        (r.sheen!=null&&(!color(r.sheen.color)||!unit(r.sheen.roughness)||r.glass||r.metalness!==0))||
         (r.glass!=null&&(!color(r.glass.tint)||!unit(r.glass.transmission)||!r.glass.transmission||
           !unit(r.glass.roughness)||r.metalness!==0||!r.ior))||
         (r.maps?.roughness&&r.maps?.glossiness)||(r.maps?.height&&r.maps?.normal))
@@ -45,6 +46,11 @@ function tangents(doc,primitives,uv){
     }
 }
 function optics(doc,m,r,done){
+    if(r.sheen&&!m.getExtension('KHR_materials_sheen')){
+        m.setExtension('KHR_materials_sheen',doc.createExtension(KHRMaterialsSheen).createSheen()
+            .setSheenColorFactor(r.sheen.color).setSheenRoughnessFactor(r.sheen.roughness));
+        done.push('fabric sheen');
+    }
     if(r.ior!=null&&!m.getExtension('KHR_materials_ior')){
         m.setExtension('KHR_materials_ior',doc.createExtension(KHRMaterialsIOR).createIOR().setIOR(r.ior));
         done.push('IOR');

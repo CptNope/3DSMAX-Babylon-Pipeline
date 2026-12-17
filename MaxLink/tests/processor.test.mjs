@@ -169,6 +169,14 @@ test('generates tangent normals from height and supports DirectX green channel c
     }
     assert.ok((await pixels(find(doc,'clay').getNormalTexture()))[1]<50);
 });
+test('preserves a uniform fabric sheen as glTF material data',async()=>{
+    const sheen={color:[.5,.2,.1],roughness:.75};
+    const [doc,report]=await translateFixture('fabric',[{...basic,metalness:0,sheen}]);
+    const layer=find(doc).getExtension('KHR_materials_sheen');
+    assert.deepEqual(layer.getSheenColorFactor(),sheen.color);
+    assert.equal(layer.getSheenRoughnessFactor(),sheen.roughness);
+    assert(report.materials[0].applied.includes('fabric sheen'));
+});
 test('maps dielectric properties, varnish and bright emission with glTF extensions',async()=>{
     const [doc]=await translateFixture('coat',[{...basic,metalness:0,ior:1.62,specular:[.8,.4,.2],
         coat:{amount:.45,roughness:.17},emission:[1,.3,.1],intensity:3}]);

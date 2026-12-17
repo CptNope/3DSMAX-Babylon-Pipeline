@@ -15,7 +15,8 @@ All paths start in `MaxLink/`.
 | `state/cache.json` | Python bridge | Latest accepted hash, structure signature, eligible node transforms and per-object fingerprints for the next comparison. |
 | `state/<temporary folder>/Courtyard House.glb` | Sample generator | Temporary input for a first run or sample upgrade. Existing imported projects stay in place. |
 | `site/<sha256>.glb` | Python bridge | Full model available for a first visit, a missed update or an incompatible patch. |
-| `site/model.json` | Python bridge | Latest accepted revision, metadata, local change summaries, layer assignments and optional transform patch. |
+| `site/<sha256>.mesh.glb` | Python bridge | Current geometry update, only when eligible. Never part of a snapshot. |
+| `site/model.json` | Python bridge | Latest accepted revision, metadata, local change summaries, layer assignments and optional transform, finish or geometry update. |
 | `site/status.json` | Python bridge | Empty object on success or an error message for a skipped input. |
 | `site/vendor/` | npm vendor script | Local Babylon.js runtime, loader, font files and notices. |
 | `Website-…/` | Snapshot command | Independent copy for a static host. |
@@ -52,7 +53,15 @@ A live patch contains the previous file hash as `base` and a dictionary keyed by
 
 The browser applies a patch only when the base matches its current model and every target resolves to one Babylon node with a quaternion. It checks all targets before mutating any. Babylon 9.40 exposes these pointers through loader metadata, including an internal field. If this mapping changes, the full load path remains available. Retest this behavior when updating Babylon.
 
-A change to the linear base color, metallic or roughness factors of a uniquely named opaque PBR material can use a `surfacePatch`. It includes the transform fields above and a `materials` dictionary of name to [red, green, blue, metallic, roughness]. Clients without this capability reload the GLB. The viewer checks all matches first and updates the underlying values before reapplying overrides. A texture edit, vertex change, reordered node graph or missed patch needs a replacement. The patch reduces browser transfers and reconstruction. Max still exports the full scene and the bridge still reads the full file. The [revision tracker](revisions.md) can match Max node handles. It does not merge partial mesh data.
+A change to the linear base color, metallic or roughness factors of a uniquely named opaque PBR material can use a `surfacePatch`. It includes the transform fields above and a `materials` dictionary of name to [red, green, blue, metallic, roughness]. Clients without this capability reload the GLB. The viewer checks all matches first and updates the underlying values before reapplying overrides. A texture edit, reordered node graph or missed patch needs a full replacement. Max still exports the full scene and the bridge still reads the full file.
+
+### Geometry updates
+
+The [geometry packer](../mesh_patch.py) uses the revision index's accessor hashes, including generated sky colors, to compare meshes independent of byte offsets. A separate signature covers the node graph, attribute formats, material bindings, embedded image data and scene metadata. Unchanged matrix transforms, unlit materials and transmission materials can remain in the scene. Animated, skinned, sparse, morph-target, unknown extension and incompatible scenes fall back to a full load.
+
+When compatible, the live manifest's `meshPatch` contains the previous GLB hash, a digest-named geometry file, byte count, node indices for each updated mesh, expected vertex and triangle counts, and any companion transform or finish edits. The new file contains complete changed primitives, including their UVs and normals. The packer strips material references and unused bytes from interleaved buffers. Up to 128 changed single-primitive triangle meshes and 500 companion changes are eligible. The packet must fit within 16 MiB and 80% of the full GLB size.
+
+The browser verifies the base revision, filename, size and SHA-256, then stages the new geometry with the same Babylon loader. It resolves all placements, replaces each shared prototype once, refreshes bounds and retains the existing scene objects, materials and camera. Missing or invalid packets and ambiguous targets trigger a full GLB load. The viewer uses the new full revision for comparisons. After an upgrade, establish a new baseline before testing incremental edits.
 
 ## Live preview versus a hosted review
 

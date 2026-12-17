@@ -36,6 +36,7 @@ For procedural color, glossiness or metalness, use [Plan surface bakes](surface-
 | Reflection glossiness or roughness | One minus glossiness or direct roughness | Data maps use linear red-channel samples. Roughness goes into green and metalness into blue in a single glTF texture. |
 | Metalness | Scalar or data map | Use the HDR environment to assess reflected color. Older, reflection-only metals need manual review. |
 | Fresnel IOR and reflection color | IOR and dielectric specular factor and tint | A locked IOR uses the refraction value. Non-Fresnel reflections are flagged. |
+| Fabric sheen | Uniform color × amount, with roughness or inverted sheen glossiness | Approximation for nonmetallic, opaque fabrics. Mapped sheen and layered shaders need review. Existing glTF sheen is preserved. |
 | Clearcoat | Coat amount and inverted coat glossiness | Tinted, mapped or optically layered coats need a separate check. |
 | Height and normal | A direct bump image becomes a wrapped height gradient. A simple tangent normal wrapper uses the green-channel convention of its source. | Inspect a recessed joint under grazing light. The processor generates missing tangents for recovered maps with MikkTSpace. |
 | Self-illumination | Emissive factor, strength and optional image | The surface glows without lighting nearby geometry. Bake indirect light when it matters. |

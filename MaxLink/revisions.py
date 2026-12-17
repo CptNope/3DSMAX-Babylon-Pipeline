@@ -36,7 +36,7 @@ def source_nodes(nodes,doc):
     return matches
 
 
-def index_scene(doc,stream,offset,report):
+def index_scene(doc,stream,offset,report,collect=None):
     """Hash referenced content, independent of file offsets and table order."""
     nodes=doc["nodes"]
     parents={}
@@ -149,6 +149,7 @@ def index_scene(doc,stream,offset,report):
     counts=Counter(r["id"] for r in rows)
     for r in rows:
         if counts[r["id"]]>1:r["id"]=None
+    if collect:collect(accessor,block)
     return rows
 
 

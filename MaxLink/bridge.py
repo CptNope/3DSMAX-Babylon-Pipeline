@@ -3,6 +3,7 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 import revisions
+import mesh_patch
 import subprocess
 import argparse, datetime, hashlib, json, math, os, shutil, struct, tempfile, threading, time, webbrowser
 
@@ -14,7 +15,7 @@ PORT = 8765
 RUNTIME=("index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js",
          "pins.js","textures.js","visual.js","film.js","client.js","audit.js","geometry.js","style.css")
 
-def inspect_model(file,report=None):
+def inspect_model(file,report=None,geometry=None):
     size = file.stat().st_size
     with file.open("rb") as f:
         magic, version, length, count, kind = struct.unpack("<4sIII4s", f.read(20))
@@ -40,7 +41,11 @@ def inspect_model(file,report=None):
         offset=f.tell()
         for block in iter(lambda:f.read(1048576),b""): binary.update(block)
         digest=binary.hexdigest()
-        rows=revisions.index_scene(d,f,offset,report or {})
+        extensions=set(d.get("extensionsUsed",[]))|set(d.get("extensionsRequired",[]))
+        def collect(accessor,block):
+            if geometry is not None and extensions<=mesh_patch.EXTENSIONS:
+                geometry.update(mesh_patch.describe(d,accessor,block) or {})
+        rows=revisions.index_scene(d,f,offset,report or {},collect)
     triangles=0
     for mesh in d["meshes"]:
         for prim in mesh["primitives"]:
@@ -54,7 +59,6 @@ def inspect_model(file,report=None):
     # Keep all geometry, textures and unsupported material fields in the signature.
     bindings=revisions.finish_bindings(d,rows)
     transforms={}
-    extensions=set(d.get("extensionsUsed",[]))|set(d.get("extensionsRequired",[]))
     simple=not d.get("animations") and not d.get("skins") and extensions<=revisions.PATCH_EXTENSIONS
     for i,node in enumerate(d["nodes"]):
         if "matrix" in node or "extensions" in node: simple=False
@@ -62,6 +66,8 @@ def inspect_model(file,report=None):
         transforms[str(i)]=t
     factors=revisions.patch_factors(d) if simple else {}
     signature=revisions.stamp(["patch-v2",digest,d,sorted(factors)]) if simple else None
+    if geometry:
+        geometry.update(signature=mesh_patch.signature(d,geometry),doc=d,offset=offset)
     return info,signature,transforms,rows,bindings,factors
 
 def put_json(path,data):
@@ -83,7 +89,8 @@ def publish(source,site=SITE,state=STATE):
         with copy.open("rb") as f: key=hashlib.file_digest(f,"sha256").hexdigest()
         report=read_json(source.with_suffix(".json"))
         if report.get("sha256")!=key: report={}
-        info,sig,transforms,rows,bindings,factors=inspect_model(copy,report)
+        geometry={}
+        info,sig,transforms,rows,bindings,factors=inspect_model(copy,report,geometry)
         name=report.get("title") or source.stem
         old=read_json(site/"model.json")
         cached=read_json(state/"cache.json")
@@ -104,10 +111,17 @@ def publish(source,site=SITE,state=STATE):
         same=(old.get("hash")==cached.get("hash") and cached.get("revision")==old.get("revision")
               and all(old.get(k)==meta[k] for k in ("title","project","scope","origin"))
               and old.get("file")==old.get("hash","")+".glb" and (site/old["file"]).is_file())
-        if sig and same and sig==cached.get("signature"):
+        exact=sig and sig==cached.get("signature")
+        compatible=geometry.get("signature") and geometry["signature"]==cached.get("meshSignature")
+        if same and (exact or compatible):
             changes={i:t for i,t in transforms.items() if cached["trs"].get(i)!=t}
             finishes={k:v for k,v in factors.items() if cached.get("factors",{}).get(k)!=v}
-            if 0<len(changes)+len(finishes)<=500:
+            if not exact and len(changes)+len(finishes)<=500:
+                packet=mesh_patch.stage(copy,site,geometry["doc"],geometry["offset"],geometry,
+                                        cached.get("shapes",[]),info["bytes"])
+                if packet:
+                    meta["meshPatch"]=dict(packet,base=old["hash"],nodes=changes,materials=finishes)
+            elif exact and 0<len(changes)+len(finishes)<=500:
                 # Older viewers only understand transform patches. They must
                 # reload the GLB when even one material has changed.
                 delta=dict(base=old["hash"],nodes=changes)
@@ -124,8 +138,16 @@ def publish(source,site=SITE,state=STATE):
         meta["audit"]=audit
         os.replace(copy,target)
         put_json(state/"cache.json",dict(hash=key,revision=meta["revision"],signature=sig,
-                                        trs=transforms if sig else {},objects=rows,factors=factors))
+                                        trs=transforms if sig or geometry.get("signature") else {},
+                                        objects=rows,factors=factors,meshSignature=geometry.get("signature"),
+                                        shapes=geometry.get("shapes",[])))
         put_json(site/"model.json",meta)
+        for path in site.glob("*.mesh.glb"):
+            digest=path.name[:-9]
+            if (len(digest)==64 and all(c in '0123456789abcdef' for c in digest)
+                    and path.name!=meta.get("meshPatch",{}).get("file")):
+                try:path.unlink()
+                except OSError:pass
         for path in site.glob("*.glb"):
             if len(path.stem)==64 and all(c in '0123456789abcdef' for c in path.stem) and path.name not in (target.name,old.get("file")):
                 try: path.unlink()

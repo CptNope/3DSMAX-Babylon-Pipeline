@@ -23,6 +23,21 @@ Create a JSON configuration beside the website folder. Use the exact node names 
 }
 ```
 
+## Refresh or verify in one command
+
+For a single static snapshot, point `source` at its `scene.glb` and run the following from MaxLink. The helper manages its own private output directory. It ignores the manual `output` path.
+
+```powershell
+python -B lightmaps/prepare.py settings.json
+python -B lightmaps/prepare.py settings.json --check
+```
+
+The first command invokes Blender when needed, verifies the cached float image and UV data, stages the attachment, and updates the lighting files in the snapshot. It leaves the GLB intact. If Blender is outside PATH, pass `--blender` followed by the executable path. Use `--refresh` after a Blender upgrade or to force a new render. Run this on a local snapshot before deploying it.
+
+The check command returns exit code 0 for matching lighting and 1 for missing or stale lighting. A changed scene, lighting recipe or bake script invalidates the bake. A damaged attachment can be rebuilt from an intact cache. The cache lives under `state/lighting/`. Keep that folder private. The helper is for a prepared static scene and never starts a render on a live Max save.
+
+## Manual workflow and variants
+
 Use a new output directory name for each bake. The optional `ignorePrefixes` list excludes context nodes by name prefix. Optional `emitters` entries such as `{"name":"Lamp shade","rgb":[1.8,1.1,0.5],"alpha":0.84}` change a unique shade material while the bake is visible. They do not create point lights.
 
 ```powershell

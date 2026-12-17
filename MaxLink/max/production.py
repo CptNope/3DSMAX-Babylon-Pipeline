@@ -106,7 +106,8 @@ def _channels(rt,mat,connected,row,folder,files):
             blocked[group]=str(e)
     # Shared textures can also appear in unsupported slots.
     for param in ("opacity","refraction","reflection","displacement","refractionGlossiness",
-                  "refractionIOR","reflectionIOR","coat_amount","coat_glossiness","sheen_color"):
+                  "refractionIOR","reflectionIOR","coat_amount","coat_glossiness","sheen_color",
+                  "sheen_amount","sheen_glossiness","sheen_roughness"):
         prop="texmap_"+param
         tex=_first(mat,prop)
         if tex is None: continue
@@ -190,6 +191,20 @@ def _surface(mat,row):
         if smooth is not None and 0<=smooth<=1 and 0<coat<=1:
             row["coat"]=dict(amount=float(coat),roughness=1-float(smooth))
         else: notes.append("review clearcoat amount and gloss")
+    # Approximate uniform fabric fibres. A sheen map must never silently
+    # collapse to one flat value, even when it shares the diffuse bitmap.
+    sheen=_first(mat,"sheen_color","sheenColor")
+    if sheen is not None and not glass and not metal:
+        try:
+            amount=float(_first(mat,"sheen_amount","sheenAmount",default=1))
+            tint=_rgb(sheen)
+            if max(tint)>0 and amount!=0:
+                width=_first(mat,"sheen_roughness","sheenRoughness")
+                if width is None:width=1-float(_first(mat,"sheen_glossiness","sheenGlossiness"))
+                if not all(0<=v<=1 for v in [amount,float(width),*tint]):raise ValueError()
+                row["sheen"]=dict(color=[v*amount for v in tint],roughness=float(width))
+        except (AttributeError,TypeError,ValueError):
+            notes.append("review fabric sheen color, amount and gloss")
     emission=_first(mat,"selfIllumination","self_illumination")
     if emission is not None:
         intensity=float(_first(mat,"selfIllumination_multiplier","self_illumination_multiplier",default=1))
