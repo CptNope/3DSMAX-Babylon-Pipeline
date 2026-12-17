@@ -1,5 +1,74 @@
 @font-face{font-family:"IBM Plex Sans";src:url("vendor/ibm-plex-sans-latin-400-normal.woff2")}@font-face{font-family:"IBM Plex Sans";font-weight:600;src:url("vendor/ibm-plex-sans-latin-600-normal.woff2")}
 *{box-sizing:border-box} [hidden]{display:none!important}
+/* Asset shelf uses the existing frame on desktop and a bottom sheet on touch. */
+#assetToggle{gap:6px;font-weight:600}
+#assetToggle svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;fill:none}
+#assetToggle[aria-expanded=true]{background:#e2eff0;color:#15596a}
+body.presenting #assetToggle,body.phone #assetToggle,body.comparing #assetToggle,body.filming #assetToggle{display:none}
+body.arranging #panel,body.arranging #tools,body.arranging #more{display:none}
+#library{padding:16px;overflow:auto;overscroll-behavior:contain;min-height:0}
+#library button{font-weight:600;font-size:13px;min-height:34px}
+#library button:disabled,#assetToggle:disabled{opacity:.55;cursor:default}
+#library .shelfHead,#assetModes,.assetLine{display:flex;align-items:center;gap:6px}
+#library .shelfHead{justify-content:space-between}
+#library h2{margin:0;font-size:18px}
+#library #assetDone{color:var(--teal)}
+#assetModes{border-bottom:1px solid #d2dddf;margin:8px 0 12px}
+#assetModes button{flex:1}
+#stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#stock button{background:#edf1f1;padding:4px 0 7px;height:auto;display:block;border:1px solid transparent;color:#28383c;cursor:grab;touch-action:manipulation}
+#stock button:hover{border-color:#9ab0b5}
+#stock button[aria-pressed=true]{background:#e7f3f4;color:#0c5563;border:1px solid #176b7b;border-radius:6px}
+#stock canvas{display:block;position:static;height:auto;width:100%;pointer-events:none}
+#stock span{pointer-events:none}
+#assetHint,#assetStore{font-size:13px;color:#44565b;display:block;line-height:1.4;margin:12px 0}
+#assetEdit{border-block:1px solid #dce4e5;padding:8px 0}
+#library .assetLine{margin-top:9px}
+#library input:not([type=range]),#library select{background:white;border:1px solid #bfcccf;color:#182427;min-width:0;flex:1;padding:7px 6px;font:inherit;border-radius:5px}
+#assetEdit .assetLine{margin:0;gap:0}
+#assetSelected{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#assetEdit button{padding:0 6px}
+#removeAsset{color:#984637}
+#assetEdit label{font-size:13px;gap:6px}
+#assetEdit input[type=range]{max-width:105px;min-width:0;flex:1}
+#assetEdit output{min-width:42px;text-align:right}
+#assetAction #exportLayout,#assetAction #applyRule{color:white;background:#162c31}
+#assetAction #exportLayout{flex:1}
+#assetAction #importLayout{border:1px solid #bfcccf}
+#assetStore{flex:1}
+#clearLayout{color:#984637}
+#replaceFields{margin-top:8px}
+#replaceFields .assetLine{margin:0}
+body.dropping #view{cursor:crosshair}
+@media(max-width:950px){
+ body.arranging main{grid-template-rows:auto minmax(0,1fr)}
+ body.arranging #tour,body.arranging #finishes,body.arranging main footer,body.arranging #pad{display:none}
+ body.arranging{grid-template-rows:48px minmax(0,1fr) min(42dvh,345px)}
+ body.arranging #library{grid-row:3;grid-column:1;padding:8px 16px 16px}
+ #library button,#library input,#library select{min-height:44px}
+ #library .shelfHead{height:40px}
+ #assetModes{margin:0 0 8px}
+ #stock{display:flex;gap:6px}
+ #stock button{flex:1;min-width:0;padding:0 0 4px}
+ #stock canvas{height:54px;object-fit:contain}
+ #assetHint,#assetStore{margin:6px 0}
+ #assetEdit input[type=range]{max-width:none}
+ #assetEdit{padding:0}
+ #assetAction:has(#assetEdit:not([hidden])) #assetHint{margin:3px 0}
+ #library:has(#assetEdit:not([hidden])) #stock canvas{display:none}
+ #library:has(#assetEdit:not([hidden])) #stock button{min-height:36px;padding:0}
+}
+@media(max-width:620px){
+ header #origin,header #sync{display:none}
+ body:has(#assetToggle) header{padding-inline:10px;gap:4px}
+ header #assetToggle{padding-inline:6px;min-height:42px}
+}
+@media(max-width:365px){header #assetToggle svg{display:none}header #follow{padding:0 3px;font-size:12px}}
+@media(max-height:490px) and (max-width:950px),(min-width:670px) and (max-width:950px) and (max-height:680px){
+ body.arranging{grid-template-columns:232px minmax(0,1fr);grid-template-rows:42px minmax(0,1fr)}
+ body.arranging #library{grid-row:2;padding-inline:16px}
+ #stock{display:grid}
+}
 :root{--paper:#f9fbfc;--ink:#131416;--secondary:#565f63;--line:#e1e6e8;--teal:#1b6c80}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:grid;height:100dvh;grid-template:48px minmax(0,1fr) / 248px minmax(0,1fr);font-variant-numeric:tabular-nums}
 header,.bar,footer,strong,button,label{display:flex;align-items:center}

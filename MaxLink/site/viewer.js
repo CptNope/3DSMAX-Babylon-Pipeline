@@ -88,6 +88,7 @@ function lighting(){
     shadows=new B.ShadowGenerator(1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
+    library.cast(shadows);
     for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
 }
 function refreshGeometry(){
@@ -329,6 +330,7 @@ async function load(data){
         const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
         if(navigating || !follow){staged.dispose();return;}
         if(!staged.meshes.some(m=>m.getTotalVertices()>0)){staged.dispose();throw Error("Empty scene.");}
+        library.clear();
         visual.restore();
         const previous=active, camera=scene.activeCamera;
         for(const m of staged.meshes){m.checkCollisions=true;m.receiveShadows=true;}
@@ -338,6 +340,7 @@ async function load(data){
         if(xr){xr.dispose();xr=null;}
         if(first)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
+    if(surfaces)library.clear();
     visual.restore();
     presentation.stop();
     current=data;study.bind(data,first);audit.load(data,first);refreshGeometry();if(first){mode(orbit);reset();}paint(data,action);
@@ -348,6 +351,8 @@ async function load(data){
     geometryReview.bind(first);
     film.load(data,first);
     client.load(first);
+    $("assetToggle").disabled=false;
+    library.load(data,first);
     $("loading").hidden=true;
     $("vr").disabled=false;
 }
@@ -360,6 +365,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
+    if(library.dragging())return true;
     return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){
@@ -386,6 +392,7 @@ function resizeViewer(){if(!film.fixed()&&(!navigating||document.body.classList.
 window.addEventListener("resize",resizeViewer);
 new ResizeObserver(resizeViewer).observe(canvas);
 engine.runRenderLoop(()=>{presentation.tick();film.tick();window.updateImmersive?.();scene.render();});
+library.init();
 presentation.init();
 inspection.init();
 study.init();

@@ -49,7 +49,7 @@ const audit=(()=>{
     }
     function updateLayers(){
         close();inspection.close();pins.cancel();presentation.stop();
-        showLayers();refreshGeometry();inspection.loaded();
+        library.clear();showLayers();library.render();refreshGeometry();inspection.loaded();
     }
     function buildLayers(first){
         const names=Object.keys(data?.layers||{}).sort();
@@ -143,7 +143,7 @@ const audit=(()=>{
         modeName="";$("revisionBar").hidden=true;
         document.body.classList.remove("comparing");
         $("compareRevs").disabled=false;
-        text("");lighting();
+        text("");library.suspend(false);lighting();
     }
     async function open(){
         const file=data?.previous;
@@ -151,6 +151,7 @@ const audit=(()=>{
         if(current.static?!(current.demo&&file==="previous.glb"):!/^[a-f0-9]{64}\.glb$/.test(file))return;
         const id=++token;
         presentation.stop();inspection.close();pins.cancel();study.close();mode(orbit);
+        library.suspend(true);
         modeName="loading";text("Opening prior model…");$("compareRevs").disabled=true;
         try{
             const container=await B.SceneLoader.LoadAssetContainerAsync("./",file,scene,undefined,".glb");

@@ -5,12 +5,14 @@
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/engine-09.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
+<script defer src="asset-rules.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 </head>
 <body>
 <header><strong><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</strong><span id="origin">Scene review</span>
 <span id="firmLabel"></span>
 <button id="follow">Pause sync</button><span id="sync" role="status">Connecting…</span>
+<button id="assetToggle" aria-controls="library" aria-expanded="false" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 7v10l9 5 9-5V7M12 12v10M7 5l10 5"/></svg>Assets</button>
 <button id="present" disabled aria-pressed="false">Present</button></header>
 <aside id="panel">
 <section id="revisionPanel" hidden>
@@ -100,6 +102,27 @@
 <p>Save a binary GLB in the incoming folder. Use embedded images and turn off Draco. The newest export appears here.</p>
 <p>For sync on save, run max/MaxLink.py in Max and enable the save option.</p></details>
 </aside>
+<section id="library" aria-label="Asset library" hidden>
+<div class="shelfHead"><h2>Asset library</h2><button id="assetDone">Done</button></div>
+<div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="replaceMode" aria-pressed="false">Replace</button></div>
+<div id="stock" aria-label="Starter models"></div>
+<div id="assetAction">
+<div id="replaceFields" hidden>
+<label for="assetPrefix">Object name starts with</label>
+<div class="assetLine"><input id="assetPrefix" placeholder="Chair" maxlength="80" autocomplete="off"><button id="applyRule">Apply</button></div>
+</div>
+<p id="assetHint" role="status">Select a model to place it.</p>
+<div id="assetEdit" hidden>
+<div class="assetLine"><b id="assetSelected"></b><button id="moveAsset">Move</button><button id="removeAsset">Remove</button></div>
+<label>Rotation <input type="range" id="assetYaw" min="-180" max="180" step="5" value="0"><output for="assetYaw" id="assetDegrees">0°</output></label>
+<label>Scale <input type="range" id="assetScale" min=".1" max="5" step=".05" value="1"><output for="assetScale" id="assetFactor">1×</output></label>
+</div>
+<div class="assetLine"><select id="assetList" aria-label="Edit placements and rules"></select><button id="assetUndo" disabled>Undo</button></div>
+<div class="assetLine"><button id="importLayout">Import</button><button id="exportLayout">Export layout</button></div>
+<input type="file" id="assetFile" accept="application/json,.json" hidden>
+<div class="assetLine"><small id="assetStore">Saved locally</small><button id="clearLayout" disabled>Clear all</button></div>
+</div>
+</section>
 <main>
 <div class="bar"><h1 id="title">Scene review</h1>
 <button id="more" aria-controls="panel" aria-expanded="false">Options</button>

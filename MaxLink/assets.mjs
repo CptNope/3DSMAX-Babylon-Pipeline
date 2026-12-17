@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {Box3,Matrix4,Vector3} from 'three';
 import {copyToDocument,transformMesh,unpartition} from '@gltf-transform/functions';
 import {starter,presets} from './starter-assets.mjs';
+import assetRules from './site/asset-rules.js';
 
 const count=mesh=>mesh.listPrimitives().reduce((n,p)=>n+(p.getIndices()??p.getAttribute('POSITION')).getCount()/3,0);
 function bounds(mesh,matrix){
@@ -82,7 +83,23 @@ export async function applyAssets(doc,path,io,guard,report){
     const names=new Map(),library=new Map(),fitted=new Map(),used=new Set(),boxes=new Map();
     for(const n of root.listNodes())names.set(n.getName(),names.has(n.getName())?null:n);
     const summary=report.assets={replaced:0,placed:0,removedTriangles:0,addedTriangles:0,items:[]};
-    for(const rule of manifest.rules){
+    const rules=manifest.rules.slice(),explicit=new Set(rules.map(r=>r.node));
+    const automatic=assetRules.substitutions(manifest.substitutions);
+    const matches=new Map(automatic.map(rule=>[rule,0]));
+    for(const [node,target] of names){
+        if(explicit.has(node))continue;
+        const rule=assetRules.match(node,automatic);
+        if(!rule)continue;
+        if(!target?.getMesh()||target.getMesh().listPrimitives().length!==1){
+            report.warnings.push(node+' • automatic substitution needs a unique, single-part mesh.');
+            continue;
+        }
+        rules.push({node,preset:rule.preset,scale:rule.scale,yaw:rule.yaw});
+        matches.set(rule,matches.get(rule)+1);
+        if(rules.length>5000)throw Error('Narrow the asset rules to at most 5000 objects.');
+    }
+    for(const [rule,n] of matches)if(!n)report.warnings.push(rule.prefix+' • no eligible objects for this rule.');
+    for(const rule of rules){
         const {node,file,preset,at,fit='height',yaw=0,scale=1,sha256}=rule;
         if(typeof node!=='string'||!node.trim()||node.length>512||used.has(node))
             throw Error('Each asset target needs a unique, nonempty name.');

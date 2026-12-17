@@ -10,6 +10,28 @@ Open **Compare** in the garden study. On a phone, open **Options** first. Select
 
 This example replaces boxes with detailed models. It adds triangles. For a performance improvement, use assets with lower triangle counts and smaller maps than the originals. Compare the report, total GLB size and GPU estimate, then test on the target device.
 
+## Arrange a layout in the browser
+
+[Open the Garden study with Assets selected](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). In another project, select **Assets** in the header. If you are in presentation mode, exit presentation first. The four thumbnails come from the same starter geometry used by the processor. The library downloads on first use.
+
+1. **Place** a shrub or seat by dragging the thumbnail onto a level model surface. On a phone, tap a thumbnail, then tap the surface. Orbit or zoom before choosing the model for a clearer view.
+2. **Adjust** the selected model with Rotation and Scale. Drag a placed model, or select it from the edit list and use **Move** to pick a new spot. Use **Remove**, **Clear all** or **Undo** to revise the layout. Undo remembers the last 30 changes until you reload or switch projects.
+3. **Replace** a family of objects by choosing a thumbnail and entering a name prefix. Try `Chair` and the slatted bench. Check the match count, then select **Apply**. A rule also applies to new matching meshes on subsequent syncs. Select the rule from the edit list to change it or remove it.
+4. **Done** leaves the edits visible. Compare temporarily hides the layout to show the original revisions. The draft stays in this browser for the current project and export scope. A static website keys the draft to that model revision. It does not change the public GLB or another visitor's view.
+5. **Export layout** downloads `planting.json`. **Import** accepts an exported starter layout and replaces the current draft. Use Undo to go back. To include the design in the next Max export, open the Max panel's **Web assets… → Planting folder** and merge the downloaded rules and substitutions into the project's `planting.json`. Then sync the full scene and build a new website. If the new export already includes those edits, clear the browser draft. A browser draft alone does not alter snapshots, shared URLs or baked lighting.
+
+Prefix matching ignores case and checks a word or numeric boundary. `Chair` matches `Chair west` and `Chair02`, but skips `Chairlift`. The longest matching prefix wins. Explicit per-object assignments take priority in the processor. Structural names such as doors, floors, walls and stairs are excluded. Use unique, single-part mesh names. Browser placement supports 500 objects and 50 prefix rules. Browser previews fit replacements to the original height and use real-time lighting. Always check the processed export for complex hierarchies, scale and material differences.
+
+The following file works in the browser, the project planting folder and the CLI. The positions use world metres with Y up. The browser editor supports the four starter presets. Use the Max panel or the CLI for private custom GLBs.
+
+```json
+{
+  "version": 1,
+  "rules": [{"node":"Shrub entry","preset":"shrub","at":[2,0,1],"scale":0.8}],
+  "substitutions": [{"prefix":"Chair","preset":"bench","yaw":15,"scale":1}]
+}
+```
+
 ## Assign a replacement in 3ds Max
 
 1. Save the Max file, run **Enable Processing.cmd**, start **Start Preview.cmd** and run the updated [MaxLink.py](../max/MaxLink.py) panel.

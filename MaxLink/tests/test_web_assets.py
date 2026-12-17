@@ -39,6 +39,13 @@ class WebAssets(unittest.TestCase):
         self.assertFalse(AssetLibrary(self.root,"A/Scene.max").items)
         with self.assertRaises(ValueError):AssetLibrary(self.root,"")
 
+    def test_browser_layout_applies_to_full_scene_only(self):
+        layout=dict(version=1,rules=[],substitutions=[dict(prefix="Tree",preset="cypress",scale=.9,yaw=25)])
+        self.lib.open_planting().write_text(json.dumps(layout))
+        self.assertIsNone(self.lib.manifest([],{},self.root,selection=True))
+        path=self.lib.manifest([],{},self.root)
+        self.assertEqual(json.loads(path.read_bytes())["substitutions"],layout["substitutions"])
+
     def test_local_glb_copy_and_untrusted_layout(self):
         file=self.root/"Studio private name.glb"
         example.make(file)

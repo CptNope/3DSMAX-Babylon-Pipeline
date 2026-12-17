@@ -95,6 +95,16 @@ print(hashlib.sha256(data).hexdigest())
         assert.equal(await page.innerText("#finishName"),"Walnut");
         assert.equal(await page.evaluate(()=>sun.intensity),2.35);
         assert.match(await page.innerText("#shots"),/Entry detail/);
+        // A browser-only rule survives both a geometry update and fallback.
+        await page.click("#assetToggle");
+        await page.click("#replaceMode");
+        await page.click('[data-preset="bench"]');
+        await page.fill("#assetPrefix","Table");
+        await page.click("#applyRule");
+        const tableReplaced=()=>page.evaluate(()=>scene.meshes.filter(m=>m.name==="Layout / Table*").length===1&&
+            !active.meshes.find(m=>m.name.startsWith("Table ")).isVisible);
+        assert(await tableReplaced());
+        await page.click("#assetDone");
         await page.evaluate(()=>{
             const find=name=>active.meshes.find(m=>m.name.startsWith(name));
             const main=find("Plinth");
@@ -107,6 +117,7 @@ print(hashlib.sha256(data).hexdigest())
             await send("source-a","Ivory",.3+edit/10,edit);
             const status=await page.innerText("#revision");
             assert.match(status,/Geometry updated/);
+            assert(await tableReplaced());
             assert.equal(downloads.length,start+1);
             assert.match(downloads.at(-1),/\.mesh\.glb$/);
             const stats=await page.evaluate(()=>{
@@ -125,6 +136,7 @@ print(hashlib.sha256(data).hexdigest())
         // A stale or damaged packet must never partially update the active model.
         await page.route("**/*.mesh.glb",route=>route.fulfill({body:"truncated"}));
         await send("source-a","Ivory",.5,3);
+        assert(await tableReplaced());
         assert(await page.evaluate(()=>active!==window.tracked.container&&
             active.meshes.find(m=>m.name==="Plinth 0").getVerticesData("position")[0]===-3));
         assert.equal(await page.innerText("#finishName"),"Walnut");

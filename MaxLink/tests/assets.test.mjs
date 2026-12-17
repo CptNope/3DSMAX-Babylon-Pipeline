@@ -9,6 +9,7 @@ import {Matrix4,Box3,Vector3} from 'three';
 import validator from 'gltf-validator';
 import {processScene} from '../process.mjs';
 import {starter} from '../starter-assets.mjs';
+import assetRules from '../site/asset-rules.js';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maxlink-assets-'));
 after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -42,7 +43,7 @@ function bounds(n){
 }
 async function run(id,rules,opts={}){
     const assets=file(id+'.json'),dest=file(id+'.glb');
-    fs.writeFileSync(assets,JSON.stringify({version:1,rules}));
+    fs.writeFileSync(assets,JSON.stringify({version:1,rules,substitutions:opts.substitutions}));
     const report=await processScene(input,dest,{assets,...opts});
     const bytes=fs.readFileSync(dest);
     const result=await validator.validateBytes(bytes);
@@ -50,6 +51,16 @@ async function run(id,rules,opts={}){
     assert.deepEqual(fs.readFileSync(input),Buffer.from(original));
     return {doc:await io.readBinary(bytes),report,bytes};
 }
+test('prefix rules use boundaries and specificity and give individual assignments priority',async()=>{
+    const substitutions=[{prefix:'Tree',preset:'shrub'},{prefix:'Tree 1',preset:'bench'},{prefix:'Chair',preset:'armchair'}];
+    assert.equal(assetRules.match('Chairlift',substitutions),null);
+    assert.equal(assetRules.match('Chair_Door',substitutions),null);
+    assert.equal(assetRules.match('CHAIR02',substitutions).preset,'armchair');
+    const {report}=await run('automatic',[{node:'Tree 0',preset:'armchair'}],{substitutions});
+    assert.deepEqual(Object.fromEntries(report.assets.items.map(r=>[r.node,r.asset])),
+        {'Tree 0':'armchair','Tree 1':'bench','Tree 2':'shrub',Chair:'armchair'});
+    await assert.rejects(run('duplicate-prefix',[],{substitutions:[...substitutions,{prefix:'tree',preset:'bench'}]}),/prefix/);
+});
 test('replaces selected instances, matches base and height, retains unaffected source, prunes detached objects',async()=>{
     const rules=[{node:'Tree 0',preset:'shrub'},{node:'Tree 1',preset:'shrub'},
         {node:'Chair',preset:'bench',yaw:90},{node:'Tree new',preset:'cypress',at:[8,2,3],scale:.8}];

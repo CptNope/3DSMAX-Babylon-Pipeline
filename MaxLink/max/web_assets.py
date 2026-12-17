@@ -84,9 +84,12 @@ class AssetLibrary:
     def manifest(self,objects,exported,stage,selection=False):
         """Resolve saved handles anew against this digest's source name map."""
         rules=[]
+        substitutions=[]
         if not selection and self.planting.exists():
             layout=json.loads(self.planting.read_text(encoding="utf-8-sig"))
             rules=layout.get("rules")
+            substitutions=layout.get("substitutions",[])
+            if not isinstance(substitutions,list):raise ValueError("Expected an array of substitutions.")
             if (layout.get("version")!=1 or not isinstance(rules,list) or
                     any(not isinstance(row,dict) or "at" not in row for row in rules)):
                 raise ValueError("Planting rules need an explicit at coordinate.")
@@ -104,7 +107,7 @@ class AssetLibrary:
                 elif re.fullmatch("[a-f0-9]{64}",choice):source=dict(file=choice[:24]+".glb",sha256=choice)
                 else:raise ValueError("Invalid web asset identifier.")
                 rules.append(dict(node=name,fit=row["fit"],scale=row["scale"],yaw=row["yaw"],**source))
-        if not rules:return None
+        if not rules and not substitutions:return None
         folder=Path(stage)/"web-assets"
         folder.mkdir(exist_ok=True)
         for row in rules:
@@ -117,5 +120,5 @@ class AssetLibrary:
                 raise ValueError("Missing or linked web asset. Reassign it or restore the original.")
             if not (folder/name).exists():shutil.copyfile(src,folder/name)
         path=folder/"assets.json"
-        save_json(path,dict(version=1,strict=True,rules=rules))
+        save_json(path,dict(version=1,strict=True,rules=rules,substitutions=substitutions))
         return path

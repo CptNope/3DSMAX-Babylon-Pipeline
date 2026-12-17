@@ -10,7 +10,9 @@ Review an architectural model in a browser while you keep working in 3ds Max. Ex
 
 *Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
 
-[Compare the garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/) to see simple massing boxes become terrace seating and cypress trees. Choose **Compare → Before** and **After** from the same camera. The [web asset guide](MaxLink/docs/web-assets.md) explains how to keep replacement models and planting across Max exports.
+[Try the asset browser](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). Drag a shrub onto the terrace, turn a chair or replace a group of objects by name. On a phone, tap the model and then the surface. [Export a layout for MaxLink](MaxLink/docs/web-assets.md#arrange-a-layout-in-the-browser) to include those changes on future syncs.
+
+[Compare the garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/) to see simple massing boxes become terrace seating and cypress trees. Choose **Compare → Before** and **After** from the same camera.
 
 ## Run it on Windows
 

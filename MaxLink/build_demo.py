@@ -13,7 +13,7 @@ import example
 from sample_finishes import finishes,table_maps
 
 ASSETS = bridge.RUNTIME
-VENDOR = ("engine-09.js", "Babylon-LICENSE.md", "NOTICE.md",
+VENDOR = ("engine-09.js", "library.glb", "Babylon-LICENSE.md", "NOTICE.md",
           "Plex-LICENSE.txt", "ibm-plex-sans-latin-400-normal.woff2", "ibm-plex-sans-latin-600-normal.woff2")
 
 
