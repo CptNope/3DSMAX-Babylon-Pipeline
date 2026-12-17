@@ -5,12 +5,98 @@ const visual=(()=>{
     let environment=null,local=null,request=0,background=null;
     const style=()=>$("look").value;
     const report=text=>$("lookStatus").textContent=text;
+    // Desktop HDR enhancements. Never attach screen-space passes to XR eyes,
+    // plan views, section cuts or the quantitative daylight comparison.
+    let contact=null,aa=[],probe=null,anchor=null,stableAt=0,failed=false;
+    const receivers=new Map();
+    const touch=matchMedia("(pointer: coarse)");
+    const desktop=()=>engine.webGLVersion>=2&&!touch.matches&&current?.device!=="Quest";
+    function contacts(on){
+        if(!!contact===on)return;
+        if(!on){
+            for(const pass of aa)pass.dispose();
+            aa=[];contact.dispose(true);contact=null;
+            return;
+        }
+        const cameras=[walk];
+        contact=new B.SSAO2RenderingPipeline("MaxLink contact",scene,{ssaoRatio:.75,blurRatio:1},cameras,true);
+        contact.radius=.25;contact.totalStrength=1.05;contact.base=.015;
+        contact.samples=12;contact.bilateralSamples=8;contact.maxZ=11;
+        aa=cameras.map(c=>new B.FxaaPostProcess("Contact antialias",1,c));
+    }
+    function releaseProbe(){
+        if(!probe){receivers.clear();return;}
+        for(const [mat,original] of receivers)if(mat.reflectionTexture===probe.cubeTexture)mat.reflectionTexture=original;
+        receivers.clear();
+        const index=scene.customRenderTargets.indexOf(probe.cubeTexture);
+        if(index>=0)scene.customRenderTargets.splice(index,1);
+        probe.dispose();probe=null;
+    }
+    function captureRoom(eye){
+        // Only opaque non-receivers go into the six faces. A reflective object
+        // must never sample the target currently being written.
+        const list=[];
+        for(const m of scene.meshes){
+            const mat=m.material;
+            if(!mat||!m.isVisible||!m.isEnabled()||!m.getTotalVertices())continue;
+            const glass=mat===swatches.get("glass");
+            if(!glass&&(mat.alpha<1||mat.subSurface?.isRefractionEnabled))continue;
+            if(!mat.reflectionTexture&&(glass||(mat.metallic>=.3&&mat.roughness<=.48&&!mat.metallicTexture))){
+                receivers.set(mat,mat.reflectionTexture);
+            }else list.push(m);
+        }
+        if(!receivers.size||!list.length){receivers.clear();return false;}
+        const room=probe=new B.ReflectionProbe("MaxLink room",128,scene,true,false,false);
+        room.position.copyFrom(eye);room.refreshRate=0;room.renderList=list;
+        const cube=room.cubeTexture;
+        cube.level=.55;
+        cube.onAfterUnbindObservable.addOnce(()=>{
+            if(probe!==room)return;
+            for(const [mat] of receivers)mat.reflectionTexture=cube;
+        });
+        scene.customRenderTargets.push(cube);
+        return true;
+    }
+    function invalidate(){
+        releaseProbe();anchor=null;stableAt=0;failed=false;
+    }
+    function enhance(){
+        const can=desktop(),moving=navigating||study.visible()||audit.running()||!$("toolOptions").hidden;
+        const on=can&&!moving&&style()==="hdr"&&!!environment&&!!active&&!busy&&
+            !scene.clipPlane&&(scene.activeCamera===walk||scene.activeCamera===orbit);
+        const inside=on&&scene.activeCamera===walk;
+        const wants=inside&&$("room").checked;
+        let status="";
+        try{
+            contacts(inside&&$("contact").checked);
+            if(!wants){
+                if(probe||anchor)invalidate();
+                if(!can)status="Desktop effects paused on this device.";
+                else if(on&&!inside&&($("room").checked||$("contact").checked))status="Use Walk for desktop lighting effects.";
+            }else{
+                const eye=walk.position,now=performance.now();
+                if(probe&&V.DistanceSquared(probe.position,eye)>12.25)invalidate();
+                if(!probe&&(!anchor||V.DistanceSquared(anchor,eye)>.04)){
+                    anchor=eye.clone();stableAt=now;failed=false;
+                }
+                if(!probe&&!failed&&now-stableAt>450&&!film.running()&&!presentation.running()&&scene.isReady())
+                    failed=!captureRoom(eye);
+                status=probe?"Room captured. Move 3.5 m to update.":failed?"No eligible reflective surfaces.":"Pause walking to capture this room.";
+            }
+        }catch(e){
+            console.warn("Desktop lighting unavailable",e);
+            $("room").checked=$("contact").checked=false;
+            invalidate();contacts(false);status="Using studio lighting.";
+        }
+        if($("roomStatus").textContent!==status)$("roomStatus").textContent=status;
+    }
     function solid(id){
         if(swatches.has(id))return swatches.get(id);
         if(id==="glass"){
             const glass=new B.PBRMaterial("Review glass",scene);
-            glass.roughness=.065;glass.metallic=0;glass.alpha=.26;
-            glass.backFaceCulling=false;glass.albedoColor.set(.55,.74,.78);
+            glass.roughness=.055;glass.metallic=0;glass.alpha=.13;
+            glass.indexOfRefraction=1.52;glass.useRadianceOverAlpha=true;glass.useSpecularOverAlpha=true;
+            glass.backFaceCulling=false;glass.albedoColor.set(.62,.76,.79);
             swatches.set(id,glass);
             return glass;
         }
@@ -75,6 +161,7 @@ const visual=(()=>{
         for(const m of outlines)if(m.edgesRenderer)m.edgesRenderer.isEnabled=show;
     }
     function restore(){
+        invalidate();contacts(false);
         request++;
         scene.environmentTexture=null;scene.environmentIntensity=1;
         for(const m of outlines)m.disableEdgesRendering();
@@ -131,16 +218,24 @@ const visual=(()=>{
     function remember(){
         if(!current||current.static||study.visible()||busy)return;
         const settings={style:style(),intensity:Number($("envLevel").value),
+            contact:$("contact").checked,room:$("room").checked,
             rotation:Number($("envAngle").value),glass:$("glass").checked,
             sunlight:Number($("sun").value),shadows:$("shade").checked};
         try{localStorage.setItem(lightKey(),JSON.stringify(settings));}
         catch{report("Could not save lighting on this device.");}
     }
     function init(){
+        scene.onBeforeRenderObservable.add(enhance);
+        $("room").onchange=$("contact").onchange=()=>{invalidate();if(style()!=="hdr")set("hdr");};
+        touch.addEventListener("change",()=>{$("contact").disabled=$("room").disabled=!desktop();});
+        document.addEventListener("click",e=>{if(e.target.id==="bakedLight")invalidate();});
+        $("sun").addEventListener("change",invalidate);
+        $("envLevel").addEventListener("change",invalidate);
+        $("envAngle").addEventListener("change",invalidate);
         $("look").onchange=e=>set(e.target.value);
         $("envLevel").oninput=$("envAngle").oninput=()=>{if(style()!=="hdr")set("hdr");else tune();};
         $("glass").onchange=()=>set("hdr");
-        for(const id of ["look","glass","shade"])$(id).addEventListener("change",remember);
+        for(const id of ["look","glass","shade","contact","room"])$(id).addEventListener("change",remember);
         for(const id of ["envLevel","envAngle","sun"])$(id).addEventListener("input",remember);
         $("openHdr").onclick=()=>$("hdrFile").click();
         $("resetHdr").onclick=()=>replace(null);
@@ -170,6 +265,11 @@ const visual=(()=>{
             $("envLevel").value=review.intensity??.3;
             $("envAngle").value=review.rotation??0;
             $("glass").checked=review.glass??true;
+            const params=new URLSearchParams(location.hash.slice(1));
+            for(const id of ["room","contact"]){
+                $(id).checked=current.static&&params.has(id)?params.get(id)==="1":!!review[id];
+                $(id).disabled=!desktop();
+            }
             const linked=current.static?new URLSearchParams(location.hash.slice(1)).get("style"):null;
             set(linked||review.style||"original");
         }else set(style());
@@ -179,7 +279,8 @@ const visual=(()=>{
         data.sunlight=Number($("sun").value);
         if(!study.visible())data.shadows=$("shade").checked;
         if(style()==="hdr")Object.assign(data,{intensity:Number($("envLevel").value),
+            contact:$("contact").checked,room:$("room").checked,
             rotation:Number($("envAngle").value),glass:$("glass").checked});
     }
-    return {init,set,loaded,restore,edges,write,studio};
+    return {init,set,loaded,restore,edges,write,studio,invalidate};
 })();

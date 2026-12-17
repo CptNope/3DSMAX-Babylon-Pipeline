@@ -154,11 +154,13 @@ class Preview(unittest.TestCase):
         view=dict(name="Lobby",mode="orbit",eye=[0,1,0],target=[0,0,0])
         shot=dict(view=0,hold=.5,move=1.5,ease="smooth",private="omit")
         review=dict(version=1,hash=self.first["hash"],views=[view],style="hdr",
-                    sequence=[shot,shot],intensity=.8,rotation=90,glass=True,localFile="omit")
+                      sequence=[shot,shot],intensity=.8,rotation=90,glass=True,contact=True,room=False,localFile="omit")
         result=bridge.validate_review(review,self.first)
         self.assertNotIn("omit",json.dumps(result))
         self.assertEqual(result["sequence"][1]["hold"],.5)
-        for mod in [dict(style="other"),dict(intensity=float('nan')),dict(glass=1),dict(sequence=[shot]),
+        self.assertTrue(result["contact"])
+        self.assertFalse(result["room"])
+        for mod in [dict(style="other"),dict(intensity=float('nan')),dict(glass=1),dict(contact=1),dict(room="yes"),dict(sequence=[shot]),
                     dict(sequence=[shot,dict(shot,view=1)]),dict(sequence=[shot,dict(shot,ease="bad")]),
                     dict(sequence=[shot,dict(shot,move=16)])]:
             with self.assertRaises(ValueError): bridge.validate_review(dict(review,**mod),self.first)

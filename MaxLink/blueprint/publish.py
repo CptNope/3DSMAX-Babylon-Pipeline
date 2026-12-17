@@ -36,6 +36,8 @@ def publish_portfolio(root, runtime, vendor):
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
     data = json.loads((tour / "model.json").read_text(encoding="utf8"))
+    data["review"].update(contact=True,room=True)
+    (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     with gzip.open(source("model.gz"), "rb") as stream:
         model = stream.read(24 * 1024 * 1024)
     if (hashlib.sha256(model).hexdigest() != MODEL or data["hash"] != MODEL or

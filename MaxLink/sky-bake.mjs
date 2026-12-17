@@ -25,7 +25,12 @@ function occluders(nodes){
         for(const prim of n.getMesh().listPrimitives()){
             if(!opaque(prim))continue;
             const a=prim.getAttribute('POSITION'),idx=prim.getIndices();
-            entries.push({matrix,a,idx});
+            const mat=prim.getMaterial();
+            // Texture factors alone do not describe the bitmap. Use neutral
+            // diffuse reflectance there rather than baking a white multiplier.
+            const color=mat&&!mat.getBaseColorTexture()&&!mat.getExtension("KHR_materials_unlit")?
+                mat.getBaseColorFactor().slice(0,3).map(c=>c*(1-mat.getMetallicFactor())):[.32,.32,.32];
+            entries.push({matrix,a,idx,color});
             size+=(idx||a).getCount();
         }
     }
@@ -33,15 +38,18 @@ function occluders(nodes){
     if(size>3000000)throw Error('Sky bake exceeds one million triangles. Export a smaller area.');
     const positions=new Float32Array(size*3),pt=new Vector3();
     let offset=0;
-    for(const {matrix,a,idx} of entries){
+    const reflectance=new Float32Array(size);
+    for(const {matrix,a,idx,color} of entries){
         for(let j=0;j<(idx||a).getCount();j++){
+            if(j%3===0)reflectance.set(color,offset/3);
             worldPoint(a,idx?idx.getScalar(j):j,matrix,pt).toArray(positions,offset);
             offset+=3;
         }
     }
     const geo=new BufferGeometry();
     geo.setAttribute('position',new BufferAttribute(positions,3));
-    return new MeshBVH(geo);
+    // Retain original triangle indices so the nearest hit selects its own albedo.
+    return {tree:new MeshBVH(geo,{indirect:true}),reflectance};
 }
 
 export function skyBake(doc,assets=new Set()){
@@ -70,27 +78,32 @@ export function skyBake(doc,assets=new Set()){
                 worldPoint(a,i,world,ray.origin).addScaledVector(n,.003);
                 u.crossVectors(Math.abs(n.y)>.95?right:up,n).normalize();
                 v.crossVectors(n,u);
-                let blocked=0;
+                const incoming=[0,0,0];
                 for(let j=0;j<samples;j++){
                     const r=Math.sqrt((j+.5)/samples),phi=j*2.399963229728653;
                     ray.direction.copy(n).multiplyScalar(Math.sqrt(1-r*r))
                         .addScaledVector(u,r*Math.cos(phi)).addScaledVector(v,r*Math.sin(phi));
-                    const hit=bvh?.raycastFirst(ray,DoubleSide,.002,3);
-                    if(hit)blocked+=1-hit.distance/3;
+                    const hit=bvh?.tree.raycastFirst(ray,DoubleSide,.002,3);
+                    if(!hit)continue;
+                    const weight=1-hit.distance/3;
+                    // Keep a short contact term and return a bounded fraction
+                    // of diffuse light from nearby surfaces, tinted per channel.
+                    const loss=.74*weight+.19*Math.max(0,1-hit.distance/.25);
+                    for(let k=0;k<3;k++)incoming[k]+=loss-.25*weight*bvh.reflectance[3*hit.faceIndex+k];
                 }
-                const c=Math.round(255*(1-.68*blocked/samples));
-                if(tint){
-                    const [r,g,b,alpha=1]=tint.getElement(i,[]);
-                    colors.set([r,g,b].map(k=>Math.round(Math.max(0,Math.min(1,k))*c)),4*i);
-                    colors[4*i+3]=Math.round(Math.max(0,Math.min(1,alpha))*255);
-                }else colors.set([c,c,c,255],4*i);
+                const source=tint?.getElement(i,[]);
+                for(let k=0;k<3;k++){
+                    const light=1-incoming[k]/samples;
+                    colors[4*i+k]=Math.round(255*Math.max(0,Math.min(1,(source?.[k]??1)*light)));
+                }
+                colors[4*i+3]=Math.round(255*Math.max(0,Math.min(1,source?.[3]??1)));
             }
             const attr=doc.createAccessor().setType('VEC4').setArray(colors).setNormalized(true).setBuffer(a.getBuffer());
             p.setAttribute('COLOR_0',attr);
             count+=a.getCount();
         }
     }
-    bvh?.geometry.dispose();
+    bvh?.tree.geometry.dispose();
     if(!count)throw Error('No eligible sky receivers. Use opaque meshes with normals and no vertex colors.');
     return count;
 }

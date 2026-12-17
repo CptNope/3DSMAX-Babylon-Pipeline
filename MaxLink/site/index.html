@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-09.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="vendor/engine-10.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
@@ -45,6 +45,9 @@
 <label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"></label>
 <label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"></label>
 <label><input id="glass" type="checkbox" checked> Enhance unconverted glazing</label>
+<label><input id="contact" type="checkbox"> Walk contact shadows</label>
+<label><input id="room" type="checkbox"> Room reflections</label>
+<small id="roomStatus" role="status"></small>
 <div class="inline"><button id="openHdr">Open HDR</button><button id="resetHdr">Studio</button></div>
 <input id="hdrFile" type="file" accept=".hdr" hidden>
 <small>Local files stay on this device.</small></details>

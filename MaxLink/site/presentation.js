@@ -251,6 +251,7 @@ const presentation=(()=>{
     function finish(save=false){
         const mat=materials.get(selected);
         if(!mat)return;
+        visual.invalidate();
         const useOriginal=shade<0||comparing;
         paintFinish(mat,useOriginal?-1:shade);
         if(save&&$("retain").checked){
@@ -360,7 +361,10 @@ const presentation=(()=>{
         audit.close();
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
-        if(!busy&&args.has("style"))visual.set(args.get("style"));
+        if(!busy){
+            for(const id of ["contact","room"])if(args.has(id))$(id).checked=args.get(id)==="1";
+            if(args.has("style"))visual.set(args.get("style"));
+        }
         if(args.has("scheme"))study.select(args.get("scheme"));
         const i=Number(args.get("view")),color=Number(args.get("finish"));
         if(args.has("view")&&Number.isInteger(i)&&i>=0&&i<fixed.length)visit(i);
@@ -469,6 +473,7 @@ const presentation=(()=>{
             if(index<fixed.length&&$("shots").value!=="shared")params.set("view",index);
             if(!$("scheme").hidden)params.set("scheme",$("scheme").value);
             if($("look").value!=="original"||current.review?.style)params.set("style",$("look").value);
+            if($("look").value==="hdr")for(const id of ["room","contact"])params.set(id,+$(id).checked);
             if(kept.size||current.review?.finishes)params.set("kept",JSON.stringify(visibleChoices()));
             client.link(params);
             url.hash=params.toString();

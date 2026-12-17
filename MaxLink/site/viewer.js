@@ -79,6 +79,7 @@ $("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classLi
 $("sun").oninput=()=>{if(study.visible())study.render();else sun.intensity=Number($("sun").value);};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){
+    visual.invalidate();
     visual.edges();
     // A previous PCF shader expects a depth-comparison sampler. When its
     // shadow map is retired, wait for the new shader before drawing again.

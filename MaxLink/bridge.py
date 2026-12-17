@@ -247,6 +247,10 @@ def validate_review(review,current):
             if type(level) not in (int,float) or not 0<=level<=2 or type(angle) not in (int,float) or not 0<=angle<=360 or type(glass)!=bool:
                 raise ValueError("Invalid environment settings.")
             result.update(intensity=level,rotation=angle,glass=glass)
+            for key in ("contact","room"):
+                if key in review:
+                    if type(review[key])!=bool: raise ValueError("Invalid desktop lighting preference.")
+                    result[key]=review[key]
     if "sequence" in review:
         shots=review["sequence"]
         if not isinstance(shots,list) or not 2<=len(shots)<=40: raise ValueError("Expected 2 to 40 camera shots.")
@@ -291,7 +295,7 @@ def snapshot(folder,site=None,review=None):
     if source.parent!=site or source.name!=current["file"]: raise ValueError("Invalid model path")
     presentation=validate_review(read_json(review),current) if review is not None else None
     folder.mkdir(parents=True,exist_ok=False)
-    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-08.js","engine-07.js","engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
+    shutil.copytree(site/"vendor",folder/"vendor",ignore=shutil.ignore_patterns("engine-09.js","engine-08.js","engine-07.js","engine-06.js","engine.js","babylon.js","babylon.glTF2FileLoader.js"))
     for f in RUNTIME: shutil.copy2(site/f,folder)
     shutil.copy2(source,folder/"scene.glb")
     public={k:current[k] for k in ("title","hash","info","updated","revision")}

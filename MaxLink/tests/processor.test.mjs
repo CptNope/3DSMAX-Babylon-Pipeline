@@ -9,6 +9,7 @@ import {NodeIO,Document} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {processScene} from '../process.mjs';
 import textures from '../site/textures.js';
+import {skyBake} from '../sky-bake.mjs';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maxlink-processor-'));
 after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -55,6 +56,29 @@ test('map glossiness and roughness with exact material identity and skip ambiguo
     assert.equal(mat('glass').getAlphaMode(),'BLEND');
 });
 
+test('sky bake transfers the color of the nearest surface and deepens short contacts',()=>{
+    function sample(gap){
+        const doc=new Document(),buf=doc.createBuffer(),scene=doc.createScene();
+        const vec=values=>doc.createAccessor().setBuffer(buf).setType('VEC3').setArray(Float32Array.from(values));
+        function plane(size,height,rgb){
+            const mat=doc.createMaterial().setMetallicFactor(0).setBaseColorFactor([...rgb,1]);
+            const p=doc.createPrimitive().setMaterial(mat)
+                .setAttribute('POSITION',vec([-size,height,-size,0,height,size,size,height,-size]))
+                .setAttribute('NORMAL',vec([0,1,0,0,1,0,0,1,0]));
+            const n=doc.createNode().setMesh(doc.createMesh().addPrimitive(p));
+            scene.addChild(n);return n;
+        }
+        plane(40,2,[0,0,1]);
+        const floor=plane(.1,0,[1,1,1]);
+        plane(40,gap,[1,0,0]);
+        skyBake(doc);
+        return floor.getMesh().listPrimitives()[0].getAttribute('COLOR_0').getElement(0,[]);
+    }
+    const near=sample(.05),far=sample(.5);
+    assert.ok(near[0]>near[2]&&near[2]===near[1]);
+    assert.ok(near[0]<far[0]&&near[1]<far[1]);
+    assert.equal(near[3],1);
+});
 test('bake has spatial variation and leaves transparent glass alone',async()=>{
     const dest=file('sky.glb');
     const report=await processScene(sample,dest,{sky:true});

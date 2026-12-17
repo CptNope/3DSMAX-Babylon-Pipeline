@@ -72,7 +72,7 @@ Use the [surface bake planner](surface-baking.md) for procedural color, gloss an
 
 The portable CPU baker casts 12 deterministic hemisphere rays per eligible vertex against a world-space triangle acceleration structure. Intersections within 3 m attenuate ambient brightness. The result is stored as normalized RGBA vertex colors and still responds to the viewer's sun and sky. It skips receivers with existing vertex colors, unlit materials, transparent or transmission materials, and missing normals.
 
-This is an ambient occlusion approximation. It does not compute V-Ray light transport, color bleeding, cast sunlight or reflections. Large surfaces with few vertices show less detail. Limit each run to one million opaque placed triangles or less. Use a representative room first.
+The baker deepens contact shading within 25 cm. Each ray returns a small amount of diffuse color from the nearest opaque surface, reduced by its metallic factor. Textured and unlit surfaces contribute a neutral approximation. This gives the ambient shade a local tint without tracing a full indirect lighting solution. The color is fixed until the next bake, even if you preview a different finish. Large surfaces with few vertices show less detail. Limit each run to one million opaque placed triangles or less. Use a representative room first.
 
 ### V-Ray complete maps
 

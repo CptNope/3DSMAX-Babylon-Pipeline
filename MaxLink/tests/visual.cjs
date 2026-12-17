@@ -30,6 +30,18 @@ module.exports=async function visualTest(browser,url){
         await style("hdr");
         const glass=()=>p.evaluate(()=>active.meshes.find(m=>m.name.startsWith("Window")).material.name);
         assert.equal(await glass(),"Review glass");
+        await p.check("#contact");await p.check("#room");await p.click("#walk");
+        await p.waitForFunction(()=>scene.geometryBufferRenderer&&scene.reflectionProbes?.length===1&&
+            scene.materials.some(m=>m.name==="Review glass"&&m.reflectionTexture?.name==="MaxLink room")&&scene.isReady());
+        assert(await p.evaluate(()=>{
+            const state={};visual.write(state);
+            const room=scene.reflectionProbes[0];
+            return state.contact&&state.room&&room.refreshRate===0&&room.renderList.length&&
+                room.renderList.every(m=>m.material?.reflectionTexture!==room.cubeTexture);
+        }));
+        await p.click("#orbit");
+        await p.waitForFunction(()=>!scene.geometryBufferRenderer&&!scene.reflectionProbes.length);
+        await p.uncheck("#room");await p.uncheck("#contact");
         await p.uncheck("#glass");assert.equal(await glass(),"glass");
         await p.setInputFiles("#hdrFile",{name:"wrong.hdr",mimeType:"application/octet-stream",buffer:Buffer.from("invalid")});
         await p.waitForFunction(()=>$("lookStatus").textContent.includes("RGBE"));

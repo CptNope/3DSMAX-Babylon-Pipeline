@@ -22,7 +22,19 @@ Choose **HDR studio**. On a phone open **Options** to see **Environment lighting
 
 The built-in studio is a generated high-dynamic-range panorama with soft lights. It provides lighting and reflections without a visible sky background. To test a specific environment, choose **Open HDR** and select a local Radiance RGBE panorama with a 2:1 aspect ratio, up to 4096 × 2048 and 32 MB. The viewer converts it to 128-pixel cube faces. **Studio** restores the generated environment. Rotation affects the environment independently of the [sun study](design.md#set-the-sun-and-model-orientation).
 
-The browser never uploads your local HDR. **Copy link** includes the style. **Export tour settings** also includes HDR intensity, rotation and the glazing switch. Other browsers start with the generated studio. Environment reflections approximate the surroundings. They do not include a live reflection of nearby rooms.
+The browser never uploads your local HDR. **Copy link** includes the style and desktop effects. **Export tour settings** also includes HDR intensity, rotation and the glazing switch. Other browsers start with the generated studio.
+
+### Desktop walkthrough lighting
+
+[Visit the Blueprint House living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2) or [open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3). The portfolio enables both effects by default. Choose **Tools → Environment lighting** to compare. For your own project, select **HDR studio → Walk** and turn on the effects individually.
+
+- **Walk contact shadows** uses nearby depth and surface normals to darken narrow gaps between visible surfaces. Look along the sofa cushions and under the cabinets. The short range avoids shading distant architecture. Off-screen objects cannot cast this effect.
+- **Room reflections** captures a 128-pixel cube face in each of six directions from the walking camera after a short pause. It supplies nearby scenery to enhanced windows and polished metals. The capture excludes the reflective surfaces themselves. Walk at least 3.5 meters and pause to refresh, or switch the option off and on. Each capture costs additional rendering time. A single viewpoint approximates the room and can misalign nearby objects.
+- **Enhance unconverted glazing** uses a clearer, lightly tinted pane with angle-dependent highlights. Translated glass, transmission materials and registered baked emitters retain their own materials.
+
+Contact shadows and room reflections require desktop WebGL 2. They pause in Orbit, inspection tools, sun studies, comparisons and immersive sessions. Touch devices and the Quest build keep the lighter path. If navigation slows, disable contact shadows first. Both options are saved with project lighting preferences. Static links accept `contact=0` and `room=0` in the hash for a lighter comparison.
+
+These controls complement the existing baked-light attachment. For portable ambient shading, use the processor's [sky visibility and color transfer](processing.md#sky-visibility).
 
 ## Build a camera sequence
 
