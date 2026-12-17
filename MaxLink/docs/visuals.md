@@ -60,6 +60,14 @@ Open [Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/bluepri
 - **Use route** replaces the shot list and appends personal camera views, up to 40 total views including the published ones. Stops face along the route at 1.65 m above the floor. The initial travel time is based on 1.25 m/s, rounded to half seconds. Check the **Preview** before using **Record video**. The camera moves in straight lines and can pass through obstacles. Use cuts for stairs or blocked segments. To free space, select a personal view in the viewer and remove it.
 - **Record as I walk** records your movements at viewer size. Start at a Walk viewpoint, choose a format and move normally. Choose **Stop recording** or press Escape to save the silent clip. Switching tabs ends live recording. Long captures use browser memory. Record short takes and keep the window size fixed.
 
+## Edit on the timeline
+
+Choose **Video → Timeline** for a live view above the camera track. Drag the playhead to scrub, click a shot name to jump to its start or press **Play** to watch from the current time. Scroll sideways for longer sequences.
+
+Each shot starts with a darker hold and ends with a lighter camera move. Drag the right edge of either block to retime it in half-second steps. For exact values, edit **Hold** or **Move** below the track. Change the viewpoint or transition for the active shot. The arrow buttons move it earlier or later. A cut has no travel time. The last shot only holds.
+
+**Back to shots** or Escape restores your original camera. The same sequence is ready to preview, record or export in the tour settings. Use the shot list to add and remove shots. Recording starts at the beginning, regardless of the playhead position.
+
 ## Build a camera sequence
 
 1. Choose **Orbit** or **Walk** and use **Save current view** to add any missing camera positions. Place intermediate views along the route, especially at doors and corners.

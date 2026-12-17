@@ -1,5 +1,8 @@
 // Bundle only the browser engine modules used by MaxLink. Processing stays in Node.
 export { default as makeQR } from "qrcode-generator";
+export { PositionGizmo } from "@babylonjs/core/Gizmos/positionGizmo.js";
+export { RotationGizmo } from "@babylonjs/core/Gizmos/rotationGizmo.js";
+export { ScaleGizmo } from "@babylonjs/core/Gizmos/scaleGizmo.js";
 export { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 export { Engine } from "@babylonjs/core/Engines/engine.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-10.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="vendor/engine-11.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
@@ -116,8 +116,18 @@
 <p id="objectHint" role="status"></p>
 <div class="assetLine"><select id="objectList" aria-label="Scene object"></select></div>
 <div id="objectControls" hidden>
-<div class="assetLine"><button id="objectMove" aria-pressed="false">Move</button><button id="objectFocus">Focus</button><button id="objectReset">Reset</button></div>
-<label>Rotation <input type="range" id="objectYaw" min="-180" max="180" step="1"><output id="objectDegrees" for="objectYaw"></output></label>
+<div class="assetLine" id="gizmoTools" role="group" aria-label="3D handles">
+<button id="translateHandle" aria-pressed="true">Move</button><button id="rotateHandle" aria-pressed="false">Rotate</button><button id="scaleHandle" aria-pressed="false">Scale</button>
+</div>
+<div class="assetLine"><button id="objectMove" aria-pressed="false">Place on</button><button id="objectFocus">Focus</button><button id="objectReset">Reset</button></div>
+<div class="assetLine"><button id="objectCopy">Duplicate</button><button id="objectDelete" hidden>Delete copy</button></div>
+<div id="pieceFinish">
+<label for="objectPart">Surface</label><select id="objectPart"></select>
+<label for="objectFinish">Finish</label><select id="objectFinish"></select>
+<div id="objectChip" aria-hidden="true"></div>
+</div>
+<label>Yaw <input type="range" id="objectYaw" min="-180" max="180" step="1"><output id="objectDegrees" for="objectYaw"></output></label>
+<div class="assetLine"><label>Pitch °<input type="number" step="1" min="-180" max="180" id="objectPitch"></label><label>Roll °<input type="number" step="1" min="-180" max="180" id="objectRoll"></label></div>
 <label>Scale <input type="range" id="objectScale" min=".1" max="5" step=".05"><output id="objectFactor" for="objectScale"></output></label>
 <div class="assetLine"><label>X (m)<input type="number" step=".05" id="objectX"></label><label>Y (m)<input type="number" step=".05" id="objectY"></label><label>Z (m)<input type="number" step=".05" id="objectZ"></label></div>
 </div>
@@ -241,7 +251,7 @@
 </dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">
 <div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>
-<div class="inline" id="filmActions"><button id="mapRoute">Map walkthrough</button><button id="liveRecord">Record as I walk</button></div>
+<div class="inline" id="filmActions"><button id="timelineOpen">Timeline</button><button id="mapRoute">Map walkthrough</button><button id="liveRecord">Record as I walk</button></div>
 <p>Map a path to replace the shot list and add saved views. Times are in seconds. Live walking records at viewer size.</p>
 <div id="filmList"></div>
 <div class="inline"><button id="filmAdd">+ Add shot</button><button id="filmReset">Use tour order</button><output id="filmDuration"></output></div>
@@ -249,6 +259,21 @@
 <div class="filmOutput"><label>Resolution<select id="filmSize"><option value="0">Viewer size</option><option value="720">HD · 1280 × 720</option><option value="1080">Full HD · 1920 × 1080</option><option value="2160">4K · 3840 × 2160</option></select></label>
 <label>Format<select id="filmFormat" aria-label="Video format"></select></label></div>
 <div class="dialogTitle"><button id="filmPlay">Preview</button><button id="filmRecord" class="primary">Record video</button></div>
+</dialog>
+<dialog id="timeline" aria-label="Camera timeline">
+<div class="timelineHead">
+<button id="timelinePlay">Play</button><output id="timelineTime"></output><span id="timelineName"></span>
+<button id="timelineDone">Back to shots</button>
+</div>
+<input id="timelineSeek" type="range" aria-label="Scrub camera" min="0" step=".01">
+<div id="timelineScroll"><div id="timelineTrack"></div></div>
+<div id="timelineEdit">
+<label>View<select id="timelineView"></select></label>
+<label>Hold (s)<input id="timelineHold" type="number" min=".5" max="15" step=".5"></label>
+<label>Transition<select id="timelineEase"><option value="smooth">Smooth</option><option value="linear">Linear</option><option value="cut">Cut</option></select></label>
+<label>Move (s)<input id="timelineMove" type="number" min=".5" max="15" step=".5"></label>
+<div class="inline"><button id="timelineEarlier" aria-label="Move shot earlier">←</button><button id="timelineLater" aria-label="Move shot later">→</button></div>
+</div>
 </dialog>
 <dialog id="siteDialog" aria-labelledby="siteTitle">
 <form id="siteForm">

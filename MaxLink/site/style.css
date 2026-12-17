@@ -573,3 +573,76 @@ body.mapping #view{cursor:crosshair}
  #filmActions{gap:6px}
  #filmDialog #filmActions button{font-size:13px;min-height:42px;flex:1}
 }
+
+/* Transform tools and local finishes */
+#objectFields #gizmoTools{border:1px solid var(--line);border-radius:6px;padding:2px;gap:2px;background:white}
+#objectFields #gizmoTools button[aria-pressed=true]{background:#dceff0;color:#104e5c;border:0;border-radius:4px}
+#objectFields #objectMove{white-space:nowrap}
+#objectCopy{color:var(--teal);border:1px solid var(--teal)}
+#objectDelete{color:#984637}
+#pieceFinish{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;padding:12px 0;margin:12px 0;border-block:1px solid var(--line)}
+#pieceFinish label{min-height:30px}
+#library #pieceFinish select{font-size:14px;width:100%}
+#objectPart{grid-column:2/4}
+#pieceFinish:has(#objectChip[hidden]) #objectFinish{grid-column:2/4}
+#objectChip .sample{width:32px;height:32px;border-radius:4px;overflow:hidden;background-size:cover;background-blend-mode:multiply}
+#objectChip canvas{position:static;object-fit:cover}
+#objectFields input[type=number]{width:100%}
+#objectFields #objectScale,#objectFields #objectYaw{max-width:150px}
+#stage:has(#objectMarker:not([hidden])){overflow:hidden}
+
+/* Camera timeline */
+body.editingFilm main{position:fixed;inset:0 0 var(--dock,200px);margin:0;border:none;border-radius:0;display:block}
+body.editingFilm main>:not(#stage),body.editingFilm :is(header,aside,#markers,#tools,#pad,#lockButton){display:none!important}
+body.editingFilm #stage{height:100%;width:100%}
+#timeline{margin:0;inset:auto 0 0;width:100%;max-width:none;padding:10px 20px 16px;border:none;border-radius:0;max-height:65dvh}
+#timeline::backdrop{background:transparent}
+.timelineHead,#timelineEdit{display:flex;align-items:center;gap:12px}
+#timelinePlay{background:var(--teal);color:white;width:74px;font-weight:600}
+#timelineTime{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+#timelineName{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#timelineDone{margin-left:auto;color:var(--teal);font-weight:600;white-space:nowrap}
+#timelineSeek{width:100%;margin:4px 0;height:20px;cursor:pointer}
+#timelineScroll{overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:6px}
+#timelineTrack{display:flex;width:max-content;position:relative}
+#timelineTrack:after{content:"";position:absolute;top:0;bottom:0;left:clamp(0px,var(--cursor),calc(100% - 2px));width:2px;background:#152d32;pointer-events:none}
+#timelineTrack>div{display:flex;position:relative;padding-top:26px;background:#edf1f2}
+#timelineTrack button{position:absolute;inset:0 1px auto 0;font-size:13px;height:26px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 6px;border-radius:0;border-right:1px solid white}
+#timelineTrack .current button{font-weight:600;background:#105f6b;color:#fff}
+#timelineTrack .hold,#timelineTrack .move{height:28px;position:relative;background:#8ac6c9;cursor:crosshair}
+#timelineTrack .move{background:#d5e9eb}
+#timelineTrack span{display:block;position:absolute;inset:0 0 0 auto;width:14px;cursor:ew-resize;touch-action:none;border-right:1px solid white}
+#timelineTrack span:after{content:"";position:absolute;inset:7px 4px 7px auto;width:2px;background:#396870}
+#timelineTrack span:hover{background:#95b8bb}
+#timelineEdit{align-items:flex-end}
+#timelineEdit label{display:grid;gap:3px;font-size:13px;min-width:0;color:var(--secondary)}
+#timelineEdit label:first-child{flex:1;max-width:340px}
+#timelineEdit input,#timelineEdit select{height:34px;min-width:0;width:100%;font-size:14px;padding:4px 6px}
+#timelineEdit input{width:80px}
+#timelineEdit button{font-size:20px;border:1px solid var(--line);width:40px}
+#timelineOpen{background:var(--teal);color:white!important}
+@media(max-width:680px){
+ #timeline{padding:6px 12px 12px}
+ #timelineName{display:none}
+ .timelineHead{gap:6px}
+ #timelineEdit{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:4px 8px}
+ #timelineEdit label:first-child{grid-column:1/3;max-width:none}
+ #timelineEdit .inline{grid-area:1/3;justify-content:end}
+ #timelineEdit input{width:100%}
+ #timelineEdit button,#timelineEdit input,#timelineEdit select{height:38px}
+ #timelineEdit button{width:36px}
+ #filmDialog #filmActions button{padding:3px 4px;line-height:1.2;white-space:normal;height:auto}
+ #filmDialog #filmActions button:first-child{flex:.85}
+}
+@media(max-height:490px) and (min-width:681px){
+ #timeline{padding-block:3px}
+ #timelineEdit label{display:flex;gap:3px}
+ #timelineEdit input{width:60px}
+ #timelineTrack .hold,#timelineTrack .move{height:21px}
+ #timelineSeek{margin:0}
+}
+#timelineTrack .hold:before,#timelineTrack .move:before{content:attr(data-text);position:absolute;inset:0 12px 0 5px;line-height:28px;color:#173a3f;font-size:12px;pointer-events:none;white-space:nowrap;overflow:hidden}
+#timelineEdit input,#timelineEdit select{border:1px solid #bfcccf;border-radius:5px;background:white}
+#timelineEdit :disabled{opacity:.5}
+#objectMarker{width:max-content;max-width:min(165px,46vw)}
+@media(max-height:490px){#timelineTrack .hold:before,#timelineTrack .move:before{line-height:21px}}

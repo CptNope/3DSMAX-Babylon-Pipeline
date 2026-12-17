@@ -19,6 +19,8 @@ Choose **Projects** in the top bar to switch examples or open **MaxLink overview
 
 ### Blueprint House
 
+[Edit the living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&assets=edit) to try [3D handles, copies and per-object finishes](MaxLink/docs/web-assets.md#edit-existing-objects). Choose **Done → Video → Timeline** to [scrub and retime the camera path](MaxLink/docs/visuals.md#edit-on-the-timeline).
+
 The web build uses architectural measurements, furniture placements and 13 cameras from the 3ds Max scene. It generates the house and substitutes shareable furniture and materials. Choose **Walk** and approach a door or garden gate to open it. [How the rebuild works](MaxLink/blueprint/README.md)
 
 Adapted from Jay Osborne’s *American Farmhouse*. Visualization direction by Jeremy Anderson. [Credits and changes](MaxLink/blueprint/credits.txt) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)

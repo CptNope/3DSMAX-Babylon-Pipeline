@@ -140,6 +140,145 @@ const film=(()=>{
         walk.position.copyFrom(point);walk.setTarget(point.add(direction));
         walk.cameraDirection.setAll(0);walk.cameraRotation.set(0,0);
     }
+    // The dock uses the same shots and interpolation as the encoder. The playhead
+    // is transient. Only shot edits are written to the existing sequence.
+    let timeline=null;
+    const atShot=i=>shots.slice(0,i).reduce((t,s,j)=>t+span(s,j),0);
+    function pauseTimeline(){
+        timeline.last=null;$("timelinePlay").textContent="Play";
+    }
+    function seek(value,follow=true){
+        const time=timeline.time=Math.min(total(),Math.max(0,value));
+        const track=$("timelineTrack"),scroller=$("timelineScroll");
+        let index=0,start=0;
+        while(index<shots.length-1&&time>=start+span(shots[index],index)){
+            start+=span(shots[index],index);index++;
+        }
+        $("timelineSeek").max=total();$("timelineSeek").value=time;
+        $("timelineTime").textContent=time.toFixed(1)+" / "+total().toFixed(1)+" s";
+        $("timelineName").textContent=refs[shots[index].view].name;
+        const x=time*timeline.pixels;
+        track.style.setProperty("--cursor",x+"px");
+        if(follow&&(x<scroller.scrollLeft||x>scroller.scrollLeft+scroller.clientWidth-4))
+            scroller.scrollLeft=Math.max(0,x-scroller.clientWidth*.3);
+        if(index!==timeline.index){
+            timeline.index=index;
+            const s=shots[index],last=index===shots.length-1;
+            for(const [j,el] of [...track.children].entries())el.classList.toggle("current",index===j);
+            $("timelineView").value=s.view;$("timelineEase").value=s.ease;
+            $("timelineHold").value=s.hold;$("timelineMove").value=s.move;
+            $("timelineEarlier").disabled=index===0;
+            $("timelineLater").disabled=$("timelineEase").disabled=last;
+            $("timelineMove").disabled=last||s.ease==="cut";
+        }
+        pose(time);
+    }
+    function drawTimeline(time){
+        const track=$("timelineTrack");
+        const px=timeline.pixels=Math.max(42,($("timelineScroll").clientWidth-2)/total());
+        track.replaceChildren();
+        shots.forEach((s,i)=>{
+            const clip=document.createElement("div"),start=atShot(i);
+            const name=refs[s.view].name;
+            const label=document.createElement("button");
+            label.textContent=(i+1)+" · "+name;
+            label.title=name+" · "+start.toFixed(1)+" s";
+            label.onclick=()=>{pauseTimeline();seek(start);};
+            clip.append(label);
+            for(const field of ["hold","move"]){
+                if(field==="move"&&(s.ease==="cut"||i===shots.length-1))continue;
+                const part=document.createElement("div"),grip=document.createElement("span");
+                part.className=field;
+                const size=()=>{
+                    part.style.width=s[field]*px+"px";
+                    const name=field==="hold"?"Hold":"Move";
+                    part.dataset.text=s[field]*px>=72?name+" "+s[field]+"s":s[field]*px>=41?s[field]+"s":"";
+                };
+                size();
+                part.title=(field==="hold"?"Hold":"Move")+" · "+s[field]+" s";
+                part.onclick=e=>{
+                    if(e.target===grip)return;
+                    pauseTimeline();seek(start+(field==="move"?s.hold:0)+e.offsetX/px);
+                };
+                grip.title="Drag to adjust "+field;
+                grip.onpointerdown=e=>{
+                    if(e.button!==0||!e.isPrimary)return;
+                    e.preventDefault();pauseTimeline();seek(start,false);
+                    const initial=s[field],origin=e.clientX;
+                    grip.setPointerCapture(e.pointerId);
+                    grip.onpointermove=event=>{
+                        if(event.pointerId!==e.pointerId)return;
+                        const seconds=Math.round((initial+(event.clientX-origin)/px)*2)/2;
+                        s[field]=Math.max(.5,Math.min(15,seconds));
+                        size();
+                        $(field==="hold"?"timelineHold":"timelineMove").value=s[field];
+                        seek(start,false);
+                    };
+                    grip.onlostpointercapture=()=>{
+                        grip.onpointermove=null;
+                        if(!timeline)return;
+                        if(initial!==s[field])change();
+                        drawTimeline(start);
+                    };
+                    grip.onpointercancel=()=>{s[field]=initial;};
+                };
+                part.append(grip);clip.append(part);
+            }
+            track.append(clip);
+        });
+        timeline.index=-1;seek(time);
+    }
+    function timelineSize(){
+        if(!timeline)return;
+        document.body.style.setProperty("--dock",$("timeline").offsetHeight+"px");
+        engine.resize();
+        drawTimeline(timeline.time);
+    }
+    function openTimeline(){
+        if(!shots.length||run||live)return;
+        timeline={before:presentation.currentPose("Return"),time:0,last:null};
+        $("filmDialog").close();document.body.classList.add("editingFilm");
+        mode(walk);walk.detachControl();
+        $("timelineView").replaceChildren(...refs.map((v,i)=>new Option(v.name,i)));
+        $("timeline").showModal();pauseTimeline();timelineSize();
+    }
+    function closeTimeline(){
+        if(!timeline)return;
+        const before=timeline.before;
+        timeline=null;$("timeline").close();
+        document.body.classList.remove("editingFilm");document.body.style.removeProperty("--dock");
+        engine.resize();walk.attachControl(canvas,true);presentation.apply(before);
+        draw();$("filmDialog").showModal();
+    }
+    function timelineControls(){
+        $("timelineOpen").onclick=openTimeline;
+        $("timelineDone").onclick=closeTimeline;
+        $("timeline").oncancel=e=>{e.preventDefault();closeTimeline();};
+        $("timelineSeek").oninput=e=>{pauseTimeline();seek(Number(e.target.value));};
+        $("timelinePlay").onclick=()=>{
+            if(timeline.last!==null)return pauseTimeline();
+            if(timeline.time===total())seek(0);
+            timeline.last=performance.now();$("timelinePlay").textContent="Pause";
+        };
+        for(const [id,field] of [["View","view"],["Hold","hold"],["Move","move"],["Ease","ease"]]){
+            const el=$("timeline"+id);
+            el.onfocus=()=>{if(timeline)pauseTimeline();};
+            el.onchange=()=>{
+                const i=timeline.index;
+                shots[i][field]=field==="ease"?el.value:field==="view"?Number(el.value):
+                    Math.max(.5,Math.min(15,Number(el.value)||.5));
+                change();drawTimeline(atShot(i));
+            };
+        }
+        for(const [id,step] of [["Earlier",-1],["Later",1]])$("timeline"+id).onclick=()=>{
+            pauseTimeline();
+            const i=timeline.index;
+            shots.splice(i+step,0,shots.splice(i,1)[0]);
+            change();drawTimeline(atShot(i+step));
+        };
+        window.addEventListener("resize",timelineSize);
+        document.addEventListener("visibilitychange",()=>{if(document.hidden&&timeline)pauseTimeline();});
+    }
     function finish(cancelled=false){
         if(!run)return;
         const job=run;run=null;job.cancelled=cancelled;
@@ -241,6 +380,12 @@ const film=(()=>{
         }
     }
     function tick(){
+        if(timeline&&timeline.last!==null){
+            const now=performance.now();
+            seek(timeline.time+(now-timeline.last)/1000);
+            timeline.last=now;
+            if(timeline.time===total())pauseTimeline();
+        }
         if(!run)return;
         const now=performance.now();
         if(run.last===null){
@@ -270,6 +415,7 @@ const film=(()=>{
                 if(type)$("filmFormat").add(new Option(name,type));
             }
         }
+        timelineControls();
         $("editFilm").onclick=$("videoTool").onclick=open;
         $("mapRoute").onclick=()=>{
             $("filmDialog").close();
@@ -287,5 +433,5 @@ const film=(()=>{
         document.addEventListener("visibilitychange",()=>{if(document.hidden){stopLive();finish(true);}});
     }
     function write(data){sync();if(custom&&usable(shots))data.sequence=shots;}
-    return {init,load,tick,write,running:()=>!!run||!!live,fixed:()=>!!run?.height};
+    return {init,load,tick,write,running:()=>!!timeline||!!run||!!live,fixed:()=>!!run?.height};
 })();

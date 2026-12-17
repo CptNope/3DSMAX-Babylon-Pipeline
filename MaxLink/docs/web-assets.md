@@ -14,7 +14,13 @@ This example replaces boxes with detailed models. It adds triangles. For a perfo
 
 ## Edit existing objects
 
-Try [Blueprint House in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&assets=edit). Select **Assets → Edit**, then tap an existing object or choose it from the list. **Focus** centers it. **Move** places its base on a flat surface. Adjust X and Z in metres, Y for elevation, rotation in degrees and uniform scale. **Undo**, **Reset** and **Reset all** apply only to object edits.
+Try [Blueprint House in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&assets=edit). Select **Assets → Edit**, then tap an object or choose it from the list. Choosing from the list frames the item. **Focus** returns to it.
+
+- **Move** shows arrows for individual axes and small squares for movement in a plane. **Place on** sets the base on a flat surface. The X and Z fields are horizontal coordinates in metres. Y is elevation.
+- **Rotate** shows rings for yaw, pitch and roll around the base. The fields use degrees. **Scale** keeps proportions fixed, from 0.1× to 5×. Dragging a handle counts as one undo step.
+- **Duplicate** adds a copy beside the selected object. Copies inherit its pose and finish choices. Reposition them as needed to clear walls and furniture. Use **Delete copy** to remove one. The local draft supports up to 100 copies.
+- Under **Surface**, choose **Entire object** or one part, such as the upholstery of the living room armchair. Pick a **Finish** to override only that selection. Textured options require UVs. **Use scene finish** removes the override. Check your choices in Materials or HDR studio. The separate **Materials** tab still changes the shared finish.
+- **Undo** keeps 30 changes per session. **Reset** restores the selected original. **Reset all** removes copies and restores all original objects for this revision.
 
 Blueprint identifies 161 pieces of furniture, decor, fixtures and planting. A small index ties each item to its parts, so the whole armchair moves even though several chairs share fabric geometry. Structural batches, doors and gates stay fixed. Other scenes support uniquely named, separate static mesh leaves with eligible names. Keep furniture separate when exporting. Use **Place** for newly added assets and **Materials** for shared finishes.
 

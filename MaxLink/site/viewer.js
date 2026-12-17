@@ -89,7 +89,7 @@ function lighting(){
     shadows=new B.ShadowGenerator(1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
-    library.cast(shadows);
+    library.cast(shadows);sceneObjects.cast(shadows);
     for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
 }
 function refreshGeometry(){
@@ -342,7 +342,7 @@ async function load(data){
         for(const m of staged.meshes){m.checkCollisions=true;m.receiveShadows=true;}
         for(const l of staged.lights)l.setEnabled(false);
         staged.addAllToScene();scene.activeCamera=camera;
-        geometryReview.dispose();active=staged; previous?.dispose();
+        sceneObjects.release();geometryReview.dispose();active=staged; previous?.dispose();
         if(xr){xr.dispose();xr=null;}
         if(first)$("shade").checked=!matchMedia("(pointer: coarse)").matches && data.info.triangles<80000 && data.info.meshes<250;
     }
@@ -371,7 +371,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    if(library.dragging()||document.body.classList.contains("mapping"))return true;
+    if(library.dragging()||sceneObjects.dragging()||document.body.classList.contains("mapping"))return true;
     return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){

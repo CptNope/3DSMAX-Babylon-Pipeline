@@ -307,6 +307,7 @@ const library=(()=>{
         $("objectMode").setAttribute("aria-pressed",String(editing));
         $("library").classList.toggle("editingObjects",editing);
         $("objectFields").hidden=!editing;
+        sceneObjects.refresh();
         $("assetAction").hidden=surfaces||editing;
         $("surfaceFields").hidden=$("surfaceHint").hidden=!surfaces;
         if(editing){document.body.classList.remove("dropping");return;}

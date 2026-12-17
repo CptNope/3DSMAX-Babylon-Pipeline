@@ -49,7 +49,7 @@ const audit=(()=>{
     }
     function updateLayers(){
         close();inspection.close();pins.cancel();presentation.stop();
-        library.clear();showLayers();library.render();refreshGeometry();inspection.loaded();
+        library.clear();sceneObjects.showLayers(showLayers);library.render();refreshGeometry();inspection.loaded();
     }
     function buildLayers(first){
         const names=Object.keys(data?.layers||{}).sort();
