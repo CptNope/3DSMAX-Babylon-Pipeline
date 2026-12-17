@@ -23,7 +23,7 @@ function entry(name,type,family,source,detail,keywords){
     items.push({row,type,source,terms:[name,keywords,family,source].join(" ").toLowerCase()});
     return {asset,link};
 }
-const rooms={lantern:1,porchlight:8,citrus:3,dresser:4,washer:3,range:3,fridge:3,pendant:3,suv:8,wicker:1,glasslamp:6,bedside:6,stoneware:4,guest:12,platform:6,clawtub:11};
+const rooms={fan:6,wc:11,swing:12,spot:5,towel:11,roll:11,riser:11,lantern:1,porchlight:8,citrus:3,dresser:4,washer:3,range:3,fridge:3,pendant:3,suv:8,wicker:1,glasslamp:6,bedside:6,stoneware:4,guest:12,platform:6,clawtub:11};
 for(const [id,[name,family,keywords,dims]] of Object.entries({...blueprintModels,...assetRules.detailed})){
     const custom=Object.hasOwn(blueprintModels,id);
     const {asset,link}=entry(name,"Models",family,custom?"Blueprint":"CC0",dims||"GLB · meters",keywords);

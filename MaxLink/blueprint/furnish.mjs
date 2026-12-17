@@ -34,7 +34,7 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
 });
 const placed=new Set();
 const assemblies=new Map();
-const {throws,appliance}=await detail(doc,objects,placed);
+const {throws,fitHardware}=await detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
@@ -49,6 +49,9 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  const src=await io.readBinary(bytes),[mesh]=src.getRoot().listMeshes();
  const imported=copyToDocument(doc,src,[mesh]).get(mesh).setName(name);
  const primitives=imported.listPrimitives();
+ // Standardise the mounting axis for both the scene and library.
+ if(id==='spot')transformPrimitive(primitives[0],new Matrix4().makeRotationX(Math.PI).toArray());
+ if(id==='wc')transformPrimitive(primitives[0],new Matrix4().makeRotationY(-Math.PI/2).toArray());
  // Keep the pleated paper shade low and broad. Extend its thin cord
  // to the ceiling instead of stretching the entire lamp vertically.
  if(id==='pendant'){
@@ -73,15 +76,15 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  });
  const mat=primitives[0].getMaterial();
  if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
- // The appliance faces are modeled in metres about the same base pivot.
+ // The hardware and appliance faces are modeled in metres about the same base pivot.
  // Keep one assembly for both the editable scene and library exports.
- const fitted=id==='range'||id==='fridge';
+ const fitted=id==='range'||id==='fridge'||id==='towel';
  if(fitted){
   const [,,,,w,d,h]=placements[0];
   const t=new Matrix4().makeScale(...[w,h,d].map((s,i)=>s*.0254/(hi[i]-lo[i])))
    .multiply(new Matrix4().makeTranslation(-(lo[0]+hi[0])/2,-lo[1],-(lo[2]+hi[2])/2));
   transformPrimitive(primitives[0],t.toArray());
-  parts.push(...appliance(id,primitives[0],placements[0]));
+  parts.push(...fitHardware(id,primitives[0],placements[0]));
   assemblies.set(id,parts);
  }
  for(const [label,east,north,base,width,depth,height,angle] of placements){

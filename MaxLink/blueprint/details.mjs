@@ -68,8 +68,23 @@ export async function detail(doc,objects,placed){
  // Hard, flat faces show small reconstruction errors in a reflection.
  // Preserve the generated cooker grates, oven, door glass and appliance
  // shells. Recess the uneven controls and doors behind machined fronts.
- function appliance(id,body,[,,,,w,d,h]){
+ function fitHardware(id,body,[,,,,w,d,h]){
   const p=body.getAttribute('POSITION'),a=p.getArray();
+  if(id==='towel'){
+   // Keep the folds at the front. Tuck the stray back flap under the
+   // towel and replace its distorted mounting points with nickel posts.
+   for(let j=2;j<a.length;j+=3){
+    const z=a[j]/inch;
+    if(z<-.72)a[j]=(-.72+.02*(z+.72))*inch;
+   }
+   const y=h-1.8;
+   const mounts=[rod([-6.54,y,0],[6.54,y,0],.36)];
+   for(const x of [-6.25,6.25]){
+    mounts.push(rod([x,y,-d/2],[x,y,.22],.39),
+      round(.94,.94,.28,0,0,0).rotateX(half).translate(x,y,-d/2+.12));
+   }
+   return [mesh(steel,...mounts)];
+  }
   const trim=mat('Stainless'),black=finish(id==='range'?'Enamel dials':'Graphite gasket',0x282727,.41,.3);
   const plates=[],hardware=[];
   if(id==='range'){
@@ -139,15 +154,16 @@ export async function detail(doc,objects,placed){
  // Use opaque linen for the two sides of the downstairs shower.
  place('Downstairs bath Curtain A',61.6,468.85,3,half,...curtain(16.5,77.6,linen,.47));
  place('Downstairs bath Curtain B',76.7,447.6,3,0,...curtain(29,77.6,linen,.47));
- // Recess the fan spindle inside the diffuser. The bottom faces of
- // the original two cylinders were exactly coplanar.
- const spindle=root.listNodes().find(n=>n.getName()==='Furniture iron').getMesh()
-   .listPrimitives()[0].getAttribute('POSITION').getArray();
- for(const row of objects.values())if(row.label.startsWith('Ceiling fan')){
-  const [,a,b]=row.parts.find(([name])=>name==='iron');
-  let low=Infinity;
-  for(let i=a;i<b;i++)low=Math.min(low,spindle[3*i+1]);
-  for(let i=a;i<b;i++)if(spindle[3*i+1]===low)spindle[3*i+1]+=.28*inch;
+ // Three earlier fan lights were separate placeholder meshes. The new
+ // fan includes its globe, so leave their ranges out of the repacked GLB.
+ for(const label of ['Light · FanFamily','Light · FanMain','Light · FanStair']){
+  if(!objects.delete(label))throw Error('Missing fan light '+label);
+ }
+ // Max names the paper holders after the adjacent toilets.
+ for(const bath of ['Downstairs bath','Hall bath']){
+  const old=bath+' Toilet',label=bath+' Paper holder',item=objects.get(old);
+  objects.delete(old);
+  objects.set(label,{...item,label});
  }
  // Close the strip of visible sky between the fascia and porch ceiling.
  // These returns follow the measured front, east and west overhangs.
@@ -309,8 +325,8 @@ export async function detail(doc,objects,placed){
  for(const x of [-17.5,0,17.5])rails.push(box(.6,82,.5,x,41,17.7));
  for(const z of [-17.5,17.5])rails.push(box(.6,82,.5,-17.6,41,z));
  for(const y of [1,81])rails.push(box(36,.85,.6,0,y,17.75),box(.6,.85,35,-17.6,y,0));
- rails.push(rod([3,32,18.7],[3,47,18.7],.38),rod([4,59,-16],[4,73,-16],.48),
-  rod([4,73,-16],[4,73,-7],.48),round(4,4,.65,4,72.4,-7));
+ rails.push(rod([3,32,18.7],[3,47,18.7],.38),
+  ...[32,47].map(y=>rod([3,y,17.65],[3,y,18.7],.27)));
  add('Main bath Shower',43,212.9,120.3,half,mesh(steel,...rails),mesh(glass,
   box(35.2,80,.18,0,41,17.7),box(.18,80,35,-17.6,41,0)));
  // Bath schedule. Loop the same washstand profile and diverter kit through
@@ -323,28 +339,27 @@ export async function detail(doc,objects,placed){
    round(1,1.22,1,0,.5,-8),rod([-.55,3,-8],[.55,3,-8],.84),rod([.3,3,-8],[2.9,4,-8],.23));
  add('Hall bath Basin and tap',106.2,140.8,156.22,Math.PI,china,fittings);
  add('Main bath Basin and tap',43.25,297.4,156.22,0,china,fittings);
- const rain=mesh(steel,round(4.75,4.75,.65,0,82,10),rod([0,83,10],[0,85,10],.42),
-   rod([0,85,10],[0,85,0],.44),rod([0,39,0],[0,39,1.3],3.24),rod([0,39,1.3],[0,39,3],1.2),
-   rod([0,39,3],[0,34,3],.37),rod([0,11,0],[0,11,5],.85));
- add('Hall bath Shower fittings',167,188,120.25,0,rain);
- add('Downstairs bath Shower fittings',77,476,0,0,rain);
- const cotton=finish('Terry cotton',0xe2dbce,.96);
- const fabric=new T.PlaneGeometry(14,30,36,20),p=fabric.attributes.position;
- for(let j=0;j<p.count;j++){
-  const x=p.getX(j),y=p.getY(j);
-  p.setXYZ(j,x*(1-.04*y/15),y+.19*Math.sin(x*.8),.51*Math.sin(x*1.64)+.18*Math.cos(y*.25+x));
+ // Form the shallow shower tray and a slotted linear drain.
+ const tray=mesh(basin,box(35.5,1.1,35.4,0,.55,0,.33),
+  ...[-1,1].map(s=>box(.68,1.48,35.45,s*17.4,.74,0,.21)),
+  ...[-1,1].map(s=>box(34.65,1.48,.68,0,.74,s*17.36,.21)));
+ const grate=mesh(steel,box(15,.14,1.82,0,1.15,11,.06));
+ const slots=mesh(iron,...Array.from({length:21},(_,i)=>box(.18,.045,1.3,(i-10)*.69,1.23,11)));
+ add('Main bath Shower tray',43.1,212.96,120.26,0,tray,grate,slots);
+ const flush=mesh(steel,box(8.8,5.4,.36,0,0,.16,.16),
+   ...[-1,1].map(s=>round(1.23,1.23,.18,0,0,0,32).rotateX(half).translate(s*1.62,0,.41)));
+ const seals=mesh(iron,...[-1,1].map(s=>round(1.34,1.34,.09,0,0,0,32).rotateX(half).translate(s*1.62,0,.36)));
+ add('Main bath Flush plate',76,309.18,155,0,flush,seals);
+ for(const label of ['Hall bath Towel','Main bath Towel','Hall bath Shower fittings',
+   'Downstairs bath Shower fittings','Main bath Shower fittings']){
+  objects.set(label,{label,parts:[],props:[]});
  }
- fabric.computeVertexNormals();cotton.setDoubleSided(true);
- const towel=mesh(cotton,fabric.translate(0,15,4.1),box(14,23,1,0,18.9,3,.43));
- const bar=mesh(steel,rod([-9,30,3],[9,30,3],.48),...[-8,8].map(x=>rod([x,30,0],[x,30,3],.45)));
- add('Hall bath Towel',128,188.45,150.5,0,bar,towel);
- add('Main bath Towel',25.7,278,150.5,half,bar,towel);
  // Let mipmaps filter fine grout lines at a distance. Individual slivers
  // of geometry used to break up into dotted lines through the glass.
  const grout=finish('Pearl grout',0xbeb7aa,.94);
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),finish,rod,box,removeBox,mat});
- return {throws,appliance};
+ return {throws,fitHardware};
 
 }

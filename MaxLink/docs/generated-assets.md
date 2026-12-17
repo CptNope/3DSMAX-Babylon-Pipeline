@@ -1,6 +1,8 @@
 # Concept-to-GLB review workflow
 
-The [Blueprint House build](../blueprint/README.md#furnished-edition) uses 29 local ComfyUI and TRELLIS.2 outputs. The MOSS-Image concept workflow generates a 1024 px product view. A selected image is passed through background removal and the TRELLIS.2 mesh and texture workflow. The web preparation script reduces triangle counts and recompresses the color, normal and material maps. It also removes embedded workflow metadata. When invalid vertex normals are found, the preparation script recovers them from the largest adjacent face, then validates the reduced file. Inspect the final GLB and preview images before publishing. Blueprint keeps its generated assets separate from the CC0 catalog.
+The [Blueprint House build](../blueprint/README.md#furnished-edition) uses 37 local ComfyUI and TRELLIS.2 outputs. The MOSS-Image concept workflow generates a 1024 px product view. A selected image is passed through background removal and the TRELLIS.2 mesh and texture workflow. The web preparation script reduces triangle counts and recompresses the color, normal and material maps. It also removes embedded workflow metadata. When invalid vertex normals are found, the preparation script recovers them from the largest adjacent face, then validates the reduced file. Inspect the final GLB and preview images before publishing. Blueprint keeps its generated assets separate from the CC0 catalog.
+
+For foliage that exceeds the available GPU memory, try the native 512 mesh stage without the 1024 upsample. Remesh at 256, limit the result to 30,000 faces and bake 2048 px textures. This is a candidate setting for an 8 GB GPU. Inspect the silhouette, gaps between leaves and the base of each plant at walking distance before replacing the existing landscaping.
 
 Generation runs outside the viewer. MaxLink currently accepts the final GLB through **Web assets → Local GLB**. It does not submit jobs or manage a generation queue.
 

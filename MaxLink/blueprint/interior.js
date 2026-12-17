@@ -146,7 +146,60 @@ const interior=(()=>{
             if(dirty)shadow.updateVerticesData("position",pos);
         });
     }
+    // Only render the nearest visible vanity in desktop Studio. One shared
+    // reflection target, never rendered recursively or during an XR session.
+    function vanityMirrors(owner){
+        if(!B.MirrorTexture||engine.webGLVersion<2||matchMedia("(pointer: coarse)").matches)return;
+        const backing=owner.meshes.find(m=>m.name==="Joinery metal");
+        const mirrors=[
+            [43.25,306.5,187.22,33.7,0,1],
+            [106.2,131.7,185.22,33.7,0,-1],
+            [90.3,394.5,62.75,39.2,-1,0]
+        ].map(([x,n,h,height,nx,nz])=>{
+            const plane=B.CreatePlane("Vanity reflection",{width:20.65*.0254,height:(height-.05)*.0254},scene);
+            const normal=new V(nx,0,nz);
+            plane.position.set(x*.0254,h*.0254,-n*.0254).addInPlace(normal.scale(.001));
+            plane.rotation.y=nx?Math.PI/2:0;
+            plane.isPickable=false;plane.isVisible=false;
+            plane.computeWorldMatrix(true);
+            return {plane,normal};
+        });
+        let mirror,material;
+        const observer=scene.onBeforeRenderObservable.add(()=>{
+            const camera=scene.activeCamera;
+            const on=owner===active&&backing?.isVisible&&backing.isEnabled()&&
+                (camera===walk||camera===orbit)&&renderTools.studio()&&
+                !scene.clipPlane&&!navigating&&!study.visible()&&!audit.running()&&
+                $("look").value==="hdr"&&$("toolOptions").hidden;
+            let nearest,limit=2.8;
+            for(const m of mirrors){
+                m.plane.isVisible=false;
+                if(!on)continue;
+                const eye=camera.globalPosition.subtract(m.plane.position);
+                if(eye.length()>=limit||V.Dot(eye,m.normal)<.06||!camera.isInFrustum(m.plane))continue;
+                nearest=m;limit=eye.length();
+            }
+            if(!nearest)return;
+            if(!mirror){
+                mirror=new B.MirrorTexture("Vanity glass",512,scene,true);
+                mirror.level=.89;
+                mirror.renderListPredicate=m=>!mirrors.some(v=>m===v.plane)&&m.isVisible&&m.isEnabled()&&m.getTotalVertices()>0;
+                material=new B.StandardMaterial("Vanity silver",scene);
+                material.disableLighting=true;material.backFaceCulling=false;
+                material.diffuseColor=B.Color3.Black();material.reflectionTexture=mirror;
+            }
+            const {plane,normal}=nearest;
+            mirror.mirrorPlane=B.Plane.FromPositionAndNormal(plane.position,normal.scale(-1));
+            plane.material=material;plane.isVisible=true;
+        });
+        backing?.onDisposeObservable.addOnce(()=>{
+            scene.onBeforeRenderObservable.remove(observer);
+            for(const m of mirrors)m.plane.dispose();
+            material?.dispose();mirror?.dispose();
+        });
+    }
     function install(owner){
+        vanityMirrors(owner);
         radiance.install();
         contactPass(owner);
         for(const mat of owner.materials){
@@ -156,9 +209,10 @@ const interior=(()=>{
 
             if(mat.name==="Earth")mat.albedoColor.scaleInPlace(.33);
             if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
-            if(mat.name==="Persian wool"){
-                mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
-                mat.albedoColor.set(.33,.195,.116);
+            if(mat.name==="Bound woven rug"){
+                mat.albedoColor.set(.36,.25,.18);
+                mat.roughness=.96;
+                mat.environmentIntensity=.65;
             }
             if(mat.name==="Zinc roof")mat.albedoColor.set(.061,.062,.081);
             if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
@@ -169,7 +223,11 @@ const interior=(()=>{
                 mat.twoSidedLighting=true;
                 mat.emissiveColor.set(.14,.115,.095);
             }
-            if(mat.name==="Terry cotton")mat.albedoColor.set(2.1,1.34,.76);
+            if(mat.name==="Hand towel rail")mat.albedoColor.set(.87,.79,.67);
+            if(["Rain shower set","Nickel paper holder"].includes(mat.name)){
+                mat.environmentIntensity=1.72;
+                mat.roughness=.76;
+            }
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
             if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
@@ -194,28 +252,29 @@ const interior=(()=>{
             }
             if(mat.name==="Cast iron stove")mat.environmentIntensity=.58;
         }
-        const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
         const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
         const shades=owner.materials.filter(m=>["Schoolhouse opal","Bronze sconce"].includes(m.name));
         const cladding=owner.materials.find(m=>m.name==="Clapboard");
         // Preserve highlight detail on white siding lit by the exterior atlas.
         const siding=cladding.albedoColor.scale(.72);
         const exterior=owner.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name));
+        const fixtures=owner.materials.filter(m=>["Walnut ceiling fan","Brass reading light","Recessed downlight"].includes(m.name));
         const pendant=owner.materials.find(m=>m.name==="Pleated pendant");
-        const off=bulbs.clone(),coal=fire.clone();
+        const coal=fire.clone();
         let pieces;
         document.addEventListener("bakechange",e=>{
             const lit=e.detail==="evening";
             cladding.albedoColor.copyFrom(siding);
             if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
             for(const fixture of exterior)fixture.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.32,.23,.13]));
+            for(const fixture of fixtures)fixture.emissiveColor.set(...(lit?[3.4,2.12,1.08]:[.87,.69,.44]));
             pendant.emissiveColor.set(...(lit?[1.46,.87,.36]:[.28,.19,.105]));
             for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){
-                bulbs.set(2.6,1.25,.48);fire.set(.014,.006,.002);
+                fire.set(.014,.006,.002);
                 pieces??=bounce(owner);
             }else{
-                bulbs.copyFrom(off);fire.copyFrom(coal);
+                fire.copyFrom(coal);
             }
             for(const mesh of pieces||[])mesh.useVertexColors=lit;
         });

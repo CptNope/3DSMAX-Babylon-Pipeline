@@ -49,4 +49,17 @@ for(const {label} of curtains){
  assert.equal(mat.getAlphaMode(),/Curtain [AB]$/.test(label)?'OPAQUE':'BLEND');
  assert.ok(Math.abs(bounds([fabric]).max.y-bounds([rod]).max.y)<.04);
 }
-console.log('PASS · appliance openings, hardware, library geometry, pendant clearance and curtain panels');
+const fans=data.objects.filter(o=>o.label.startsWith('Ceiling fan'));
+assert.equal(fans.length,8);
+for(const {label} of fans){
+ const ceiling=[108,228,228,109,109,111.4,222,222][Number(label.split(' ')[2]||1)-1];
+ assert.ok(Math.abs(bounds(parts(label)).max.y/.0254-ceiling)<.1,label+' ceiling contact');
+}
+const holder=bounds(parts('Hall bath Paper holder'));
+assert.ok(holder.min.x/.0254>126.9&&holder.max.x/.0254<132.65,'Paper holder clearance');
+for(const label of ['Hall bath Towel','Main bath Towel']){
+ const [fabric,posts]=parts(label);
+ assert.equal(primitive(posts).getMaterial().getName(),'Polished nickel');
+ assert.ok(bounds([fabric]).intersectsBox(bounds([posts])),label+' rail contact');
+}
+console.log('PASS · fans, bath fittings, appliance openings, hardware, library geometry, pendant clearance and curtain panels');

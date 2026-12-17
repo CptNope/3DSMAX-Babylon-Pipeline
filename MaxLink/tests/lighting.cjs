@@ -37,12 +37,23 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
      await ready();
      const exterior=await p.evaluate(()=>active.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name))
        .map(m=>[!!m.emissiveTexture,m.emissiveColor.r]));
+     const fixtures=await p.evaluate(()=>active.materials.filter(m=>["Walnut ceiling fan","Brass reading light","Recessed downlight"].includes(m.name))
+       .map(m=>[!!m.emissiveTexture,m.emissiveColor.r]));
+     assert.equal(fixtures.length,3);
+     assert(fixtures.every(([mask,red])=>mask&&(value==="evening"?red>3:red<1)));
      assert.equal(exterior.length,2);
      assert(exterior.every(([mask,red])=>mask&&(value==="evening"?red>4:red<.5)));
     }
+    await p.evaluate(()=>{
+     mode(orbit);
+     orbit.setTarget(new V(1.1,4.72,-7.85));
+     orbit.setPosition(new V(1.15,4.68,-6.7));
+    });
+    await p.waitForFunction(()=>scene.meshes.filter(m=>m.name==='Vanity reflection'&&m.isVisible&&m.material?.reflectionTexture).length===1);
     await p.evaluate(()=>{$('renderQuality').value='review';$('renderQuality').dispatchEvent(new Event('change'))});
     await p.waitForFunction(()=>!renderTools.studio());
    }
+   await p.waitForFunction(()=>scene.meshes.every(m=>m.name!=='Vanity reflection'||!m.isVisible));
    assert.deepEqual(errors,[]);
    console.log('PASS',touch?'touch fallback':'Studio volume, glazing, day/evening and Review',info);
    await p.close();

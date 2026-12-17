@@ -7,6 +7,14 @@ import {Matrix4} from 'three';
 import validator from 'gltf-validator';
 
 const labels={
+ fan:['Walnut ceiling fan','Lighting','five blade paddle motor globe light'],
+ swing:['Brass reading light','Lighting','adjustable swing arm shade bedroom sconce'],
+ spot:['Recessed downlight','Lighting','ceiling spot diffuser round trim'],
+ roll:['Nickel paper holder','Bath','toilet tissue bathroom wall roll'],
+ wc:['Wall mounted toilet','Bath','floating ceramic bathroom porcelain WC'],
+ towel:['Hand towel rail','Bath','bathroom folded cotton towel rack'],
+ riser:['Rain shower set','Bath','bathroom rail hand spray riser mixer'],
+ rug:['Bound woven rug','Decor','wool carpet natural linen living room textile'],
  lantern:['Carriage lantern','Lighting','exterior porch outdoor lamp bronze wall'],
  porchlight:['Bell sconce','Lighting','outdoor garage wall porch lamp'],
  washer:['Front load washer','Appliances','washing machine laundry'],

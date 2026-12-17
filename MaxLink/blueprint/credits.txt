@@ -38,7 +38,7 @@ https://polyhaven.com/a/weathered_brown_planks
 The web adaptation adds original procedural skies, distant woodland, grasses,
 flower borders, porch planters and alternate daylight treatments.
 
-Twenty-nine original prop models generated locally for Jeremy Anderson’s farmhouse
+Thirty-seven original prop models generated locally for Jeremy Anderson’s farmhouse
 study using MOSS-Image and TRELLIS.2 through ComfyUI
 https://github.com/OpenMOSS/MOSS-Image
 https://github.com/microsoft/TRELLIS.2
@@ -49,7 +49,9 @@ and fits the models to the measured rooms. The stove, log basket, rocker,
 two tubs, pedestal sink, toilet, schoolhouse light, sconce, linen chair, blue SUV,
 sofa, wicker chair, two plants, two beds, stoneware, nightstand, glass table
 lamp, bronze floor lamp, steel range, refrigerator, paper pendant,
-carriage lantern, bell sconce, washer, dresser and citrus centerpiece are
+carriage lantern, bell sconce, washer, dresser, citrus centerpiece,
+walnut ceiling fan, swing arm lamp, downlight, woven rug, towel rail, shower
+set, wall-mounted toilet and paper holder are
 included in the CC BY-SA 4.0 adaptation. No model weights, private Max files,
 vendor furniture or original offline renders are distributed here.
 
