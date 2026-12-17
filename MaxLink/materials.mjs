@@ -25,7 +25,8 @@ function validate(r){
         (r.maps?.roughness&&r.maps?.glossiness)||(r.maps?.height&&r.maps?.normal))
         throw Error('Invalid or conflicting material profile for '+r.name);
     for(const name of Object.keys(r.maps||{})){
-        if(!['baseColor','emissive','glossiness','roughness','metalness','normal','height'].includes(name))
+        if(!['baseColor','emissive','glossiness','roughness','metalness','normal','height',
+            'specularColor','coatAmount','coatGlossiness'].includes(name))
             throw Error('Unsupported map role '+name);
     }
 }
@@ -49,7 +50,31 @@ function tangents(doc,primitives,uv){
             .setArray(data).setType('VEC4'));
     }
 }
-function optics(doc,m,r,done){
+// The presence of a full-weight map supersedes its constant, even a black
+// reflection swatch. If recovery fails, leave the affected layer untouched.
+async function optics(doc,m,r,record,write,primitives,report,warn){
+    const {applied:done,kept}=record,slots=r.maps||{};
+    async function recover(role,extension,wanted,eligible){
+        if(!wanted)return null;
+        if(m.getExtension(extension)||r.blocked?.[role]){
+            kept.push(role);
+            return null;
+        }
+        try{
+            if(!eligible)throw Error('check V-Ray layer parameters');
+            const map=await write(primitives,slots,role);
+            report.mapsAdded++;
+            return map;
+        }catch(e){
+            kept.push(role);
+            warn(role+' preserved • '+(e.code?'image unavailable':e.message));
+            return null;
+        }
+    }
+    // Each write appends to the GLB. Keep the texture indices and report
+    // stable on repeated live exports regardless of image decoding speed.
+    const specular=await recover('specularColor','KHR_materials_specular',slots.specularColor,r.metalness<1);
+    const coat=await recover('coat','KHR_materials_clearcoat',slots.coatAmount||slots.coatGlossiness,!!r.coat);
     if(r.sheen&&!m.getExtension('KHR_materials_sheen')){
         m.setExtension('KHR_materials_sheen',doc.createExtension(KHRMaterialsSheen).createSheen()
             .setSheenColorFactor(r.sheen.color).setSheenRoughnessFactor(r.sheen.roughness));
@@ -59,13 +84,34 @@ function optics(doc,m,r,done){
         m.setExtension('KHR_materials_ior',doc.createExtension(KHRMaterialsIOR).createIOR().setIOR(r.ior));
         done.push('IOR');
     }
-    if(r.specular&&r.metalness<1&&!m.getExtension('KHR_materials_specular')){
+    if(specular){
+        const layer=doc.createExtension(KHRMaterialsSpecular).createSpecular()
+            .setSpecularColorTexture(specular.texture);
+        specular.bind(layer.getSpecularColorTextureInfo());
+        m.setExtension('KHR_materials_specular',layer);
+        done.push('specular color map');
+    }else if(!slots.specularColor&&!r.blocked?.specularColor&&r.specular&&r.metalness<1&&!m.getExtension('KHR_materials_specular')){
         const peak=Math.max(...r.specular);
         m.setExtension('KHR_materials_specular',doc.createExtension(KHRMaterialsSpecular)
             .createSpecular().setSpecularFactor(peak).setSpecularColorFactor(r.specular.map(x=>peak?x/peak:1)));
         done.push('specular');
     }
-    if(r.coat?.amount&&!m.getExtension('KHR_materials_clearcoat')){
+    if(coat){
+        const layer=doc.createExtension(KHRMaterialsClearcoat).createClearcoat()
+            .setClearcoatFactor(slots.coatAmount?1:r.coat.amount)
+            .setClearcoatRoughnessFactor(slots.coatGlossiness?1:r.coat.roughness);
+        if(slots.coatAmount){
+            layer.setClearcoatTexture(coat.texture);
+            coat.bind(layer.getClearcoatTextureInfo());
+            done.push('clearcoat amount map');
+        }
+        if(slots.coatGlossiness){
+            layer.setClearcoatRoughnessTexture(coat.texture);
+            coat.bind(layer.getClearcoatRoughnessTextureInfo());
+            done.push('clearcoat gloss map');
+        }
+        m.setExtension('KHR_materials_clearcoat',layer);
+    }else if(!slots.coatAmount&&!slots.coatGlossiness&&!r.blocked?.coat&&r.coat?.amount&&!m.getExtension('KHR_materials_clearcoat')){
         m.setExtension('KHR_materials_clearcoat',doc.createExtension(KHRMaterialsClearcoat)
             .createClearcoat().setClearcoatFactor(r.coat.amount).setClearcoatRoughnessFactor(r.coat.roughness));
         done.push('clearcoat');
@@ -270,8 +316,8 @@ export async function translate(doc,records,folder,report,{glass='light',texture
                 applied.push(role+(map?' map':''));
             }
         }
-        optics(doc,m,r,applied);
         const primitives=usage.get(m);
+        await optics(doc,m,r,record,write,primitives,report,warn);
         const uv=primitives.every(p=>p.getAttribute('TEXCOORD_0'));
         const textured=!!(m.getBaseColorTexture()||slots.baseColor||blocked.baseColor);
         if(!r.glass&&!r.emission&&!m.getEmissiveTexture()&&!m.getEmissiveFactor().some(v=>v>0)&&

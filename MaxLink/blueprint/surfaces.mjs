@@ -1,6 +1,7 @@
 // Reuse approved texture sources or generate seamless physical-scale maps.
 // Keep floor geometry intact so the grout bed still carries collisions.
 import sharp from 'sharp';
+import {finishes} from './finishes.mjs';
 
 async function hex(doc){
  const width=512,height=444,raw={width,height,channels:3},rgb=Buffer.alloc(width*height*3);
@@ -82,9 +83,7 @@ export async function surfaces(doc){
   mat(name).setNormalTexture(linen.getNormalTexture()).setNormalScale(.28);
  }
  mat('Sage coverlet').setBaseColorFactor([.29,.315,.217,1]);
- const oak=mat('oak_veneer_01');
- mat('Maple boards').setBaseColorTexture(oak.getBaseColorTexture())
-    .setNormalTexture(oak.getNormalTexture()).setNormalScale(.38).setBaseColorFactor([1,.83,.52,1]);
+ await finishes(doc,mat);
  mat('Oiled walnut').setBaseColorFactor([.43,.188,.089,1]);
  mat('wooden_floor_02').setBaseColorFactor([.59,.39,.25,1]).setNormalScale(.63);
  mat('Dark walnut').setBaseColorFactor([.064,.027,.018,1]);

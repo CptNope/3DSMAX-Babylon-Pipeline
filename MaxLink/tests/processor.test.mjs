@@ -326,3 +326,42 @@ test('reports unsafe, incompatible and missing maps without leaking paths or fla
     await assert.rejects(translateFixture('bad-ior',[{...basic,ior:-1}]),/Invalid/);
     await assert.rejects(translateFixture('bad-size',[basic],{textureSize:16000}),/texture limit/);
 });
+
+test('packs mapped coat, inverts gloss and retains the RGB Fresnel map with independent UV transforms',async()=>{
+    const coatAmount={...await imageData('weight.png',[16,0,0,210,0,0]),tile:[2,1]};
+    const coatGlossiness={...await imageData('polish.png',[45,0,0]),tile:[2,1]};
+    const specularColor={...await imageData('reflect.png',[112,97,43]),offset:[.3,.25]};
+    const profile={...basic,specular:[0,0,0],coat:{amount:0,roughness:.7},maps:{coatAmount,coatGlossiness,specularColor}};
+    const [doc,report,dest]=await translateFixture('mapped-coat',[profile]);
+    assert.deepEqual(report.warnings,[]);
+    assert.equal(report.mapsAdded,2);
+    const coat=find(doc).getExtension('KHR_materials_clearcoat');
+    const spec=find(doc).getExtension('KHR_materials_specular');
+    assert.equal(coat.getClearcoatFactor(),1);
+    assert.equal(coat.getClearcoatRoughnessFactor(),1);
+    assert.equal(coat.getClearcoatTexture(),coat.getClearcoatRoughnessTexture());
+    assert.deepEqual(await pixels(coat.getClearcoatTexture()),[16,210,255,210,210,255]);
+    for(const info of [coat.getClearcoatTextureInfo(),coat.getClearcoatRoughnessTextureInfo()])
+        assert.deepEqual(info.getExtension('KHR_texture_transform').getScale(),[2,1]);
+    assert.deepEqual(spec.getSpecularColorFactor(),[1,1,1]);
+    assert.deepEqual(await pixels(spec.getSpecularColorTexture()),[112,97,43]);
+    assert.deepEqual(spec.getSpecularColorTextureInfo().getExtension('KHR_texture_transform').getOffset(),[.3,.25]);
+    const [,again]=await translateFixture('preserved-layers',[profile],{},dest);
+    assert.equal(again.mapsAdded,0);
+    assert.ok(again.materials[0].kept.includes('coat'));
+});
+test('keeps the untextured coat channel and isolates map failures',async()=>{
+    const coatAmount=await imageData('patch.png',[46,0,0]);
+    const coat={amount:.35,roughness:.24};
+    const [a]=await translateFixture('amount-only',[{...basic,coat,maps:{coatAmount}}]);
+    const layer=find(a).getExtension('KHR_materials_clearcoat');
+    assert.equal(layer.getClearcoatRoughnessFactor(),.24);
+    assert.equal(layer.getClearcoatRoughnessTexture(),null);
+    const maps={coatAmount,coatGlossiness:{...coatAmount,tile:[3,1]},specularColor:{file:'../client.png'}};
+    const [b,report]=await translateFixture('bad-layers',[{...basic,coat,specular:[.3,.3,.3],maps}]);
+    assert.equal(find(b).getExtension('KHR_materials_clearcoat'),null);
+    assert.equal(find(b).getExtension('KHR_materials_specular'),null);
+    assert.equal(report.warnings.length,2);
+    assert.doesNotMatch(JSON.stringify(report),/client/);
+    assert.deepEqual(find(b).getBaseColorFactor(),[...basic.linearRGB,1]);
+});

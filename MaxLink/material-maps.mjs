@@ -65,19 +65,21 @@ function normalMap({data,info},height,flip) {
     }
     return {data:out,info};
 }
-async function pack(surface,metal,invert) {
-    const width=Math.max(surface?.info.width||0,metal?.info.width||0);
-    const height=Math.max(surface?.info.height||0,metal?.info.height||0);
+// glTF stores roughness in G for both finishes. Pair it with clearcoat
+// coverage in R or metalness in B. Both input images use their red channel.
+async function pack(surface,weight,invert,weightChannel) {
+    const width=Math.max(surface?.info.width||0,weight?.info.width||0);
+    const height=Math.max(surface?.info.height||0,weight?.info.height||0);
     async function pixels(source){
         if(!source)return null;
         if(source.info.width===width&&source.info.height===height)return source.data;
         return sharp(source.data,{raw:source.info}).resize(width,height,{fit:'fill'}).raw().toBuffer();
     }
-    const [s,m]=await Promise.all([pixels(surface),pixels(metal)]);
+    const [s,m]=await Promise.all([pixels(surface),pixels(weight)]);
     const data=Buffer.alloc(width*height*3,255);
     for(let i=0;i<data.length;i+=3){
         if(s)data[i+1]=invert?255-s[i]:s[i];
-        if(m)data[i+2]=m[i];
+        if(m)data[i+weightChannel]=m[i];
     }
     return {data,info:{width,height,channels:3}};
 }
@@ -86,20 +88,21 @@ export function mapWriter(doc,folder,limit=2048){
     if(![512,1024,2048,4096].includes(limit))throw Error('Choose a texture limit of 512, 1024, 2048 or 4096.');
     const shared=new Map();
     return async (primitives,slots,role)=>{
-        const isMR=role==='surface';
+        const isMR=role==='surface',coat=role==='coat';
         const items=isMR?[slots.roughness||slots.glossiness,slots.metalness]:
+            coat?[slots.coatGlossiness,slots.coatAmount]:
             [role==='normal'?slots.normal||slots.height:slots[role]];
         const first=items.find(Boolean);
         if(!first)return null;
         const {uv,tile,offset}=mapping(first);
         if(items.some(m=>m&&JSON.stringify(mapping(m))!==JSON.stringify({uv,tile,offset})))
-            throw Error('roughness and metalness need matching UVs and tiling, including offsets');
+            throw Error((coat?'coat amount and glossiness':'roughness and metalness')+' need matching UVs and tiling, including offsets');
         if(primitives.some(p=>!p.getAttribute('TEXCOORD_'+uv)))throw Error('missing UV set '+uv);
         if(role==='normal'&&primitives.some(p=>!p.getAttribute('NORMAL')))throw Error('missing vertex normals');
         const strength=first.scale??1;
         if(!Number.isFinite(strength)||strength<0||strength>10)throw Error('invalid normal strength');
-        const [a,b]=await Promise.all(items.map(m=>m?readMap(folder,m,limit,['baseColor','emissive'].includes(role)):null));
-        const {data,info}=isMR?await pack(a,b,!!slots.glossiness):
+        const [a,b]=await Promise.all(items.map(m=>m?readMap(folder,m,limit,['baseColor','emissive','specularColor'].includes(role)):null));
+        const {data,info}=isMR||coat?await pack(a,b,coat||!!slots.glossiness,coat?0:2):
             role==='normal'?normalMap(a,!!slots.height,first.flipY===true):a;
         const key=createHash('sha256').update(info.width+'x'+info.height+':').update(data).digest('hex');
         if(!shared.has(key)){

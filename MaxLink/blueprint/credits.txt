@@ -88,6 +88,10 @@ The gallery includes rebuilt grass geometry, a repaired table and vase,
 and a reframed landscape. The new landscape illustrations, materials
 and model changes are part of the same CC BY-SA 4.0 adaptation.
 
+The materials revision adds a procedural standing-seam roof, a quartz
+aggregate pattern, maple board variation derived from the CC0 oak veneer,
+and a real-time approximation of the dining bay reflections.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

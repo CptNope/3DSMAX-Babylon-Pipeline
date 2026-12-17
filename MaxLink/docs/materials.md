@@ -76,9 +76,9 @@ For procedural color, glossiness or metalness, use [Plan surface bakes](surface-
 | Diffuse | Linear base color or an sRGB image at full weight | The panel normalizes Max color components by 255. Verify your color pipeline against a neutral swatch. |
 | Reflection glossiness or roughness | One minus glossiness or direct roughness | Data maps use linear red-channel samples. Roughness goes into green and metalness into blue in a single glTF texture. |
 | Metalness | Scalar or data map | Use the HDR environment to assess reflected color. Older, reflection-only metals need manual review. |
-| Fresnel IOR and reflection color | IOR and dielectric specular factor and tint | A locked IOR uses the refraction value. Non-Fresnel reflections are flagged. |
+| Fresnel IOR and reflection color | IOR and dielectric specular factor and tint, or a full-weight sRGB reflection bitmap | A locked IOR uses the refraction value. Review non-Fresnel reflections and fully metallic reflection maps manually. |
 | Fabric sheen | Uniform color × amount, with roughness or inverted sheen glossiness | Approximation for nonmetallic, opaque fabrics. Mapped sheen and layered shaders need review. Existing glTF sheen is preserved. |
-| Clearcoat | Coat amount and inverted coat glossiness | Tinted, mapped or optically layered coats need a separate check. |
+| Clearcoat | Coat amount and inverted coat glossiness, each from a scalar or a linear grayscale map | Match the mapping of both bitmaps. Tinted, bumped and optically layered coats need a separate check. |
 | Height and normal | A direct bump image becomes a wrapped height gradient. A simple tangent normal wrapper uses the green-channel convention of its source. | Inspect a recessed joint under grazing light. The processor generates missing tangents for recovered maps with MikkTSpace. |
 | Self-illumination | Emissive factor, strength and optional image | The surface glows without lighting nearby geometry. Bake indirect light when it matters. |
 | Thin refractive glazing | Tinted, double-sided alpha blend by default, or glTF transmission with IOR | The quick mode leaves 12% opacity at full transmission. The transmission mode costs extra GPU work. Both use the rougher of reflection and refraction for the common lobe. |
@@ -88,7 +88,7 @@ The processor matches assigned materials after trimming whitespace and ignoring 
 ### Direct bitmap recovery
 
 - The panel looks for enabled BitmapTexture, VRayBitmap or VRayHDRI references with readable standard UV coordinates. It expects absolute PNG or JPEG files, explicit Max channel 1, repeat wrapping, positive repeats up to 1024 (including fractions), and optional U and V offsets. The panel converts Max offsets to glTF space before writing the per-slot texture transform. Manual profiles accept an optional two-number `offset` in glTF coordinates. Packed metallic and roughness maps must agree on UV set, repeats and offsets. Bake rotation, cropping, mirrors or real-world scale. Check VRayBitmap placement and color transforms manually. A map wrapper or property missing from your V-Ray version can prevent recovery.
-- Color, gloss, metal and emission slots require 100% map amount. Direct grayscale bump uses the amount as a scale. Single tangent Normal_Bump and VRayNormalMap wrappers assume DirectX input, honor green inversion and skip combined bump layers. Exporting baked maps manually gives more control.
+- Color, reflection, gloss, metal, coat and emission slots require 100% map amount. Direct grayscale bump uses the amount as a scale. Single tangent Normal_Bump and VRayNormalMap wrappers assume DirectX input, honor green inversion and skip combined bump layers. Exporting baked maps manually gives more control.
 - Recovered images have a 2,048 px longest-edge limit by default. Alpha is discarded for recovered RGB bitmaps. Supply opacity through the exporter. Roughness and metalness must share mapping. The processor resamples to a common resolution and reuses identical output textures. Every primitive sharing the material needs the target UV set.
 - Recovered images are encoded as PNG. Use sRGB source images for color and emission, raw linear grayscale images for data, and raw RGB tangent normals. Use upright, single images up to 64 MiB and 8,192² pixels. The size limit does not shrink textures already embedded by the exporter.
 
@@ -126,7 +126,23 @@ For a manual profile, put the JSON array and its images beside each other. Use p
 ]
 ```
 
-Use either `roughness` or `glossiness` and either `height` or `normal`. Other supported map keys are `metalness` and `emissive`. Set `flipY` for a DirectX normal map. Use linear RGB triples for `specular` and `emission`, with optional emission `intensity`. For plain glass set metalness to zero, supply IOR and add a `glass` object with `transmission`, `roughness` and RGB `tint`.
+Use either `roughness` or `glossiness` and either `height` or `normal`. Other supported map keys include `metalness`, `emissive`, `specularColor`, `coatAmount` and `coatGlossiness`. Set `flipY` for a DirectX normal map. Use linear RGB triples for `specular` and `emission`, with optional emission `intensity`. For plain glass set metalness to zero, supply IOR and add a `glass` object with `transmission`, `roughness` and RGB `tint`.
+
+### Varnish and reflection maps
+
+With bitmap recovery enabled, MaxLink checks the VRayMtl slots `texmap_reflection`, `texmap_coat_amount` and `texmap_coat_glossiness`. In a manual profile you can add these entries inside `maps` while keeping the scalar `coat` object above.
+
+```json
+{
+  "specularColor": {"file": "reflection.png", "tile": [1, 1]},
+  "coatAmount": {"file": "varnish-mask.png", "tile": [2, 1]},
+  "coatGlossiness": {"file": "varnish-gloss.png", "tile": [2, 1]}
+}
+```
+
+A full-weight image replaces the constant in that channel. Reflection color uses `KHR_materials_specular` with its own UV transform. The coat uses one linear texture with amount in red and one minus glossiness in green. The processor resizes the masks to a common resolution. Supplying only one mask keeps the other scalar. The report counts the packed coat as one added texture and names each applied channel.
+
+The exporter’s existing glTF layers take priority. Missing images, unsupported map strengths or incompatible coat UVs leave that layer alone and add a review warning. Check mask polarity, color space and the width of highlights against the source. Use only cleared or replacement images in public builds. Recovering a local bitmap does not grant permission to distribute it.
 
 ## Reference checks
 

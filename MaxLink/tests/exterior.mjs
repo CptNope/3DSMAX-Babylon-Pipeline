@@ -13,6 +13,19 @@ const root=(await io.read(file('scene.glb'))).getRoot();
 const data=JSON.parse(fs.readFileSync(file('model.json')));
 const nodes=root.listNodes(),inch=.0254;
 const mesh=name=>nodes.find(n=>n.getName()===name).getMesh().listPrimitives()[0];
+// The ridge of each fold follows the fall line, including on side pitches.
+const zinc=mesh('Shell roof'),slopes=new Set();
+assert.ok(zinc.getMaterial().getNormalTexture()&&zinc.getMaterial().getMetallicRoughnessTexture());
+for(let i=0;i<zinc.getAttribute('POSITION').getCount();i++){
+ const [nx,ny,nz]=zinc.getAttribute('NORMAL').getElement(i,[]);
+ if(ny<=.5)continue;
+ const [x,,z]=zinc.getAttribute('POSITION').getElement(i,[]);
+ const [u,v]=zinc.getAttribute('TEXCOORD_0').getElement(i,[]);
+ const side=Math.abs(nx)>Math.abs(nz);
+ assert.ok(Number.isFinite(v)&&Math.abs(u*(64*inch)-(side?z:x))<1e-5);
+ slopes.add(side);
+}
+assert.equal(slopes.size,2);
 const materials=['Terracotta pavers','Broom finish concrete','Warm quartz'];
 const baked=data.bakedLight.receivers.map(r=>r.name);
 for(const label of ['Joinery siding','Joinery plaster','Floor • Veranda floor','Steps floor',

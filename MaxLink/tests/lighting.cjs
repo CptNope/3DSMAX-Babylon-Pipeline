@@ -19,9 +19,11 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    const info=await p.evaluate(()=>{
     const find=name=>active.materials.find(m=>m.name===name);
     return {studio:renderTools.studio(),plugin:!!find('Lime plaster').pluginManager.getPlugin('Blueprint bounce'),
+      seams:!!find('Zinc roof')?.bumpTexture && !!find('Zinc roof')?.metallicTexture,
+      pores:!!find('Maple boards')?.metallicTexture,quartz:!!find('Warm quartz')?.albedoTexture,
       mosaic:!!find('Ivory hex mosaic')?.bumpTexture,linen:!!find('Ivory canvas')?.bumpTexture};
    });
-   assert.deepEqual(info,{studio:!touch,plugin:!touch,mosaic:true,linen:true});
+   assert.deepEqual(info,{studio:!touch,plugin:!touch,seams:true,pores:true,quartz:true,mosaic:true,linen:true});
    assert.equal(loads.length,touch?0:1);
    if(!touch){
     const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});

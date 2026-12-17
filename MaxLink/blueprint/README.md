@@ -22,7 +22,11 @@ Select a named stop, then **Match Max camera** to recall the measured viewpoint 
 
 [profiles.py](profiles.py) selects 30 reviewed mappings and 13 camera records from a private capture. Run `python -B blueprint/profiles.py CAPTURE OUTPUT.json` outside the publishing folder and review the numeric result. [translation.mjs](translation.mjs) uses the shared V-Ray translator for color, roughness or glossiness, metalness, IOR, specular response, clearcoat and lightweight glass. Existing approved maps take precedence. The SUV clearcoat mask is derived from the generated body paint. The public export contains no proprietary texture trees or vendor geometry. The 48 light positions and powers are a lighting design for the reconstruction, not an extraction of every V-Ray light or exposure setting.
 
+[finishes.mjs](finishes.mjs) adds web-authored detail on top of the reviewed values. The zinc profile uses an estimated 16-inch pan width, with the folds aligned down each pitch. The maple tabletop uses the approved oak veneer as a grain source, with variation in stain and roughness. A generated aggregate pattern ties the quartz counters together. These are visual approximations. The public build does not import private V-Ray bitmaps.
+
 ### How Studio lights the furnished house
+
+At the kitchen stop, move sideways to see the bay reflected in the table. Studio projects the reflected view toward three fixed window rectangles. Surface roughness and distance soften the highlights. They fade in the evening and switch off with the Studio lighting grid. This shortcut adds no reflection cameras and cannot account for an object blocking a window. If the bay changes, update the rectangle positions in [radiance.js](radiance.js).
 
 Blueprint adds a world-space light grid on desktop WebGL 2. Choose **MaxLink render → Studio** with baked daylight or evening enabled. Walk from the fireplace to the dining bay or move a chair between them. The material samples its current position, so the light changes as it moves. **Review** keeps the basic lighting. The extra texture is omitted on coarse-pointer devices and the effect is disabled during XR.
 

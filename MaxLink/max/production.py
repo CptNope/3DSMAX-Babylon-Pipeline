@@ -84,7 +84,8 @@ def _channels(rt,mat,connected,row,folder,files):
     maps,blocked={},{}
     gloss="roughness" if row["useRoughness"] else "glossiness"
     slots={"diffuse":"baseColor","reflectionGlossiness":gloss,"metalness":"metalness",
-           "bump":"height","self_illumination":"emissive","selfIllumination":"emissive"}
+           "bump":"height","self_illumination":"emissive","selfIllumination":"emissive",
+           "reflection":"specularColor","coat_amount":"coatAmount","coat_glossiness":"coatGlossiness"}
     for name,role in slots.items():
         prop="texmap_"+name
         tex=_first(mat,prop)
@@ -93,8 +94,13 @@ def _channels(rt,mat,connected,row,folder,files):
         if not _first(mat,prop+"_on",default=True) or role in maps: continue
         amount=_first(mat,prop+"_multiplier")
         if amount==0: continue
-        group={"height":"normal","metalness":"surface",gloss:"surface"}.get(role,role)
+        group={"height":"normal","metalness":"surface",gloss:"surface",
+               "coatAmount":"coat","coatGlossiness":"coat"}.get(role,role)
         try:
+            if role=="specularColor" and "specular" not in row:
+                raise ValueError("review metal or non-Fresnel reflection map")
+            if group=="coat" and "coat" not in row:
+                raise ValueError("review coat amount and gloss")
             if amount is None or (role!="height" and amount!=100) or not 0<amount<=100:
                 raise ValueError("check map amount")
             if role=="height" and str(rt.classOf(tex)).lower() in ("normal_bump","normalbump","vraynormalmap"):
@@ -116,8 +122,8 @@ def _channels(rt,mat,connected,row,folder,files):
         except ValueError as e:
             blocked[group]=str(e)
     # Shared textures can also appear in unsupported slots.
-    for param in ("opacity","refraction","reflection","displacement","refractionGlossiness",
-                  "refractionIOR","reflectionIOR","coat_amount","coat_glossiness","sheen_color",
+    for param in ("opacity","refraction","displacement","refractionGlossiness",
+                  "refractionIOR","reflectionIOR","coat_color","coat_bump","sheen_color",
                   "sheen_amount","sheen_glossiness","sheen_roughness"):
         prop="texmap_"+param
         tex=_first(mat,prop)
@@ -197,9 +203,12 @@ def _surface(mat,row):
         else:
             notes.append("non-Fresnel reflection needs a reference check")
     coat=_first(mat,"coat_amount","coatAmount",default=0)
-    if coat:
+    # A fully weighted mask replaces even a zero constant.
+    if coat or (_first(mat,"texmap_coat_amount") is not None and
+                _first(mat,"texmap_coat_amount_on",default=True) and
+                _first(mat,"texmap_coat_amount_multiplier")==100):
         smooth=_first(mat,"coat_glossiness","coatGlossiness")
-        if smooth is not None and 0<=smooth<=1 and 0<coat<=1:
+        if smooth is not None and 0<=smooth<=1 and 0<=coat<=1:
             row["coat"]=dict(amount=float(coat),roughness=1-float(smooth))
         else: notes.append("review clearcoat amount and gloss")
     # Approximate uniform fabric fibres. A sheen map must never silently

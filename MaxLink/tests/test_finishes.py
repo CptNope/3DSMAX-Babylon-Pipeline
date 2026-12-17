@@ -50,12 +50,16 @@ class Profiles(unittest.TestCase):
         finishes(self.folder)
         tex=self.connect()
         tex.fileName=str(self.folder/"oak.png")
+        self.mat.texmap_coat_glossiness=tex
+        self.mat.texmap_coat_glossiness_multiplier=100
+        self.mat.texmap_reflection=tex
+        self.mat.texmap_reflection_multiplier=100
         self.mat.name="oak"
         self.mat.reflection_metalness=0
         self.rt.selection=[Obj(material=self.mat)]
         dest,stats=process_export(self.rt,root,src,True,True,False,None,recover=True)
         self.assertEqual(stats["converted"],1)
-        self.assertEqual(stats["mapsAdded"],1)
+        self.assertEqual(stats["mapsAdded"],3)
         self.assertEqual(stats["warnings"],[])
         self.assertEqual(src.read_bytes(),original)
         self.assertNotIn(str(self.folder),json.dumps(stats))
@@ -63,7 +67,28 @@ class Profiles(unittest.TestCase):
         self.assertFalse(any("uri" in image for image in doc["images"]))
         mat=next(m for m in doc["materials"] if m["name"]=="oak")
         self.assertEqual(mat["extensions"]["KHR_materials_clearcoat"]["clearcoatFactor"],.45)
+        self.assertIn("clearcoatRoughnessTexture",mat["extensions"]["KHR_materials_clearcoat"])
+        self.assertIn("specularColorTexture",mat["extensions"]["KHR_materials_specular"])
         self.assertIn("baseColorTexture",mat["pbrMetallicRoughness"])
+
+    def test_layer_bitmaps_and_channel_guardrails(self):
+        tex=self.connect()
+        for slot in ("reflection","coat_amount","coat_glossiness"):
+            setattr(self.mat,"texmap_"+slot,tex)
+            setattr(self.mat,"texmap_"+slot+"_multiplier",100)
+        self.mat.coat_amount=0
+        self.assertFalse(self.read(False).get("maps"))
+        row=self.read()
+        self.assertEqual(row["coat"]["amount"],0)
+        self.assertEqual(set(row["maps"]),{"baseColor","specularColor","coatAmount","coatGlossiness"})
+        self.assertEqual(len({entry["file"] for entry in row["maps"].values()}),1)
+        self.mat.texmap_coat_amount_multiplier=50
+        self.mat.reflection_fresnel=False
+        blocked=self.read(False)["blocked"]
+        self.assertIn("coat",blocked)
+        self.assertIn("non-Fresnel",blocked["specularColor"])
+        self.mat.texmap_coat_bump=tex
+        self.assertIn("coat_bump",self.read(False)["skip"])
 
     def test_catalog_hint_requires_recovery_and_omits_private_identifiers(self):
         tex=self.connect()

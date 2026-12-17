@@ -92,14 +92,15 @@ const interior=(()=>{
         const props=owner.meshes.filter(m=>m.name==="Prop"&&m.getTotalVertices());
         const footprints=[];
         for(const {label,props:ids} of current.objects){
-            if(!ids.length||!/(armchair|Sofa|Table|Dining Chair|Rocker|Porch Chair|Living Plant|Snake plant| Bed$|ClawTub|Woodstove|GasStove|Log basket|Blue SUV| Cabinet|^Yard )/.test(label))continue;
+            if(!ids.length||!/(armchair|Sofa|Table|Dining Bowl|Dining Chair|Rocker|Porch Chair|Living Plant|Snake plant| Bed$|ClawTub|Woodstove|GasStove|Log basket|Blue SUV| Cabinet|^Yard )/.test(label))continue;
             const source=props[ids[0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
             if(!source||label==="Yard Drive and lane"||label==="Yard Garage apron")continue;
             const box=source.getBoundingInfo().boundingBox;
             const shrub=source.material?.name.startsWith("Border ");
             const lift=car?.009:tree?.004:label.includes("Main Bed")||label.includes("Sofa")?-.04:.003;
-            const x=shrub?.78:tree?.96:box.extendSize.x*(car?1.65:1.55);
-            const z=shrub?.78:tree?.98:box.extendSize.z*(car?1.32:1.6);
+            const bowl=label==="Dining Bowl";
+            const x=shrub?.78:tree?.96:box.extendSize.x*(bowl?1.2:car?1.65:1.55);
+            const z=shrub?.78:tree?.98:box.extendSize.z*(bowl?1.2:car?1.32:1.6);
             const y=tree?0:box.minimum.y;
             footprints.push({source,box,x,y,z,lift,tree,shrub,car,label});
         }
@@ -214,7 +215,12 @@ const interior=(()=>{
                 mat.roughness=.96;
                 mat.environmentIntensity=.65;
             }
-            if(mat.name==="Zinc roof")mat.albedoColor.set(.061,.062,.081);
+            if(mat.name==="Zinc roof"){
+                mat.environmentIntensity=.38;
+                mat.specularIntensity=.67;
+                mat.albedoTexture.anisotropicFilteringLevel=4;
+                mat.bumpTexture.anisotropicFilteringLevel=4;
+            }
             if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
             if(mat.name==="Ivory voile"){
                 mat.albedoColor.set(2.25,1.89,1.43);
@@ -264,6 +270,8 @@ const interior=(()=>{
         const cladding=owner.materials.find(m=>m.name==="Clapboard");
         // Preserve highlight detail on white siding lit by the exterior atlas.
         const siding=cladding.albedoColor.scale(.72);
+        const zinc=owner.materials.find(m=>m.name==="Zinc roof");
+        const patina=zinc.albedoColor.clone();
         const exterior=owner.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name));
         const fixtures=owner.materials.filter(m=>["Walnut ceiling fan","Brass reading light","Recessed downlight"].includes(m.name));
         const pendant=owner.materials.find(m=>m.name==="Pleated pendant");
@@ -272,6 +280,8 @@ const interior=(()=>{
         document.addEventListener("bakechange",e=>{
             const lit=e.detail==="evening";
             cladding.albedoColor.copyFrom(siding);
+            zinc.albedoColor.copyFrom(patina);
+            if(lit)zinc.albedoColor.multiplyInPlace(new B.Color3(1.85,1.55,1.32));
             if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
             for(const fixture of exterior)fixture.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.32,.23,.13]));
             for(const fixture of fixtures)fixture.emissiveColor.set(...(lit?[3.4,2.12,1.08]:[.87,.69,.44]));

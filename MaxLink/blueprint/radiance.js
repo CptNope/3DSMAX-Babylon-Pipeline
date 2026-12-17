@@ -7,6 +7,22 @@ const radiance=(()=>{
     if(!B.MaterialPluginBase)return {install(){}};
     let map,pass="off";
     const desktop=!matchMedia("(pointer: coarse)").matches;
+    // Reflect the three dining bay windows as finite rectangles. Width grows
+    // with distance and roughness, softening the muntins before the outline.
+    const definitions=`
+uniform sampler2D mlVolume;
+float mlPane(vec3 p,vec3 ray,vec2 center,vec2 axis,float blur){
+    float facing=dot(ray.xz,axis);
+    if(facing<.025)return 0.;
+    float t=dot(center-p.xz,axis)/facing;
+    if(t<=0.||t>7.)return 0.;
+    vec3 hit=p+ray*t;
+    vec2 d=abs(vec2(dot(hit.xz-center,vec2(-axis.y,axis.x)),hit.y-1.524));
+    float w=.014+t*blur;
+    vec2 cover=1.-smoothstep(vec2(.343,.724)-w,vec2(.343,.724)+w,d);
+    vec2 bars=1.-smoothstep(vec2(-w),vec2(w),d-.019);
+    return cover.x*cover.y*(1.-.6*max(bars.x,bars.y)/(1.+14.*w))/(1.+w*w*4.);
+}`;
     const fragment=`
 #ifndef UNLIT
 if(mlBounce.x>0.5){
@@ -36,7 +52,7 @@ if(mlBounce.x>0.5){
     float bath=smoothstep(.3,1.6,p.x)*(1.-downstairs)*(1.-smoothstep(7.55,8.6,north));
     float shade=1.-smoothstep(.12,.65,sky);
     vec3 day=mix(vec3(1.01,.82,.65),vec3(.65,.42,.245),lounge);
-    day=mix(day,vec3(1.64,1.26,.99),kitchen);
+    day=mix(day,vec3(1.79,1.43,1.19),kitchen);
     day=mix(day,vec3(.94,.79,.56),bath);
     day*=.84+.63*sky+.24*max(0.,normalW.y);
     // Dilute the warm bounce as the surface approaches a window.
@@ -84,10 +100,24 @@ if(mlBounce.x>0.5){
     if(mlBounce.z>.5){
         float glancing=1.-abs(dot(normalW,normalize(vEyePosition.xyz-p)));
         float haze=indoors*(1.-night);
-        finalColor.rgb+=vec3(1.45,1.24,.94)*haze;
+        finalColor.rgb+=vec3(2.15,1.90,1.55)*haze;
         finalColor.a=mix(finalColor.a,.23+.14*glancing,haze);
     }
     finalColor.rgb*=mix(outside,gain,room)+vec3(4.6,3.4,2.2)*spot;
+    // Only polished, upward-facing surfaces near the bay. No extra scene
+    // capture, screen-space history or contribution outside this room.
+    if(mlBounce.w>0. && kitchen>.01 && room>.1 && normalW.y>.65 && p.z>-3.7){
+        vec3 view=normalize(vEyePosition.xyz-p);
+        vec3 ray=reflect(-view,normalW);
+        float blur=.016+roughness*roughness*.84;
+        float skyLight=mlPane(p,ray,vec2(5.625,-1.727),vec2(1.,0.),blur)
+                      +mlPane(p,ray,vec2(5.269,-.871),vec2(.7071,.7071),blur)
+                      +mlPane(p,ray,vec2(5.269,-2.583),vec2(.7071,-.7071),blur);
+        float grazing=pow(1.-clamp(dot(view,normalW),0.,1.),5.);
+        float fade=smoothstep(-3.7,-2.9,p.z)*smoothstep(.65,.96,normalW.y);
+        finalColor.rgb+=vec3(1.,.965,.89)*skyLight*mlBounce.w*fade*kitchen*room*
+           (1.+5.*grazing)*(1.-.94*night)*(1.-roughness);
+    }
 
 }
 #endif`;
@@ -98,18 +128,21 @@ if(mlBounce.x>0.5){
         }
         getClassName(){return "HouseLight";}
         getUniforms(){
-            return {ubo:[{name:"mlBounce",size:3,type:"vec3"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec3 mlBounce;\n#endif\n"};
+            return {ubo:[{name:"mlBounce",size:4,type:"vec4"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\n#endif\n"};
         }
         getSamplers(samplers){samplers.push("mlVolume");}
         bindForSubMesh(buffer){
             const on=pass!=="off"&&map?.isReady()&&renderTools.studio()&&!navigating;
             const glass=this._material.name==="Window glass"||this._material.name==="Review glass";
-            buffer.updateFloat3("mlBounce",on?1:0,pass==="evening"?1:0,glass?1:0);
+            const name=this._material.name;
+            const polish=name==="Maple boards" ? .155 : name==="wooden_floor_02" ? .25 :
+                name==="Warm quartz"||name==="marble_01" ? .32 : 0;
+            buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass?1:0,polish);
             if(map)buffer.setTexture("mlVolume",map);
         }
         getCustomCode(kind){
-            return kind==="fragment"?{CUSTOM_FRAGMENT_DEFINITIONS:"uniform sampler2D mlVolume;",
+            return kind==="fragment"?{CUSTOM_FRAGMENT_DEFINITIONS:definitions,
                 CUSTOM_FRAGMENT_BEFORE_FOG:fragment}:null;
         }
     }
