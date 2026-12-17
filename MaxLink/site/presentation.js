@@ -369,6 +369,7 @@ const presentation=(()=>{
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
         if(!busy){
+            if(args.has("render"))renderTools.readLink(args);
             visual.chooseLight(args.get("light")??current.review?.light);
             for(const id of ["contact","room"])if(args.has(id))$(id).checked=args.get(id)==="1";
             if(args.has("style"))visual.set(args.get("style"));
@@ -484,7 +485,7 @@ const presentation=(()=>{
             params.set("light",$("lightPreset").value);
             if($("look").value==="hdr")for(const id of ["room","contact"])params.set(id,+$(id).checked);
             if(kept.size||current.review?.finishes)params.set("kept",JSON.stringify(visibleChoices()));
-            params.set("render",$("renderQuality").value);
+            renderTools.link(params);
             client.link(params);
             url.hash=params.toString();
             return url;

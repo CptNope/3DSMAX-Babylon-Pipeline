@@ -88,12 +88,35 @@ const interior=(()=>{
     // Soft grounding in the outdoor camera and under large furnishings.
     // One batched mesh, no light per object. Project into each source mesh's
     // floor plane so that a moved, scaled or deleted object keeps its shadow.
+    // A top-down footprint is too wide for open frames. Cluster the lowest
+    // mesh vertices in local space to find actual feet, including splayed legs.
+    function feet(source){
+        const box=source.getBoundingInfo().boundingBox,points=source.getVerticesData("position");
+        const scale=source.scaling;
+        const sx=Math.abs(scale.x),sy=Math.abs(scale.y),sz=Math.abs(scale.z);
+        const groups=[];
+        for(let i=0;i<points.length;i+=3){
+            if((points[i+1]-box.minimum.y)*sy>.025)continue;
+            const x=points[i],z=points[i+2];
+            let g=groups.find(a=>Math.hypot((a.cx-x)*sx,(a.cz-z)*sz)<.092);
+            if(!g){
+                if(groups.length===8)return [];
+                groups.push(g={cx:x,cz:z,x0:x,x1:x,z0:z,z1:z});
+            }
+            g.x0=Math.min(g.x0,x);g.x1=Math.max(g.x1,x);
+            g.z0=Math.min(g.z0,z);g.z1=Math.max(g.z1,z);
+            g.cx=(g.x0+g.x1)/2;g.cz=(g.z0+g.z1)/2;
+        }
+        if(groups.length<2||!sx||!sz)return [];
+        return groups.map(g=>({cx:g.cx,cz:g.cz,x:.052/sx+(g.x1-g.x0)*.72,z:.052/sz+(g.z1-g.z0)*.72}));
+    }
     function contactPass(owner){
         const props=owner.meshes.filter(m=>m.name==="Prop"&&m.getTotalVertices());
         const footprints=[];
         for(const {label,props:ids} of current.objects){
             if(!ids.length||!/(armchair|Sofa|Table|Dining Bowl|Dining Chair|Rocker|Porch Chair|Living Plant|Snake plant| Bed$|ClawTub|Woodstove|GasStove|Log basket|Blue SUV| Cabinet|^Yard )/.test(label))continue;
-            const source=props[ids[0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
+            // The maple tabletop and its leg assembly have separate materials.
+            const source=props[ids[label==="Dining Table"?1:0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
             if(!source||label==="Yard Drive and lane"||label==="Yard Garage apron")continue;
             const box=source.getBoundingInfo().boundingBox;
             const shrub=source.material?.name.startsWith("Border ");
@@ -102,7 +125,10 @@ const interior=(()=>{
             const x=shrub?.78:tree?.96:box.extendSize.x*(bowl?1.2:car?1.65:1.55);
             const z=shrub?.78:tree?.98:box.extendSize.z*(bowl?1.2:car?1.32:1.6);
             const y=tree?0:box.minimum.y;
-            footprints.push({source,box,x,y,z,lift,tree,shrub,car,label});
+            const patch={source,cx:box.center.x,cz:box.center.z,x,y,z,lift,tree,shrub,car,label};
+            const pads=/(armchair|Sofa|Table|Dining Chair|Porch Chair|ClawTub|Woodstove| Cabinet)/.test(label)?feet(source):[];
+            footprints.push({...patch,opacity:pads.length ? .48 : 1});
+            for(const pad of pads)footprints.push({...patch,...pad,opacity:.9});
         }
         if(!footprints.length)return;
         const shadow=new B.Mesh("Soft floor contact",scene);
@@ -114,22 +140,24 @@ const interior=(()=>{
         m.disableLighting=true;m.diffuseTexture=tex;m.useAlphaFromDiffuseTexture=true;
         m.disableDepthWrite=true;m.backFaceCulling=false;m.alpha=.8;
         shadow.isPickable=false;shadow.alwaysSelectAsActiveMesh=true;
-        const pos=new Float32Array(footprints.length*12),uv=[],tri=[];
+        const pos=new Float32Array(footprints.length*12),uv=[],tri=[],colors=[];
         for(let i=0;i<footprints.length*4;i+=4){
+            for(let j=0;j<4;j++)colors.push(1,1,1,footprints[i/4].opacity*.84);
             uv.push(0,0,1,0,1,1,0,1);tri.push(i,i+1,i+2,i,i+2,i+3);
         }
+        shadow.setVerticesData("color",colors,false,4);shadow.hasVertexAlpha=true;
         shadow.setVerticesData("uv",uv);shadow.setVerticesData("position",pos,true);shadow.setIndices(tri);
         const point=new V();
         scene.onBeforeRenderObservable.add(()=>{
             shadow.isVisible=owner===active&&renderTools.studio()&&!scene.clipPlane;
             if(!shadow.isVisible)return;
             let i=0,dirty=false;
-            for(const {source,box,x,y,z,lift,tree,shrub,car,label} of footprints){
+            for(const {source,cx,cz,x,y,z,lift,tree,shrub,car,label} of footprints){
                 const on=source.isEnabled()&&source.isVisible;
                 const matrix=source.getWorldMatrix();
                 for(let k=0;k<4;k++){
                     const u=(k===0||k===3)?-1:1,v=k<2?-1:1;
-                    V.TransformCoordinatesFromFloatsToRef(box.center.x+u*x,y,box.center.z+v*z,matrix,point);
+                    V.TransformCoordinatesFromFloatsToRef(cx+u*x,y,cz+v*z,matrix,point);
                     if(!on)point.set(0,0,0);
                     else if(tree)point.y=-.761;
                     // Mulch is 29.4 inches below the ground-floor datum.

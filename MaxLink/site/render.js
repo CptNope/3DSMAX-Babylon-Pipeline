@@ -2,30 +2,88 @@
 // MaxLink's real-time review and still renderer. One shared scene, so material
 // choices, the selected camera, doors and visible layers agree with the viewer.
 const renderTools=(()=>{
-    let capturing=false,grade=false,initialized=false,model=null,prior=null;
-    const supported=()=>engine.webGLVersion>=2&&!matchMedia("(pointer: coarse)").matches;
+    let capturing=false,grade=false,cinema=false,initialized=false,model=null,prior=null;
+    const coarse=matchMedia("(pointer: coarse)");
+    const supported=()=>engine.webGLVersion>=2&&!coarse.matches;
     const feedback=t=>$("renderNote").textContent=t;
+    const highEnd=()=>supported()&&engine.getCaps().maxTextureSize>=4096&&current?.device!=="Quest";
+    function controls(){
+        const high=$("renderQuality").value==="cinematic";
+        $("qualityHint").textContent=high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":"";
+        $("beamPanel").hidden=$("renderQuality").value==="review"||!supported();
+        $("sunAngles").hidden=!$("directSun").checked;
+        for(const k of ["bearing","elevation"])$(k+"Value").textContent=$(k).value+"°";
+        const clear=["day","golden"].includes($("lightPreset").value);
+        $("sunHint").textContent=!clear?"Choose Daylight or Golden hour for direct sun.":
+            !$("shade").checked?"Enable Cast shadows for window light.":"Direction is clockwise from model north (−Z).";
+    }
+    const liveSun=(id=visual.preset())=>grade&&!navigating&&!study.visible()&&supported()&&
+        $("directSun").checked&&$("shade").checked&&["day","golden"].includes(id);
+    function applySun(id){
+        if(!liveSun(id))return;
+        const az=+$("bearing").value*Math.PI/180,alt=+$("elevation").value*Math.PI/180;
+        const flat=Math.cos(alt);
+        sun.direction.set(-Math.sin(az)*flat,-Math.sin(alt),Math.cos(az)*flat);
+        sun.position=center.subtract(sun.direction.scale(Math.max(1,extent.length())));
+        // Direct light is resolved against the actual opaque meshes. Clear
+        // panes transmit it, while walls, furniture and mullions cut the beam.
+        const warmth=Math.max(0,1-alt/.8);
+        if(id==="day")sun.diffuse.set(1,.97-.14*warmth,.91-.26*warmth);
+        sun.intensity*=Math.min(1,Math.sin(alt)*9)*(id==="day"?1.62:1.22);
+    }
+    function restore(){
+        const option=$("renderQuality").querySelector('[value="cinematic"]');
+        option.disabled=!highEnd();
+        if(option.disabled&&$("renderQuality").value==="cinematic")$("renderQuality").value="review";
+        controls();evaluate();
+    }
+    function link(params){
+        params.set("render",$("renderQuality").value);
+        if($("renderQuality").value!=="review"){
+            params.set("beams",+$("directSun").checked);
+            if($("directSun").checked)params.set("cast",+$("shade").checked);
+            params.set("bearing",$("bearing").value);
+            params.set("elevation",$("elevation").value);
+        }
+    }
+    function readLink(params){
+        const choice=params.get("render");
+        const high=choice==="cinematic"&&highEnd();
+        $("renderQuality").value=high?"cinematic":choice==="studio"||(!choice&&current?.showcase==="blueprint"&&supported())?"studio":"review";
+        for(const k of ["bearing","elevation"]){
+            const v=params.get(k),el=$(k);
+            if(v&&Number.isInteger(+v)&&+v>=+el.min&&+v<=+el.max)el.value=v;
+        }
+        $("directSun").checked=supported()&&(params.has("beams")?params.get("beams")==="1":high);
+        if($("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
+        if(high&&!params.has("contact"))$("contact").checked=true;
+        restore();
+    }
     function load(data){
         model=data;
         if(!initialized){
-            const choice=new URLSearchParams(location.hash.slice(1)).get("render");
-            $("renderQuality").value=choice==="studio"||(!choice&&data.showcase==="blueprint"&&supported())?"studio":"review";
+            readLink(new URLSearchParams(location.hash.slice(1)));
             initialized=true;
         }
         const profiles=data.showcase==="blueprint"?data.translation:null;
         $("matchLens").hidden=!profiles;
         $("renderSource").textContent=profiles?profiles.count+" V-Ray finishes · "+profiles.cameras.length+" measured cameras":"";
-        evaluate();
+        restore();
     }
     function evaluate(){
-        const enable=$("renderQuality").value==="studio"&&!navigating&&!study.visible()&&!audit.running()&&
+        const enable=$("renderQuality").value!=="review"&&!navigating&&!study.visible()&&!audit.running()&&
             $("toolOptions").hidden&&["hdr","original"].includes($("look").value);
-        if(enable===grade)return;
-        grade=enable;
+        const high=enable&&$("renderQuality").value==="cinematic"&&highEnd();
+        if(enable===grade&&high===cinema)return;
+        grade=enable;cinema=high;
         const config=scene.imageProcessingConfiguration;
         config.toneMappingEnabled=grade;
-        config.contrast=grade?1.14:1;
-        visual.invalidate();
+        config.toneMappingType=cinema?1:0; // Babylon ACES / standard
+        config.contrast=cinema?1.045:grade?1.14:1;
+        config.vignetteEnabled=cinema;
+        if(cinema){config.vignetteWeight=.76;config.vignetteStretch=.35;}
+        if(!study.visible())visual.illuminate();
+        lighting();
     }
     function lens(){
         const i=Number($("shots").value),v=model?.translation?.cameras[i];
@@ -91,7 +149,30 @@ const renderTools=(()=>{
         }
     }
     function init(){
-        $("renderQuality").onchange=()=>{evaluate();lighting();feedback("");};
+        function updateSun(){
+            controls();feedback("");
+            if(!study.visible())visual.illuminate();
+        }
+        $("renderQuality").onchange=()=>{
+            if($("renderQuality").value==="cinematic"&&highEnd()){
+                $("directSun").checked=$("shade").checked=$("contact").checked=true;
+            }
+            restore();feedback("");
+        };
+        $("directSun").onchange=()=>{
+            if($("directSun").checked&&!$("shade").checked){$("shade").checked=true;lighting();}
+            updateSun();
+        };
+        for(const k of ["bearing","elevation"])$(k).oninput=updateSun;
+        $("useStudySun").onclick=()=>{
+            const s=solarPosition(study.site(),Number($("time").value));
+            if(s.altitude<1)return feedback("Choose a Sun Study time above the horizon.");
+            $("bearing").value=(Math.round(s.azimuth+study.site().north)%360+360)%360;
+            $("elevation").value=Math.round(s.altitude);
+            updateSun();feedback("Copied the study direction and height.");
+        };
+        $("lightPreset").addEventListener("change",controls);
+        $("shade").addEventListener("change",updateSun);
         $("saveStill").onclick=save;$("matchLens").onclick=lens;
         scene.onBeforeRenderObservable.add(()=>{
             if(!current||busy)return;
@@ -102,5 +183,5 @@ const renderTools=(()=>{
         $("shots").addEventListener("change",()=>releaseLens(false));
         engine.onResizeObservable.add(fitLens);
     }
-    return {init,studio:()=>grade,saving:()=>capturing};
+    return {init,link,readLink,restore,applySun,liveSun,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing};
 })();

@@ -1,6 +1,6 @@
 // Original geometry for the Blueprint interiors. Dimensions are in inches.
 // Model each part in Y-up coordinates with +Z facing the viewer.
-import {leafAtlas} from './planting.mjs';
+import {leafAtlas,treeAtlas} from './planting.mjs';
 import {grounds} from './grounds.mjs';
 import fs from 'node:fs';
 import * as T from 'three';
@@ -11,9 +11,9 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const inch=.0254, V=(...p)=>new T.Vector3(...p);
 const box=(w,h,d,x,y,z,r=0)=> (r?new RoundedBoxGeometry(w,h,d,2,r):new T.BoxGeometry(w,h,d)).translate(x,y,z);
 const round=(top,bottom,h,x,y,z,n=24)=>new T.CylinderGeometry(top,bottom,h,n).translate(x,y,z);
-function rod(a,b,r,s=r){
+function rod(a,b,r,s=r,sides=12){
  const v=V(...b).sub(V(...a)),c=V(...a).lerp(V(...b),.5);
- return new T.CylinderGeometry(s,r,v.length(),12).applyQuaternion(
+ return new T.CylinderGeometry(s,r,v.length(),sides,1,sides<8).applyQuaternion(
   new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize())).translate(...c.toArray());
 }
 const curve=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),32,r,10);
@@ -429,7 +429,7 @@ export async function detail(doc,objects,placed){
  const grout=finish('Pearl grout',0xbeb7aa,.94);
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
- grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),finish,rod,box,removeBox,mat});
+ grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),sprays:await treeAtlas(doc),finish,rod,box,removeBox,mat});
  return {throws,fitHardware};
 
 }

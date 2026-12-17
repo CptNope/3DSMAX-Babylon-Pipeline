@@ -363,6 +363,13 @@ aside:has(#textureBox:not([hidden])) #finishes{border:0}
 
 #look,.shot input{font:inherit;background:white;color:var(--ink);border:1px solid #cbd3d6;border-radius:6px;padding:6px 8px;min-width:0;height:35px}
 #look{margin-right:8px}
+#renderPanel small{display:block;font-size:12px;line-height:1.45;color:var(--secondary)}
+#renderPanel small:empty{display:none}
+#beamPanel{margin:9px 0;padding:6px 0;border-block:1px solid #d3dcde}
+#sunAngles label{display:flex;align-items:center;gap:5px;font-size:13px}
+#sunAngles input{flex:1;min-width:40px;width:auto}
+#sunAngles output{text-align:right;font-variant-numeric:tabular-nums;min-width:36px}
+#sunAngles button{width:100%;margin:5px 0;font-size:12px}
 #lightSettings{margin-top:10px;font-size:13px}
 #lightSettings label input[type=range]{width:56%}
 #lightSettings small,#lookStatus{display:block;font-size:13px;color:var(--secondary)}

@@ -19,6 +19,17 @@ const radiance=(()=>{
     const definitions=`
 ${varying}
 uniform sampler2D mlVolume;
+float mlHash(vec2 cell){
+    vec3 p=fract(cell.xyx*vec3(.1031,.103,.0973));
+    p+=dot(p,p.yzx+33.33);
+    return fract((p.x+p.y)*p.z);
+}
+float mlNoise(vec2 uv){
+    vec2 p=floor(uv),f=fract(uv);
+    f=f*f*(3.-2.*f);
+    return mix(mix(mlHash(p),mlHash(p+vec2(1.,0.)),f.x),
+        mix(mlHash(p+vec2(0.,1.)),mlHash(p+1.),f.x),f.y);
+}
 float mlWeave(vec3 pos){
     // Triplanar basket weave. Fade each yarn before it crosses the pixel
     // sampling limit so a distant seat does not sparkle as the eye moves.
@@ -41,7 +52,13 @@ float mlPane(vec3 p,vec3 ray,vec2 center,vec2 axis,float blur){
     return cover.x*cover.y*(1.-.6*max(bars.x,bars.y)/(1.+14.*w))/(1.+w*w*4.);
 }`;
     const fragment=`
-#ifndef UNLIT
+#ifdef UNLIT
+// Move the clear-sky disc with the light without repainting the cloud map.
+if(mlSun.w>0. && mlPlant>3.5){
+    float mu=clamp(dot(normalize(vPositionW-vEyePosition.xyz),mlSun.xyz),0.,1.);
+    finalColor.rgb+=vec3(1.,.82,.56)*(.18*pow(mu,9.)+.74*pow(mu,260.)+5.*smoothstep(.99990,.99999,mu));
+}
+#else
 if(mlBounce.x>0.5){
     vec3 p=vPositionW;
     vec3 q=p+normalW*.145;
@@ -94,6 +111,8 @@ if(mlBounce.x>0.5){
     // its own transfer so it can reach around corners after sunset.
     gain+=scatter.rgb*(1.-night)*(1.-sky)*vec3(2.25,2.08,1.95);
     gain+=scatter.a*vec3(.78,.55,.34)*mix(.55,1.15,night);
+    // Preserve a little color in deep interior shadows under the filmic curve.
+    if(mlSun.w>0.)gain+=vec3(.11,.09,.08)*smoothstep(.48,.88,openSpace);
     gain+=lamp*vec3(.86,.61,.35)*mix(1.,1.7,night);
     // The fixed paper pendant scatters light onto the table at dusk.
     vec2 table=p.xz-vec2(4.313,-1.722);
@@ -117,7 +136,7 @@ if(mlBounce.x>0.5){
     float exterior=1.-local;
     // Open-sky surfaces receive stronger daylight than the sheltered porch.
     // Leave vertical facade highlights alone and favour sun-facing ground.
-    float facing=max(0.,dot(normalW,normalize(vec3(-.93,1.,.64))));
+    float facing=max(0.,dot(normalW,mlSun.xyz));
     vec3 daylight=mix(vec3(.35,.32,.28)+vec3(.91,.78,.62)*facing,vec3(1.15),indoors);
     outside*=1.+(1.-night)*exterior*daylight;
     outside*=1.-night*exterior*.20;
@@ -152,6 +171,38 @@ if(mlBounce.x>0.5){
         }
     }
     finalColor.rgb*=mix(outside,gain,room)+vec3(4.6,3.4,2.2)*spot;
+    // Recover the directional component attenuated by the diffuse bake.
+    // All other lights here are unshadowed. Babylon averages visibility
+    // over active lights, so undo the average to isolate the sun's PCF.
+    #if defined(SHADOW0) || defined(SHADOW1)
+    if(mlSun.w>0. && mlBounce.z<.5 && room>0.){
+        float visible=clamp(1.-(1.-aggShadow)*numLights,0.,1.);
+        finalColor.rgb+=surfaceAlbedo*vec3(1.,.86,.66)*visible*facing*room*mlSun.w*.56;
+    }
+    #endif
+    if(mlPlant>.5){
+        if(mlPlant<1.5){
+            // Light through thin leaves, strongest when looking into the sun.
+            float back=max(0.,dot(normalize(p-vEyePosition.xyz),mlSun.xyz));
+            float tip=mlNoise(p.xz*3.+p.y);
+            finalColor.rgb*=vec3(.76,.83,.72)+vec3(.33,.24,.14)*tip;
+            finalColor.rgb+=surfaceAlbedo*vec3(.96,1.05,.52)*(.27+.44*back*back)*(1.-night);
+            finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night);
+        }else if(mlPlant<2.5){
+            vec2 bark=vec2(mlLocal.x+mlLocal.z,mlLocal.y)*vec2(62.,3.);
+            float furrow=mlNoise(bark+mlNoise(bark*.28)*1.9);
+            finalColor.rgb*=.43+.77*furrow+.19*mlNoise(bark*4.);
+            finalColor.rgb*=.58+.42*smoothstep(-.77,-.27,p.y);
+        }else{
+            float lawnTone=mlNoise(p.xz*.56);
+            float tuft=mlNoise(p.xz*5.3);
+            float grain=mlNoise(p.xz*78.);
+            float nearGrass=1.-smoothstep(3.,12.,distance(p,vEyePosition.xyz));
+            finalColor.rgb*=mix(vec3(.66,.79,.74),vec3(1.13,1.01,.78),lawnTone)*
+                (.87+.26*tuft+nearGrass*.46*(grain-.5));
+            finalColor.rgb+=vec3(.024,.037,.014)*(.38+tuft)*(1.-night);
+        }
+    }
     // Only polished, upward-facing surfaces near the bay. No extra scene
     // capture, screen-space history or contribution outside this room.
     if(mlBounce.w>0. && kitchen>.01 && room>.1 && normalW.y>.65 && p.z>-3.7){
@@ -176,13 +227,18 @@ if(mlBounce.x>0.5){
         }
         getClassName(){return "HouseLight";}
         getUniforms(){
-            return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\n#endif\n"};
+            return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"},
+                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\n#endif\n"};
         }
         getSamplers(samplers){samplers.push("mlVolume");}
         bindForSubMesh(buffer){
             const on=pass!=="off"&&map?.isReady()&&renderTools.studio()&&!navigating;
             const name=this._material.name;
+            const dir=sun.direction,k=-1/Math.max(.001,dir.length());
+            buffer.updateFloat4("mlSun",k*dir.x,k*dir.y,k*dir.z,renderTools.liveSun()?sun.intensity:0);
+            const leaves=name==="Foliage"||name==="Orchard leaves"||name==="Garden perennials"||name.startsWith("Border ");
+            buffer.updateFloat("mlPlant",leaves?1:name==="Orchard bark"||name==="Bark"?2:name==="Floor • Lawn"?3:name==="Daylight sky"?4:0);
             const glass=name==="Shower screen"?2:name==="Window glass"||name==="Review glass"?1:0;
             const ior=this._material.indexOfRefraction||1.5;
             const captured=this._material.reflectionTexture?.name==="MaxLink room";

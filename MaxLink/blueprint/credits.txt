@@ -96,6 +96,9 @@ The lighting revision estimates diffuse color transfer from the fixed house,
 adds angle-dependent glazing and woven textiles, and reshapes the duvet
 and pillows in the primary bedroom.
 
+The cinematic revision adds original tree and needle textures, branching
+and meadow detail, adjustable window sunlight and localized contact shadows.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

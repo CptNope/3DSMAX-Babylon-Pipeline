@@ -8,6 +8,8 @@ const workspace=(()=>{
     const check=(ok,message="Invalid or incomplete project configuration.")=>{if(!ok)throw Error(message);};
     const controls=["look","lightPreset","sun","shade","envLevel","envAngle","glass","contact","room","wire",
         "adaptive","verticals","adapt","ev","firm","clientStart","includeLayers","time","units","quality","travel","filmSize","filmFormat"];
+    const renderDefaults={renderQuality:"review",directSun:false,bearing:"70",elevation:"24"};
+    controls.push(...Object.keys(renderDefaults));
     const value=el=>el.type==="checkbox"?el.checked:el.value;
     const prefix=()=>"maxlink:workspace:1:"+current.hash+":";
     const label=()=>$("workspaceName").value.trim()||current.title.slice(0,70);
@@ -24,6 +26,8 @@ const workspace=(()=>{
         check(data?.format==="MaxLink"&&data.version===1,"Select a MaxLink project JSON file.");
         check(data.hash===current.hash,"This project needs a different model revision. Open the matching scene first.");
         check(typeof data.name==="string"&&data.name.length<=70&&typeof data.baked==="boolean");
+        // Earlier version 1 files predate the render controls.
+        data.settings={...renderDefaults,...data.settings};
         for(const id of controls){
             const el=$(id),v=data.settings[id];
             if(el.type==="checkbox")check(typeof v==="boolean");
@@ -78,7 +82,7 @@ const workspace=(()=>{
         sceneObjects.restore(data.objects);
         presentation.restore(data.review);film.restore(data.review.sequence);
         if(data.notes!==null)pins.restore(data.notes);
-        visual.restoreSettings();
+        renderTools.restore();visual.restoreSettings();
         bake=data.baked;document.dispatchEvent(new Event("workspacebake"));
         inspection.loaded();
         $("workspaceName").value=data.name;

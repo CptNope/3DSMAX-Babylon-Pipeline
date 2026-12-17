@@ -37,6 +37,7 @@ const visual=(()=>{
             scene.clearColor.set(.81,.86,.88,1);
         }
         sun.intensity=Number($("sun").value)*(evening ? .09 : warm ? 1.17 : cloud ? .18 : 1);
+        renderTools.applySun(id);
         tune(id);
         shadows?.getShadowMap().resetRefreshCounter();
         invalidate();
@@ -51,17 +52,23 @@ const visual=(()=>{
     const receivers=new Map();
     const touch=matchMedia("(pointer: coarse)");
     const desktop=()=>engine.webGLVersion>=2&&!touch.matches&&current?.device!=="Quest";
+    let contactCamera=null,fullContact=false;
     function contacts(on){
-        if(!!contact===on)return;
-        if(!on){
+        const camera=on?scene.activeCamera:null,full=on&&renderTools.cinematic();
+        if(contactCamera===camera&&fullContact===full)return;
+        if(contact){
             for(const pass of aa)pass.dispose();
             aa=[];contact.dispose(true);contact=null;
-            return;
         }
-        const cameras=[walk];
-        contact=new B.SSAO2RenderingPipeline("MaxLink contact",scene,{ssaoRatio:.75,blurRatio:1},cameras,true);
+        contactCamera=camera;fullContact=full;
+        if(!on)return;
+        const cameras=[camera];
+        contact=new B.SSAO2RenderingPipeline("MaxLink contact",scene,{ssaoRatio:full?1:.75,blurRatio:1},cameras,true);
         contact.radius=.25;contact.totalStrength=1.05;contact.base=.015;
-        contact.samples=12;contact.bilateralSamples=8;contact.maxZ=11;
+        if(full){
+            contact.radius=.18;contact.totalStrength=.58;contact.base=.012;
+        }
+        contact.samples=full?24:12;contact.bilateralSamples=full?12:8;contact.maxZ=full?28:11;
         aa=cameras.map(c=>new B.FxaaPostProcess("Contact antialias",1,c));
     }
     function releaseProbe(){
@@ -112,11 +119,11 @@ const visual=(()=>{
         const wants=inside&&$("room").checked;
         let status="";
         try{
-            contacts(inside&&$("contact").checked);
+            contacts(on&&(inside||renderTools.cinematic())&&$("contact").checked);
             if(!wants){
                 if(probe||anchor)invalidate();
                 if(!can)status="Desktop effects paused on this device.";
-                else if(on&&!inside&&($("room").checked||$("contact").checked))status="Use Walk for desktop lighting effects.";
+                else if(on&&!inside&&$("room").checked)status="Use Walk for room reflections.";
             }else{
                 const eye=walk.position,now=performance.now();
                 if(probe&&V.DistanceSquared(probe.position,eye)>12.25)invalidate();

@@ -24,6 +24,17 @@ Daylight restores the project's usual sun and sky. Golden hour lowers the sun an
 
 Evening dims the sun, cools the sky and halves the HDR environment strength. These are artistic presets. For a site, date and time, use the [sun study](design.md). The study temporarily takes control of the lights. Closing it restores the preset. A fixed daylight bake pauses outside Daylight.
 
+### Cinematic and live sunlight
+
+[View the dining bay with low sunlight](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&render=cinematic&bearing=70&elevation=24). Open **MaxLink render** and choose **Cinematic** on a desktop with WebGL 2 and support for 4096-pixel textures. This preset uses ACES tone mapping, a subtle vignette, separate exposure adjustments for day and evening, and a 4096-pixel filtered shadow map. In **HDR studio**, contact shading uses 24 samples at full resolution in Walk and Orbit. **Studio** keeps the lighter contact pass in Walk. **Review** is the fallback for Cinematic links on touch and Quest builds. Immersive navigation pauses the heavy effects.
+
+1. With the Daylight preset, turn on **Live sunlight**. Cinematic enables it automatically. Studio also offers it on supported desktops. Keep **Cast shadows** on.
+2. Adjust **Direction** clockwise from the model’s north (−Z) and **Height** above the horizon. These are artistic angles in degrees. In Blueprint, 70° and 24° put the frame shadow across the dining table. Try changing one angle at a time.
+3. For a site-based direction, first set location, date, time and north in **Sun study**. Close the study, then choose **Use last Sun Study position**. This copies the direction to the nearest degree. Below-horizon positions are skipped.
+4. Copy the link to share the quality and sun settings, or save an editable project. Use **Save PNG** for a still. Lower the quality if the GPU struggles.
+
+The directional light uses real-time shadow mapping against visible geometry. Opaque frames and furniture block light. Transparent panes and transmission glass pass it without simulating colored refraction. On other projects, check that window openings are modeled and that glass exports with transparency or transmission. The controls are active in Materials or HDR studio with Daylight or Golden hour. Overcast and Evening retain their own lighting. Moving the sun leaves baked indirect light and fixed interior highlights in place. Treat this as a visualization rather than a quantitative daylight analysis.
+
 ### Blueprint House interiors
 
 Compare the [kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&light=evening) and [bedroom](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=6&light=evening). In Evening, click **Evening light** to isolate the cool outdoor light. Click **Live light** to restore the warm fixtures. A copied link carries the lighting preset. Add `&baked=0` to start with the bake off.
@@ -44,7 +55,7 @@ The browser never uploads your local HDR. **Copy link** includes the style and d
 
 [Visit the Blueprint House living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2) or [open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3). Blueprint House enables both effects by default. Choose **Tools → Environment lighting** to compare. For your own project, select **HDR studio → Walk** and turn on the effects individually.
 
-- **Walk contact shadows** uses nearby depth and surface normals to darken narrow gaps between visible surfaces. Look along the sofa cushions and under the cabinets. The short range avoids shading distant architecture. Off-screen objects cannot cast this effect.
+- **Contact shadows** uses nearby depth and surface normals to darken narrow gaps between visible surfaces. Look along the sofa cushions and under the cabinets. The short range avoids shading distant architecture. Off-screen objects cannot cast this effect.
 - **Room reflections** captures six cube faces (512 pixels each in Studio, 256 in Review) from the walking camera after a short pause. It supplies nearby scenery to enhanced windows and polished metals. Studio also includes lightweight panes translated from V-Ray. Their tint and index of refraction remain intact. The capture excludes reflective receivers and preserves authored reflection maps. Changing camera stops refreshes the capture, as does walking 3.5 metres and pausing. Studio also checks for a solid collision surface between the previous and current viewpoints after shorter moves. Toggle the option to refresh after editing furniture. Each capture costs additional rendering time. A single viewpoint approximates the room and can misalign nearby objects.
 - **Enhance unconverted glazing** uses a clearer, lightly tinted pane with angle-dependent highlights. Translated glass, transmission materials and registered baked emitters retain their own materials.
 

@@ -163,3 +163,47 @@ export function planting(doc,place,finish,atlas){
   node.setScale([width*inch,height*inch,depth*inch]);
  }
 }
+
+// Four cutout sprays share one texture. Keep a margin around the quadrants
+// and bake a central rib and two gently different faces into each leaf.
+export async function treeAtlas(doc){
+ let seed=22319;
+ const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const svg=['<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 1024 1024">'];
+ for(let kind=0;kind<4;kind++){
+  const pine=kind===2,narrow=kind===1;
+  svg.push('<g transform="translate('+(kind%2*512)+' '+(kind>>1)*512+')">');
+  svg.push('<path d="M252 496 Q270 240 237 42" fill="none" stroke="#998161" stroke-width="8"/>');
+  const count=pine?17:10;
+  for(let i=0;i<count;i++)for(const side of [-1,1]){
+   const t=i/count,len=(200-112*t*t)*(.76+random()*.3);
+   const tilt=side*(54-27*t+random()*35);
+   const y=452-(pine?373:313)*t-33*random();
+   svg.push('<g transform="translate('+(254-12*t*t)+' '+y+') rotate('+tilt+')">',
+     '<path d="M0 0V-'+len+'" stroke="#aa9369" stroke-width="4"/>');
+   for(let j=0;j<(pine?13:7);j++){
+    const at=(.14+.84*j/(pine?13:7))*len;
+    const angle=(j%2?1:-1)*(pine?31:52)*(random()*.44+.73);
+    const w=pine?4.3:narrow?14:20,l=(pine?53:narrow?66:59)*(.68+random()*.61);
+    const v=Math.round(156+52*t+45*random());
+    const hue=val=>'rgb('+val+','+Math.min(255,val+5)+','+(val-12)+')';
+    svg.push('<g transform="translate(0 '+(-at)+') rotate('+angle+')">',
+      '<path d="M0 0 Q'+(-w*1.58)+' '+(-l*.6)+' 0 '+(-l)+' Q'+(w*1.58)+' '+(-l*.64)+' 0 0" fill="'+hue(v)+'"/>',
+      '<path d="M0 0 Q'+(w*1.58)+' '+(-l*.64)+' 0 '+(-l)+'" fill="'+hue(v-38)+'"/>');
+    if(!pine)svg.push('<path d="M0 1V-'+(l*.93)+'" stroke="#f1efcb" stroke-width="1.6"/>');
+    svg.push('</g>');
+   }
+   svg.push('</g>');
+  }
+  // A few small highlights break up the dogwood crown.
+  if(kind===3)for(let j=0;j<13;j++){
+   const x=110+random()*288,y=92+random()*314;
+   svg.push('<g transform="translate('+x+' '+y+') rotate('+(random()*90)+')">');
+   for(let k=0;k<4;k++)svg.push('<ellipse rx="9" ry="13" cy="-10" transform="rotate('+(90*k)+')" fill="#fff1ee"/>');
+   svg.push('<circle r="4" fill="#bd8b42"/></g>');
+  }
+  svg.push('</g>');
+ }
+ const image=await sharp(Buffer.from(svg.join('')+'</svg>')).png().toBuffer();
+ return doc.createTexture('Orchard sprays').setMimeType('image/png').setImage(image);
+}

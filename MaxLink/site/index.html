@@ -44,7 +44,17 @@
 <h2>Design study</h2>
 <select id="scheme" aria-label="Design alternative" hidden></select>
 <details id="renderPanel"><summary>MaxLink render</summary>
-<label>Quality <select id="renderQuality"><option value="review">Review</option><option value="studio">Studio</option></select></label>
+<label>Quality <select id="renderQuality"><option value="review">Review</option><option value="studio">Studio</option><option value="cinematic">Cinematic</option></select></label>
+<small id="qualityHint"></small>
+<div id="beamPanel" hidden>
+<label><input type="checkbox" id="directSun"> Live sunlight</label>
+<div id="sunAngles" hidden>
+<label>Direction <input type="range" id="bearing" min="0" max="359" step="1" value="70" aria-label="Sun azimuth"><output for="bearing" id="bearingValue">70°</output></label>
+<label>Height <input type="range" id="elevation" min="1" max="89" step="1" value="24" aria-label="Sun elevation"><output for="elevation" id="elevationValue">24°</output></label>
+<button id="useStudySun" type="button">Use last Sun Study position</button>
+<small id="sunHint" role="status"></small>
+</div>
+</div>
 <small id="renderSource"></small>
 <button type="button" id="matchLens" hidden>Match Max camera</button>
 <div class="inline"><select aria-label="Still resolution" id="stillScale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
@@ -55,7 +65,7 @@
 <label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"></label>
 <label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"></label>
 <label><input id="glass" type="checkbox" checked> Enhance unconverted glazing</label>
-<label><input id="contact" type="checkbox"> Walk contact shadows</label>
+<label><input id="contact" type="checkbox"> Contact shadows</label>
 <label><input id="room" type="checkbox"> Room reflections</label>
 <small id="roomStatus" role="status"></small>
 <div class="inline"><button id="openHdr">Open HDR</button><button id="resetHdr">Studio</button></div>

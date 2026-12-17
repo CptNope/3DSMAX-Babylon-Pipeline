@@ -18,11 +18,19 @@ To prepare a newly reviewed textured model, run `node blueprint/prepare-prop.mjs
 
 Open **MaxLink render** in the review panel or the full-screen inspector. **Studio** applies a highlight roll-off and contrast adjustment and increases the desktop room probe to 512 pixels. Choose **Walk** and turn on HDR studio and room reflections for the probe. The Blueprint build adds soft contact shadows. Studio defaults on for Blueprint on desktop WebGL 2. **Review** keeps the standard response. Use **Save PNG** for a clean canvas at up to 3× the current pixel dimensions, limited by device capabilities, 4096 pixels on the long edge and 9.4 megapixels.
 
-Select a named stop, then **Match Max camera** to recall the measured viewpoint and field of view. The normal walkthrough adjusts some stops for navigation. Vertical correction, framing on narrow displays, display color, glass and generated finishes can differ from offline renders. Quality and camera overrides apply to the current session.
+Select a named stop, then **Match Max camera** to recall the measured viewpoint and field of view. The normal walkthrough adjusts some stops for navigation. Vertical correction, framing on narrow displays, display color, glass and generated finishes can differ from offline renders. Quality and sun angles are saved in editable projects and shared view links. Matching a recorded lens is a session override.
 
 [profiles.py](profiles.py) selects 30 reviewed mappings and 13 camera records from a private capture. Run `python -B blueprint/profiles.py CAPTURE OUTPUT.json` outside the publishing folder and review the numeric result. [translation.mjs](translation.mjs) uses the shared V-Ray translator for color, roughness or glossiness, metalness, IOR, specular response, clearcoat and lightweight glass. Existing approved maps take precedence. The SUV clearcoat mask is derived from the generated body paint. The public export contains no proprietary texture trees or vendor geometry. The 48 light positions and powers are a lighting design for the reconstruction, not an extraction of every V-Ray light or exposure setting.
 
 [finishes.mjs](finishes.mjs) adds web-authored detail on top of the reviewed values. The zinc profile uses an estimated 16-inch pan width, with the folds aligned down each pitch. The maple tabletop uses the approved oak veneer as a grain source, with variation in stain and roughness. A generated aggregate pattern ties the quartz counters together. These are visual approximations. The public build does not import private V-Ray bitmaps.
+
+### Cinematic walkthrough
+
+[Open the sunlit dining room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3&render=cinematic&bearing=70&elevation=24). In **MaxLink render**, select **Match Max camera** and move the sun from 70° to 110°. Look for the changing pattern on the table and between the chair legs. The warm highlight in the table finish includes a separate reflection of the bay. [Lighting controls and limitations](../docs/visuals.md#cinematic-and-live-sunlight) covers the site study and sharing.
+
+The public model uses a generated atlas of broad leaves, narrow leaves, pine needles and dogwood sprays. Tapered roots and forks share the trunk mesh. Studio adds bark variation, backlit leaves and varied lawn color. The desktop border includes fine grass and seed heads. These details leave the gates, floor geometry and teleport targets alone.
+
+The soft contact pass follows the low vertices of open furniture frames. It clusters points within 25 mm of each mesh base, places a small contact under each foot and keeps a wider, lighter shadow beneath the whole piece. These are approximate floor contacts. The layer does not solve occlusion against arbitrary shelves or sloped surfaces.
 
 ### How Studio lights the furnished house
 

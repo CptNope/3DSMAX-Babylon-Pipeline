@@ -86,9 +86,14 @@ function lighting(){
     if(shadows)for(const material of scene.materials)material.allowShaderHotSwapping=false;
     shadows?.dispose();shadows=null;
     if(!$("shade").checked || !active || navigating||audit.running())return;
-    shadows=new B.ShadowGenerator(1536,sun);
+    const cinematic=renderTools.cinematic();
+    shadows=new B.ShadowGenerator(cinematic?4096:1536,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
+    if(cinematic){
+        shadows.bias=.00012;shadows.normalBias=.004;
+        shadows.filteringQuality=B.ShadowGenerator.QUALITY_HIGH;
+    }
     library.cast(shadows);sceneObjects.cast(shadows);
     for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
 }

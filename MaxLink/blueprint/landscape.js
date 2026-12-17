@@ -43,7 +43,7 @@ const landscape=(()=>{
                 bands[j*width+i]=cloud(39+r*Math.cos(a),13+r*Math.sin(a)*1.25);
             }
         }
-        return id=>{
+        return (id,live)=>{
             const warm=id==="golden",grey=id==="cloud",evening=id==="evening";
             const horizon=evening?[251,220,205]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
             const top=evening?[118,117,149]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
@@ -59,7 +59,7 @@ const landscape=(()=>{
                 for(let i=0;i<width;i++){
                     const index=row*width+i,off=(j*width+i)*4;
                     const dot=Math.max(0,azimuth[i]*r+h*elevation);
-                    const haze=grey||evening?0:dot**7*(warm?72:39)+dot**180*82+dot**6800*235;
+                    const haze=live||grey||evening?0:dot**7*(warm?72:39)+dot**180*82+dot**6800*235;
                     const value=bands[index]||0;
                     const coverage=clamp((value-(grey?.29:.485))*4.8)*clamp(h*9)*clamp((1.05-h)*2);
                     const shade=clamp((value-.49)*1.4+(value-(bands[index+width*3]??value))*.72);
@@ -131,7 +131,7 @@ const landscape=(()=>{
             pos.push(x,y,z);normal.push(nx,ny,nz);
             colors.push(c[0]*k,c[1]*k,c[2]*k,1);
         }
-        const deep=[.066,.145,.038],sage=[.19,.30,.105],gold=[.45,.39,.15],violet=[.38,.22,.63];
+        const deep=[.041,.107,.027],sage=[.117,.201,.078],gold=[.32,.26,.098],violet=[.34,.17,.55];
         function blade(x,z,a,h,lean,w,c,base=level){
             const u=Math.cos(a),v=Math.sin(a),i=pos.length/3;
             const dx=u*lean,dz=v*lean,y=base-.012;
@@ -163,7 +163,7 @@ const landscape=(()=>{
             for(let i=0;i<(compact?9:21);i++){
                 const a=tau*rng(),r=width*Math.sqrt(rng());
                 blade(x+Math.cos(a)*r*.36,z+Math.sin(a)*r*.36,a,
-                    h*(.66+.5*rng())*(1-.34*r/width),r,.007+.014*rng(),c);
+                    h*(.66+.5*rng())*(1-.34*r/width),r,.004+.009*rng(),c);
             }
         }
         // Drifts follow the outside of the white pickets and turn the corner.
@@ -199,6 +199,46 @@ const landscape=(()=>{
                 const east=x+Math.cos(a)*r,north=z+Math.sin(a)*r;
                 if(east>7.72&&(east<9.68||east>11.24||north> -3.98&&north< -1.88))continue;
                 tuft(east,north,.24+.56*rng(),.34,i%5===0?2:i%2);
+            }
+        }
+        // Smaller secondary growth softens the gaps between the large
+        // perennials. Keep it in the same draw, outside the gate and path.
+        if(!compact){
+            function seed(x,z,h){
+                const a=rng()*tau,u=Math.cos(a),v=Math.sin(a);
+                const color=[.32,.32,.105];
+                blade(x,z,a,h,.088,.0027,deep);
+                for(let j=0;j<9;j++){
+                    const t=j/9,b=a+2.4*j,q=Math.cos(b),s=Math.sin(b);
+                    const tx=x+.088*u+.038*t*u,tz=z+.088*v+.038*t*v;
+                    const y=level+h-.03+t*.114,i=pos.length/3;
+                    vertex(tx,y,tz,u,.7,v,color,.78);
+                    vertex(tx+.017*q-.005*s,y+.027,tz+.017*s+.005*q,q,.7,s,gold,.94);
+                    vertex(tx+.017*q+.005*s,y+.027,tz+.017*s-.005*q,q,.7,s,gold,1.2);
+                    vertex(tx+.025*q,y+.047,tz+.025*s,0,1,0,gold,1.33);
+                    tri.push(i,i+1,i+2,i+2,i+1,i+3);
+                }
+            }
+            for(const sign of [-1,1]){
+                for(let j=0;j<85;j++){
+                    const x=sign*(1.22+rng()*(sign<0?6.1:9)),z=6.17+rng()*.53;
+                    const h=.36+.18*Math.sin(3*x)+rng()*.19;
+                    if(j%3!==0)seed(x,z,h);
+                    for(let k=0;k<26;k++){
+                        const a=rng()*tau,r=.04+rng()*.18;
+                        blade(x+Math.sin(a)*r*.42,z+Math.cos(a)*r*.42,a,
+                            h*(.23+.54*rng()),r*.87,.003+.004*rng(),k%4?deep:sage);
+                    }
+                }
+                // A strip of short lawn blades meets the entry walk.
+                for(let j=0;j<775;j++){
+                    const z=6.7+rng()*6.2,x=sign*(1.04+Math.pow(rng(),1.9)*5);
+                    const patch=noise(x*2.3,z*2.3),a=tau*rng();
+                    const tint=[.15+.08*patch,.26+.11*patch,.071];
+                    for(let i=0;i<4;i++)
+                        blade(x,z,a+i*2.4,.032+.036*patch*rng(),.018+rng()*.034,
+                            .002+rng()*.003,tint);
+                }
             }
         }
         const mesh=new B.Mesh("Meadow planting",scene);
@@ -243,9 +283,10 @@ const landscape=(()=>{
             if(owner!==active){ground();owner=active;}
             ridge.isVisible=visible;
             planting.isVisible=visible&&(!navigating||compact);
-            if(!visible||previous===visual.preset())return;
-            previous=visual.preset();renderSky(previous);
-            const tint=previous==="evening"?[.17,.22,.40]:previous==="golden"?[.88,.61,.44]:previous==="cloud"?[.82,.86,.93]:[1,1,1];
+            const id=visual.preset(),live=renderTools.liveSun(),key=id+live;
+            if(!visible||previous===key)return;
+            previous=key;renderSky(id,live);
+            const tint=id==="evening"?[.17,.22,.40]:id==="golden"?[.88,.61,.44]:id==="cloud"?[.82,.86,.93]:[1,1,1];
             ridge.material.albedoColor.set(...tint);terrain.albedoColor.set(...tint);
         }};
     }

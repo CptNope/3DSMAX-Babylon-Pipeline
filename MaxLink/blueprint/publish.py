@@ -150,7 +150,7 @@ def publish_blueprint(root, runtime, vendor):
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.535"),
         ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),
-        ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
+        ("cinematic?4096:1536,sun", "cinematic?4096:innerWidth<800?1024:2048,sun"),
         ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),
         ("data.info.triangles<80000 && data.info.meshes<250", "true"),
         ("shadows.bias=.00035;shadows.normalBias=.012;",
