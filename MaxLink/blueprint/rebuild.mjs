@@ -68,9 +68,13 @@ await pattern(M.upholstery,(x,y)=>{
 });
 M.upholstery.setBaseColorFactor([.98,.97,.92,1]);
 const widths={floor:100,oak:42,fir:46,brick:75,marble:75,siding:48,roof:64,rug:34,quilt:24,flax:24,upholstery:15,velvet:15};
+// Keep one draw per finish, but retain contiguous vertex spans for object edits.
+const objects=[];
+let item;
 function emit(geo,key,group='Joinery',matrix=null,door=''){
  const id=[group,key,door].join('/'),batch=batches.get(id)||{key,group,door,p:[],n:[],uv:[],i:[]};
  batches.set(id,batch);
+ const start=batch.p.length/3;
  if(matrix)geo.applyMatrix4(matrix);
  const pos=geo.getAttribute('position'),norm=geo.getAttribute('normal'),lookup=new Map(),index=[];
  for(let i=0;i<pos.count;i++){
@@ -83,6 +87,11 @@ function emit(geo,key,group='Joinery',matrix=null,door=''){
   batch.uv.push((Math.abs(n.x)>.72?p.y:p.x)/s,-(top&&key!=='siding'?p.y:p.z)/s);
  }
  for(let i=0;i<(geo.index?.count??pos.count);i++)batch.i.push(index[geo.index?.getX(i)??i]);
+ if(item&&group==='Furniture'){
+  const span=item.parts.find(a=>a[0]===key);
+  if(span)span[2]=batch.p.length/3;
+  else item.parts.push([key,start,batch.p.length/3]);
+ }
  geo.dispose();
 }
 const box=(x,y,z,w,d,h,r=0)=> (r?new RoundedBoxGeometry(w,d,h,1,r):new T.BoxGeometry(w,d,h)).translate(x,y,z);
@@ -164,11 +173,23 @@ function prop(indices,b,rotation=0,kind="Prop"){
  });
  const scale=vec(w*unit,h*unit,d*unit).divide(box.getSize(vec())),ctr=box.getCenter(vec());
  const t=new T.Matrix4().makeTranslation(...world([x,y,z])).scale(scale).multiply(new T.Matrix4().makeTranslation(-ctr.x,-ctr.y,-ctr.z));
- for(const {mesh,matrix} of parts)props.push(doc.createNode(kind).setMesh(mesh).setMatrix(t.clone().multiply(matrix).toArray()));
+ for(const {mesh,matrix} of parts){
+  item.props.push(props.length);
+  props.push(doc.createNode(kind).setMesh(mesh).setMatrix(t.clone().multiply(matrix).toArray()));
+ }
 }
 const plant=[208,209,210,211];
 for(const [name,b] of schedule){
  if(!name.startsWith('FUR_'))continue;
+ const label=name.slice(4).replace(/_\d+$/,'').replaceAll('_',' ').replace(/AI\b/g,'')
+  .replace('Dining5','Dining').replace('Marcel','Cabinet').replace('Bed3 Tyler','Bedroom 3 Bed')
+  .replace('Sansevieria','Snake plant').replace('KitchenE','Kitchen').replace('Armchair','armchair')
+  .replace(/^Lt /,'Light · ').replace('Fan Fan','Ceiling fan').replace('Bed2w','Bedroom 2')
+  .replace('Bed2','Bedroom 2').replace('Bed3','Bedroom 3').replace('BathMain','Main bath')
+  .replace('BathHall','Hall bath').replace('Bath1','Downstairs bath').replace('Ext Lamp','Outdoor lamp')
+  .replace('Toilet2pc','Toilet').replace('LogBasket','Log basket').replace('Wall','Wall art');
+ item={label,parts:[],props:[]};
+ objects.push(item);
  const [x,y,z,w,d,h]=measurements(b),base=b[2],top=b[5];
  const place=(g,key)=>emit(g,key,'Furniture');
  const block=(key,...args)=>place(box(...args),key);
@@ -285,6 +306,7 @@ for(const [name,b] of schedule){
   for(let i=0;i<3;i++)block(['paper','ink','fir'][i],x+i*.4,y,base+i*1.1+.6,10,7,1);
  }else if(/_Vases|_Bowl/.test(name))rod('tile',x,y,z,w*.37,h,w*.24);
 }
+item=null;
 // Connect the south gate to the entrance, retaining the measured east path.
 emit(box(-2,-196,-29.62,43,142,.66),'stone','Floor • Walk');
 for(const side of [1.67,3.2]){
@@ -355,6 +377,14 @@ const meta={title:'Blueprint House',origin:'MaxLink',hash:hash(glb),file:'scene.
 fs.writeFileSync(file('scene.glb'),glb);
 fs.writeFileSync(file('model.gz'),gzipSync(glb,{level:9,mtime:0}));
 fs.writeFileSync(file('model.json'),JSON.stringify(meta));
+const pieces=objects.filter(o=>o.props.length||o.parts.length);
+const counts=new Map();
+for(const o of pieces){
+ const n=(counts.get(o.label)||0)+1;
+ counts.set(o.label,n);
+ if(n>1)o.label+=' '+n;
+}
+fs.writeFileSync(file('objects.json'),JSON.stringify({hash:meta.hash,pieces}).replaceAll('},{"label"','},\n{"label"')+'\n');
 fs.writeFileSync(file('index.html'),'<head></head>');
 for(const evening of [false,true]){
  const k=evening?'evening':'day';

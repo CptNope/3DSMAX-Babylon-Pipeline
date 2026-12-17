@@ -317,6 +317,7 @@ async function tryPatch(data){
         surfaces.push([hits[0],values]);
     }
     if(data.meshPatch&&!await replaceGeometry(patch,resolve))return null;
+    sceneObjects.suspend(true);
     for(const [node,[t,r,s]] of updates){
         node.position.copyFromFloats(...t);node.rotationQuaternion.copyFromFloats(...r);
         node.scaling.copyFromFloats(...s);node.computeWorldMatrix(true);
@@ -370,7 +371,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    if(library.dragging())return true;
+    if(library.dragging()||document.body.classList.contains("mapping"))return true;
     return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){

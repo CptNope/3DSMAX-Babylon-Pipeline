@@ -52,10 +52,18 @@ Contact shadows and room reflections require desktop WebGL 2. They pause in Orbi
 
 These controls complement the existing baked-light attachment. For portable ambient shading, use the processor's [sky visibility and color transfer](processing.md#sky-visibility).
 
+## Map or record a walkthrough
+
+Open [Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/) and choose **Video** above the scene.
+
+- **Map walkthrough** opens the floor plan. Select the level, zoom and tap at least two floor positions in travel order. Add stops at turns and on both sides of doorways. Numbered points show the path and its length. **Undo** removes the last point. **Cancel** keeps the previous shot list.
+- **Use route** replaces the shot list and appends personal camera views, up to 40 total views including the published ones. Stops face along the route at 1.65 m above the floor. The initial travel time is based on 1.25 m/s, rounded to half seconds. Check the **Preview** before using **Record video**. The camera moves in straight lines and can pass through obstacles. Use cuts for stairs or blocked segments. To free space, select a personal view in the viewer and remove it.
+- **Record as I walk** records your movements at viewer size. Start at a Walk viewpoint, choose a format and move normally. Choose **Stop recording** or press Escape to save the silent clip. Switching tabs ends live recording. Long captures use browser memory. Record short takes and keep the window size fixed.
+
 ## Build a camera sequence
 
 1. Choose **Orbit** or **Walk** and use **Save current view** to add any missing camera positions. Place intermediate views along the route, especially at doors and corners.
-2. Choose **Edit camera sequence** under Presentation. Narrow screens have the same controls under **Options**. A new sequence starts in tour order.
+2. Choose **Video** or **Edit camera sequence** under Presentation. Narrow screens have the same controls under **Options**. A new sequence starts in tour order.
 3. Each row is a shot. Pick its **View**, set **Hold** in seconds and choose how to travel to the next view. **Smooth** eases in and out. **Linear** travels at constant speed. **Cut** jumps immediately after the hold. **Move** sets travel time. The last row only holds.
 4. Use the arrows to reorder shots or × to remove a shot without deleting its viewpoint. **Add shot** appends the selected viewpoint. You can repeat a view. Use 2–40 shots and 0.5–15 seconds per hold or move.
 5. **Preview** plays from the first shot and returns to your starting camera. Cancel or press Escape to stop. Check for walls and furniture along each segment. The camera travels in straight lines between positions without collision avoidance. Use cuts where a continuous route would cross an obstruction.

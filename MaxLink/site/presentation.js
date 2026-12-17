@@ -216,6 +216,12 @@ const presentation=(()=>{
         try{localStorage.setItem(key,JSON.stringify(personal));status("Saved on this device.");}
         catch{status("Browser storage unavailable. Export settings before leaving.");}
     }
+    function appendRoute(route){
+        if(route.length+views().length>maxViews||!route.every(valid))return false;
+        personal.push(...route);
+        persist();rebuild();
+        return true;
+    }
     function paintFinish(mat,choice){
         textures.restore(mat);
         if(choice<0)return;
@@ -485,7 +491,7 @@ const presentation=(()=>{
         if(!materials.has(selected)||(!materials.get(selected).uv&&id>=colors.length))return;
         shade=id;comparing=false;finish(true);
     }
-    return {init,load,tick,stop,visit,currentPose,apply,valid,views,viewURL,running:()=>!!animation,
+    return {init,load,tick,stop,visit,currentPose,apply,valid,views,appendRoute,viewURL,running:()=>!!animation,
         selectMaterial,preview,remember,scaleInfo,finishChoice:()=>comparing?-1:shade,matchFinishes,suggestions:()=>suggestions,
         materialName:ref=>materials.get(ref?.name)?.ref===ref&&ref?ref.name:null,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};

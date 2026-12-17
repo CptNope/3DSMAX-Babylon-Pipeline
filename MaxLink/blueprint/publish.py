@@ -73,6 +73,29 @@ def publish_blueprint(root, runtime, vendor):
         raise ValueError("Unexpected walkthrough model")
     size = struct.unpack_from("<I", model, 12)[0]
     doc = json.loads(model[20:20 + size])
+    objects = json.loads(source("objects.json").read_text(encoding="utf8"))
+    if objects["hash"] != MODEL:
+        raise ValueError("Furniture ranges must match the approved GLB")
+    # Verify the object index against the actual position accessors.
+    limits = {}
+    props = []
+    for node in doc["nodes"]:
+        if node["name"] == "Prop":
+            props.append(node)
+        if node["name"].startswith("Furniture "):
+            attributes = doc["meshes"][node["mesh"]]["primitives"][0]["attributes"]
+            limits[node["name"][10:]] = doc["accessors"][attributes["POSITION"]]["count"]
+    ends = {}
+    order = []
+    for item in objects["pieces"]:
+        order.extend(item["props"])
+        for key, start, end in item["parts"]:
+            if not ends.get(key, 0) == start < end <= limits[key]:
+                raise ValueError("Invalid object range " + key)
+            ends[key] = end
+    if order != list(range(len(props))) or len({p["label"] for p in objects["pieces"]}) != len(objects["pieces"]):
+        raise ValueError("Invalid furniture index")
+    data["objects"] = objects["pieces"]
     data["audit"] = {"layers": review_layers(doc)}
     leaves = {n["name"].split()[1] for n in doc["nodes"] if n.get("name", "").startswith("Swing ")}
     doors = data["doors"]

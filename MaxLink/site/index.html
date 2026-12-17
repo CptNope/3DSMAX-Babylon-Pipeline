@@ -5,7 +5,7 @@
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/engine-10.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
-<script defer src="asset-rules.js"></script><script defer src="library.js"></script>
+<script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 <script defer src="projects.js"></script>
 </head>
@@ -111,7 +111,19 @@
 </aside>
 <section id="library" aria-label="Asset library" hidden>
 <div class="shelfHead"><h2>Asset library</h2><button id="assetDone">Done</button></div>
-<div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="replaceMode" aria-pressed="false">Replace</button><button id="materialMode" aria-pressed="false">Materials</button></div>
+<div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="objectMode" aria-pressed="false">Edit</button><button id="replaceMode" aria-pressed="false">Replace</button><button id="materialMode" aria-pressed="false">Materials</button></div>
+<div id="objectFields" hidden>
+<p id="objectHint" role="status"></p>
+<div class="assetLine"><select id="objectList" aria-label="Scene object"></select></div>
+<div id="objectControls" hidden>
+<div class="assetLine"><button id="objectMove" aria-pressed="false">Move</button><button id="objectFocus">Focus</button><button id="objectReset">Reset</button></div>
+<label>Rotation <input type="range" id="objectYaw" min="-180" max="180" step="1"><output id="objectDegrees" for="objectYaw"></output></label>
+<label>Scale <input type="range" id="objectScale" min=".1" max="5" step=".05"><output id="objectFactor" for="objectScale"></output></label>
+<div class="assetLine"><label>X (m)<input type="number" step=".05" id="objectX"></label><label>Y (m)<input type="number" step=".05" id="objectY"></label><label>Z (m)<input type="number" step=".05" id="objectZ"></label></div>
+</div>
+<div class="assetLine"><button id="objectUndo">Undo</button><button id="objectClear">Reset all</button></div>
+<small id="objectStore"></small>
+</div>
 <div id="surfaceFields" hidden>
 <div class="assetLine"><label for="surfaceTarget">Apply to</label><select id="surfaceTarget"></select></div>
 <div id="catalogMatch" hidden>
@@ -168,7 +180,9 @@
 <button id="sectionTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5zm0 0 9 5 9-5m-9 5v8M1 13l11 5 11-5"/></svg>Section</button>
 <button id="explodeTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Explode</button>
 <button id="measureTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure</button>
+<button id="videoTool"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>Video</button>
 </div>
+<div id="routeBar" hidden><span id="routeInfo" role="status"></span><button id="routeUndo">Undo</button><button id="routeFinish">Use route</button></div>
 <div id="toolOptions" hidden>
 <select id="floors" aria-label="Plan level" hidden></select>
 <select id="axis" aria-label="Section axis" hidden><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select>
@@ -180,10 +194,12 @@
 <button id="closeTool" aria-label="Exit architecture tools">Done</button>
 </div>
 </div>
+<canvas id="routeLines" hidden aria-hidden="true"></canvas>
 <canvas id="cutLines" hidden aria-hidden="true"></canvas>
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
-<div id="markers"></div>
+<div id="markers"></div><output id="objectMarker" hidden></output>
+<button id="stopLive" hidden>Stop recording</button>
 <div id="filming" hidden><span id="filmTime"></span><button id="filmCancel">Cancel</button></div>
 <button id="pinHint" hidden>Tap a surface to add a note · Cancel</button>
 <section id="sunBar" aria-label="Sun study" hidden>
@@ -225,7 +241,8 @@
 </dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">
 <div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>
-<p>Choose a view, then set how long to hold it and how to move to the next view. Times are in seconds.</p>
+<div class="inline" id="filmActions"><button id="mapRoute">Map walkthrough</button><button id="liveRecord">Record as I walk</button></div>
+<p>Map a path to replace the shot list and add saved views. Times are in seconds. Live walking records at viewer size.</p>
 <div id="filmList"></div>
 <div class="inline"><button id="filmAdd">+ Add shot</button><button id="filmReset">Use tour order</button><output id="filmDuration"></output></div>
 <p id="filmStatus" role="status"></p>

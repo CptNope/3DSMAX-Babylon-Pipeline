@@ -47,7 +47,7 @@ const library=(()=>{
         return el;
     }
     const pending=new Map();
-    let surfaces=false,surfaceTap=null;
+    let surfaces=false,editing=false,surfaceTap=null;
     // Present the mapped finishes first without renumbering saved choices.
     const picks=()=>surfaces?textures.catalog.map((entry,id)=>[id,entry])
         .sort(([a],[b])=>Number(a<8)-Number(b<8)):Object.entries(assetRules.catalog);
@@ -148,6 +148,7 @@ const library=(()=>{
     function switchMode(mode){
         stopDrag(true);
         const was=surfaces;
+        editing=mode==="edit";sceneObjects.cancel();
         surfaces=mode==="materials";replace=mode==="replace";
         if(was!==surfaces&&models.size)grid();
         select(null);
@@ -296,15 +297,19 @@ const library=(()=>{
         }else if(moving)say("Choose a new spot on a level surface.");
         else if(armed)say("Tap a level surface to place the "+labels[preset].toLowerCase()+".");
         else if(selected)say("Drag the model to move it.");
-        else say("Drag a model into the scene or tap to place.");
+        else say("Drag a model into the scene. Use Edit to move existing objects.");
     }
     function update(){
         $("replaceFields").hidden=!replace;
-        $("placeMode").setAttribute("aria-pressed",String(!replace&&!surfaces));
+        $("placeMode").setAttribute("aria-pressed",String(!replace&&!surfaces&&!editing));
         $("replaceMode").setAttribute("aria-pressed",String(replace));
         $("materialMode").setAttribute("aria-pressed",String(surfaces));
-        $("assetAction").hidden=surfaces;
+        $("objectMode").setAttribute("aria-pressed",String(editing));
+        $("library").classList.toggle("editingObjects",editing);
+        $("objectFields").hidden=!editing;
+        $("assetAction").hidden=surfaces||editing;
         $("surfaceFields").hidden=$("surfaceHint").hidden=!surfaces;
+        if(editing){document.body.classList.remove("dropping");return;}
         if(surfaces){
             document.body.classList.remove("dropping");
             $("surfaceTarget").replaceChildren(...Array.from($("material").options,o=>new Option(o.text,o.value)));
@@ -389,7 +394,7 @@ const library=(()=>{
     function close(){
         if(!open())return;
         stopDrag(true);
-        $("library").hidden=true;
+        sceneObjects.cancel();$("library").hidden=true;
         $("assetToggle").setAttribute("aria-expanded","false");
         document.body.classList.remove("arranging","dropping");
         moving=armed=false;
@@ -398,7 +403,12 @@ const library=(()=>{
     async function show(){
         if(!current||navigating||film.running())return;
         inspection.close();audit.close();pins.cancel();study.close();presentation.stop();
-        mode(orbit);study.collapse();
+        if(scene.activeCamera===walk){
+            // Preserve the interior viewpoint when entering the editor.
+            const eye=walk.position.clone(),look=walk.getForwardRay().direction;
+            mode(orbit);orbit.setTarget(eye.add(look.scale(2)));orbit.setPosition(eye);
+        }else mode(orbit);
+        study.collapse();
         $("library").hidden=false;$("assetToggle").setAttribute("aria-expanded","true");
         document.body.classList.add("arranging");
         engine.resize();
@@ -425,6 +435,8 @@ const library=(()=>{
     function init(){
         $("assetToggle").onclick=()=>open()?close():show();
         $("assetDone").onclick=close;
+        sceneObjects.init();
+        $("objectMode").onclick=()=>switchMode("edit");
         $("placeMode").onclick=()=>switchMode("place");
         $("replaceMode").onclick=()=>switchMode("replace");
         $("materialMode").onclick=()=>switchMode("materials");
@@ -493,7 +505,7 @@ const library=(()=>{
             if(open()&&armed&&e.dataTransfer.getData("application/x-maxlink-preset")===preset)drop(e.clientX,e.clientY);
         });
         canvas.addEventListener("pointerdown",e=>{
-            if(!open()||replace||!e.isPrimary||e.button!==0||busy)return;
+            if(!open()||editing||replace||!e.isPrimary||e.button!==0||busy)return;
             if(surfaces){surfaceTap={id:e.pointerId,x:e.clientX,y:e.clientY};return;}
             const row=armed||moving?null:hit(e.clientX,e.clientY,false);
             if(!row&&!armed&&!moving)return;
@@ -558,9 +570,10 @@ const library=(()=>{
         window.addEventListener("hashchange",()=>{if(wantsEditor()){switchMode(editorMode());show();}});
     }
     const editorMode=()=>new URLSearchParams(location.hash.slice(1)).get("assets");
-    const wantsEditor=()=>["1","materials"].includes(editorMode());
+    const wantsEditor=()=>["1","materials","edit"].includes(editorMode());
     function load(data,first){
         suspended=false;
+        sceneObjects.bind(data);
         if(first){
             key="maxlink:layout:1:"+projectKey(data);
             history.length=0;serial=0;replace=false;prior=null;
@@ -578,7 +591,8 @@ const library=(()=>{
     }
     function suspend(on){
         suspended=on;
-        if(on){close();clear();}else render();
+        if(on){close();clear();sceneObjects.suspend(true);}
+        else{sceneObjects.suspend(false);render();}
     }
     function cast(generator){
         for(const mesh of placed.values())generator.addShadowCaster(mesh,true);

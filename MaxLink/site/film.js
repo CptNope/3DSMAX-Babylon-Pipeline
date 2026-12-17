@@ -1,7 +1,7 @@
 "use strict";
 // A separate shot list references tour views, leaving the original tour intact.
 const film=(()=>{
-    let shots=[],run=null,key="",refs=[],custom=false;
+    let shots=[],run=null,live=null,key="",refs=[],custom=false;
     const status=text=>$("filmStatus").textContent=text;
     const views=()=>presentation.views();
     const make=view=>({view,hold:1.5,move:3.5,ease:"smooth"});
@@ -36,7 +36,10 @@ const film=(()=>{
         $("filmDuration").textContent=total().toFixed(1)+" s";
         $("filmAdd").disabled=shots.length>=40;
         $("filmPlay").disabled=shots.length<2;
-        $("filmRecord").disabled=shots.length<2||!canvas.captureStream||!mime();
+        $("liveRecord").disabled=!canvas.captureStream||!mime();
+        $("filmRecord").disabled=shots.length<2||$("liveRecord").disabled;
+        $("mapRoute").disabled=views().length>38;
+        $("mapRoute").title=$("mapRoute").disabled?"Remove saved views to free at least two stops.":"";
         try{
             if(custom)localStorage.setItem(key,JSON.stringify(shots));
             else localStorage.removeItem(key);
@@ -88,10 +91,30 @@ const film=(()=>{
         update();
     }
     function open(){
-        if(!current||busy||navigating||run)return;
+        if(!current||busy||navigating||run||live)return;
+        library.close();
         presentation.stop();inspection.close();study.close();pins.cancel();study.collapse();
         sync();status(!mime()||!canvas.captureStream?"Recording unavailable here. Preview or try desktop Chrome.":"");
         draw();$("filmDialog").showModal();
+    }
+    function useRoute(points){
+        const offset=views().length;
+        const route=points.map((p,i)=>{
+            const before=points[i-1],after=points[i+1];
+            const heading=(a,b)=>{const d=b.subtract(a);d.y=0;return d.normalize();};
+            const next=after?heading(p,after):heading(before,p);
+            const dir=before?heading(before,p).add(next):next;
+            const aim=dir.lengthSquared()<.001?next:dir.normalize();
+            return {name:"Route "+(offset+i+1),mode:"walk",eye:p.asArray(),target:p.add(aim.scale(3)).asArray()};
+        });
+        if(!presentation.appendRoute(route))return;
+        refs=views();custom=true;
+        shots=points.map((p,i)=>({
+            view:offset+i,hold:i===0||i===points.length-1?1:.5,ease:"linear",
+            move:points[i+1]?Math.max(.5,Math.min(15,Math.round(V.Distance(p,points[i+1])/1.25*2)/2)):1
+        }));
+        open();
+        status("Route saved as views. Preview for walls and tight turns. Choose Cut to skip a crossing.");
     }
     function pose(time){
         let i=0;
@@ -133,6 +156,53 @@ const film=(()=>{
         presentation.apply(job.before);
         if(!job.recorder||cancelled){if(!$("filmDialog").open)$("filmDialog").showModal();status(cancelled?"Sequence cancelled.":"Preview complete.");}
     }
+    function download(recorder,parts){
+        if(!parts.length){$("reviewStatus").textContent="Recording was empty. Try a shorter sequence.";return;}
+        const link=document.createElement("a");
+        link.download="MaxLink-walkthrough."+(recorder.mimeType.includes("mp4")?"mp4":"webm");
+        link.href=URL.createObjectURL(new Blob(parts,{type:recorder.mimeType}));
+        link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    }
+    // Free walking uses the current canvas and leaves WASD, mouse and touch active.
+    function stopLive(){
+        const job=live;if(!job)return;
+        live=null;
+        if(job.recorder.state!=="inactive")job.recorder.stop();
+        clearInterval(job.timer);
+        $("stopLive").hidden=true;
+        document.body.classList.remove("liveCapture");
+        for(const el of document.querySelectorAll("header,aside,.bar,#tour,#finishes"))el.inert=false;
+        if(document.pointerLockElement===canvas)document.exitPointerLock();
+    }
+    function recordLive(){
+        let stream;
+        try{
+            stream=canvas.captureStream(30);
+            const recorder=new MediaRecorder(stream,{mimeType:mime(),videoBitsPerSecond:8000000});
+            const parts=[],started=performance.now();
+            const job={recorder};
+            recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+            recorder.onerror=()=>{job.failed=true;if(live===job)stopLive();};
+            recorder.onstop=()=>{
+                stream.getTracks().forEach(t=>t.stop());
+                if(job.failed){open();status("Recording stopped by the browser. Try another format.");}
+                else download(recorder,parts);
+            };
+            recorder.start(1000);live=job;
+            $("filmDialog").close();
+            if(scene.activeCamera!==walk)$("walk").click();
+            document.body.classList.add("liveCapture");
+            for(const el of document.querySelectorAll("header,aside,.bar,#tour,#finishes"))el.inert=true;
+            const clock=()=>{
+                const seconds=Math.floor((performance.now()-started)/1000);
+                $("stopLive").textContent="Stop recording · "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+            };
+            clock();job.timer=setInterval(clock,500);$("stopLive").hidden=false;canvas.focus();
+        }catch{
+            stopLive();stream?.getTracks().forEach(t=>t.stop());
+            status("Could not record. Try another format or browser.");
+        }
+    }
     function start(record){
         if(run||!usable(shots))return;
         const job={elapsed:0,before:presentation.currentPose("Return"),last:null,started:performance.now(),
@@ -156,11 +226,7 @@ const film=(()=>{
                 recorder.onstop=()=>{
                     job.stream.getTracks().forEach(t=>t.stop());
                     if(job.cancelled)return;
-                    if(!parts.length){$("reviewStatus").textContent="Recording was empty. Try a shorter sequence.";return;}
-                    const link=document.createElement("a");
-                    link.download="MaxLink-walkthrough."+(recorder.mimeType.includes("mp4")?"mp4":"webm");
-                    link.href=URL.createObjectURL(new Blob(parts,{type:recorder.mimeType}));
-                    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+                    download(recorder,parts);
                 };
             }
             $("filmDialog").close();
@@ -204,15 +270,22 @@ const film=(()=>{
                 if(type)$("filmFormat").add(new Option(name,type));
             }
         }
-        $("editFilm").onclick=open;
+        $("editFilm").onclick=$("videoTool").onclick=open;
+        $("mapRoute").onclick=()=>{
+            $("filmDialog").close();
+            inspection.mapRoute(40-views().length,useRoute);
+        };
+        $("liveRecord").onclick=recordLive;
+        $("stopLive").onclick=stopLive;
+        $("filmFormat").onchange=update;
         $("filmClose").onclick=()=>$("filmDialog").close();
         $("filmAdd").onclick=()=>{shots.push(make(Math.max(0,$("shots").selectedIndex%refs.length)));change();draw();$("filmList").lastChild.scrollIntoView();};
         $("filmReset").onclick=()=>{custom=false;sync();draw();};
         $("filmPlay").onclick=()=>start(false);$("filmRecord").onclick=()=>start(true);
         $("filmCancel").onclick=()=>finish(true);
-        document.addEventListener("keydown",e=>{if(run&&e.key==="Escape"){e.preventDefault();finish(true);}});
-        document.addEventListener("visibilitychange",()=>{if(document.hidden)finish(true);});
+        document.addEventListener("keydown",e=>{if(live&&e.key==="Escape")stopLive();else if(run&&e.key==="Escape"){e.preventDefault();finish(true);}});
+        document.addEventListener("visibilitychange",()=>{if(document.hidden){stopLive();finish(true);}});
     }
     function write(data){sync();if(custom&&usable(shots))data.sequence=shots;}
-    return {init,load,tick,write,running:()=>!!run,fixed:()=>!!run?.height};
+    return {init,load,tick,write,running:()=>!!run||!!live,fixed:()=>!!run?.height};
 })();

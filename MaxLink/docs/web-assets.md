@@ -12,6 +12,14 @@ Open **Compare** in the garden study. On a phone, open **Options** first. Select
 
 This example replaces boxes with detailed models. It adds triangles. For a performance improvement, use assets with lower triangle counts and smaller maps than the originals. Compare the report, total GLB size and GPU estimate, then test on the target device.
 
+## Edit existing objects
+
+Try [Blueprint House in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&assets=edit). Select **Assets → Edit**, then tap an existing object or choose it from the list. **Focus** centers it. **Move** places its base on a flat surface. Adjust X and Z in metres, Y for elevation, rotation in degrees and uniform scale. **Undo**, **Reset** and **Reset all** apply only to object edits.
+
+Blueprint identifies 161 pieces of furniture, decor, fixtures and planting. A small index ties each item to its parts, so the whole armchair moves even though several chairs share fabric geometry. Structural batches, doors and gates stay fixed. Other scenes support uniquely named, separate static mesh leaves with eligible names. Keep furniture separate when exporting. Use **Place** for newly added assets and **Materials** for shared finishes.
+
+Object changes persist locally per revision. They appear in recordings. Max files, baked shadows, published models, copied links and planting JSON stay unchanged.
+
 ## Arrange a layout in the browser
 
 [Open the Garden study with Assets selected](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). In another project, exit presentation mode and select **Assets**. Search by name or a keyword such as `seating`, `terracotta` or `garden`. Filter by type and scroll the thumbnails horizontally on a phone. The four lightweight models load together. Each detailed model downloads on selection or when a saved layout needs it.

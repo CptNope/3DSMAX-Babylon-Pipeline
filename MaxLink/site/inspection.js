@@ -1,6 +1,7 @@
 "use strict";
 // All dimensions are in glTF world metres. Inspection state never goes back to Max.
 const inspection=(()=>{
+    let route=null;
     let kind="",measuring=false,plan,previous,guideText,zoom=1,drag=null,base=0;
     let meshes=[],pickable=new Set(),levels=[],offsets=[],savedOrbit,clip=null,reversed=false;
     let points=[],lines=[],linesDirty=false,frameKey="",sliderPending=false;
@@ -11,6 +12,43 @@ const inspection=(()=>{
     const format=d=>$("units").value==="ft"?(d/.3048).toFixed(2)+" ft":d.toFixed(3)+" m";
     const unit=(axis,side)=>new V(axis==="x"?side:0,axis==="y"?side:0,axis==="z"?side:0);
     function message(text){$("guide").textContent=text;}
+    function mapRoute(limit,commit){
+        activate("plan");
+        if(!isPlan())return;
+        route={stops:[],limit,commit};
+        if(current.showcase==="blueprint")zoomPlan(1.55);
+        document.body.classList.add("mapping");
+        $("routeBar").hidden=false;
+        $("closeTool").textContent="Cancel";
+        refreshRoute();
+    }
+    function refreshRoute(error){
+        const {stops,limit}=route;
+        frameKey="";
+        $("routeLines").hidden=!stops.length;
+        $("routeUndo").disabled=!stops.length;
+        $("routeFinish").disabled=stops.length<2;
+        const metres=stops.reduce((n,p,i)=>i?n+V.Distance(stops[i-1],p):0,0);
+        $("routeInfo").textContent=error||(stops.length?
+            stops.length+" / "+limit+" stops · "+metres.toFixed(1)+" m":"Tap floors to add stops");
+        message("Place stops at turns and doorways. Use route replaces the shot list and adds saved views.");
+    }
+    function drawRoute(project,width,height){
+        if(!route?.stops.length)return;
+        const layer=$("routeLines"),scale=Math.min(2,devicePixelRatio||1);
+        layer.width=Math.round(width*scale);layer.height=Math.round(height*scale);
+        const pen=layer.getContext("2d"),path=route.stops.map(project);
+        pen.scale(scale,scale);pen.beginPath();
+        for(const p of path)pen.lineTo(p.x,p.y);
+        pen.lineWidth=6;pen.strokeStyle="white";pen.stroke();
+        pen.lineWidth=3;pen.strokeStyle="#006073";pen.stroke();
+        pen.font="600 12px IBM Plex Sans, sans-serif";pen.textAlign="center";pen.textBaseline="middle";
+        path.forEach((p,i)=>{
+            pen.beginPath();pen.arc(p.x,p.y,9,0,2*Math.PI);
+            pen.fillStyle="#006073";pen.fill();pen.lineWidth=2;pen.strokeStyle="white";pen.stroke();
+            pen.fillStyle="white";pen.fillText(String(i+1),p.x,p.y);
+        });
+    }
     function instructions(){
         if(measuring){
             message(points.length===0?"Pick the first point"+(isPlan()?" in plan":" on the model"):
@@ -139,6 +177,7 @@ const inspection=(()=>{
         frameKey=next;
         const viewport=new B.Viewport(0,0,width,height),identity=B.Matrix.IdentityReadOnly;
         const project=p=>V.Project(p,identity,transform,viewport);
+        drawRoute(project,width,height);
         const layer=$("cutLines");
         if(clip){
             if(linesDirty)sliceEdges();
@@ -225,6 +264,10 @@ const inspection=(()=>{
     }
     function close(){
         if(!kind)return;
+        if(route){
+            route=null;$("routeBar").hidden=$("routeLines").hidden=true;
+            document.body.classList.remove("mapping");$("closeTool").textContent="Done";
+        }
         if(isPlan()){
             scene.activeCamera=previous;previous.attachControl(canvas,true);
         }
@@ -272,9 +315,20 @@ const inspection=(()=>{
             point=planPoint(x,y);
             if(!measuring){
                 const ray=new B.Ray(new V(point.x,clip.coordinate,point.z),new V(0,-1,0),clip.coordinate-base+.25);
-                const hit=scene.pickWithRay(ray,m=>floors.includes(m));
+                let hit=scene.pickWithRay(ray,m=>floors.includes(m));
+                if(!hit?.pickedPoint&&route){
+                    if(floors.length){refreshRoute("Pick the selected floor");return;}
+                    // Untagged exports can still map a path on their model base.
+                    hit={pickedPoint:point};
+                }
                 if(!hit?.pickedPoint){message("Choose a marked floor to walk there, or select Measure.");return;}
                 const target=hit.pickedPoint.add(new V(0,1.65,0));
+                if(route){
+                    const last=route.stops.at(-1);
+                    if(route.stops.length>=route.limit)return refreshRoute("View limit reached");
+                    if(last&&Math.hypot(last.x-target.x,last.z-target.z)<.15)return refreshRoute("Too close to last stop");
+                    route.stops.push(target);refreshRoute();return;
+                }
                 close();mode(walk);walk.cameraDirection.setAll(0);
                 walk.position.copyFrom(target);
                 walk.setTarget(new V(target.x,target.y,target.z-1));canvas.focus();
@@ -296,6 +350,11 @@ const inspection=(()=>{
         for(const name of modes)$(name+"Tool").onclick=()=>activate(name);
         for(const id of ["walk","orbit","reset","vr","play","prev","next"])$(id).addEventListener("click",close,true);
         $("closeTool").onclick=close;
+        $("routeUndo").onclick=()=>{route.stops.pop();refreshRoute();};
+        $("routeFinish").onclick=()=>{
+            const {commit,stops}=route;
+            close();commit(stops);
+        };
         $("clearMeasure").onclick=clear;
         $("units").onchange=()=>{frameKey="";};
         $("amount").oninput=()=>{sliderPending=true;};
@@ -333,5 +392,5 @@ const inspection=(()=>{
         canvas.addEventListener("pointercancel",()=>{drag=null;});
         canvas.addEventListener("dblclick",e=>{if(kind)e.stopImmediatePropagation();},true);
     }
-    return {init,loaded,close};
+    return {init,loaded,close,mapRoute};
 })();

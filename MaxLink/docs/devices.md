@@ -32,6 +32,11 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      textures.js
      visual.js
      film.js
+     objects.js
+     library.js
+     asset-rules.js
+     geometry.js
+     projects.js
      client.js
      audit.js
      immersive.js
