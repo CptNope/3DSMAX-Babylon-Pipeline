@@ -25,10 +25,12 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    assert.equal(loads.length,touch?0:1);
    if(!touch){
     const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});
-    assert.deepEqual([shape.width,shape.height,shape.channels],[48,1632,3]);
-    const probe=(x,y,north,k)=>data[3*(Math.floor((x+6)*4)+48*(Math.floor((3+north)*4)+68*Math.floor(y*4)))+k];
+    assert.deepEqual([shape.width,shape.height,shape.channels],[48,1632,4]);
+    const probe=(x,y,north,k)=>data[4*(Math.floor((x+6)*4)+48*(Math.floor((3+north)*4)+68*Math.floor(y*4)))+k];
     assert(probe(-4.46,1.8,1.74,2)>probe(-2.9,.5,2,2)+100,'Mantel light');
     assert(probe(5.25,1.1,1.72,1)>probe(-4.46,1.8,1.74,1)+40,'Bay daylight');
+    assert(probe(4,1.3,1.7,3)>64,'Reflected daylight in the dining bay');
+    assert(probe(4,1.3,1.7,3)>probe(-1,1.5,8,3),'Indirect light varies between rooms');
     for(const value of ['evening','day']){
      await p.evaluate(v=>{$('lightPreset').value=v;$('lightPreset').dispatchEvent(new Event('change'))},value);
      await p.waitForFunction(v=>$('bakedLight').textContent===(v==='day'?'Baked light':'Evening light'),value);

@@ -38,7 +38,7 @@ https://polyhaven.com/a/weathered_brown_planks
 The web adaptation adds original procedural skies, distant woodland, grasses,
 flower borders, porch planters and alternate daylight treatments.
 
-Twenty-one original prop models generated locally for Jeremy Anderson’s farmhouse
+Twenty-four original prop models generated locally for Jeremy Anderson’s farmhouse
 study using MOSS-Image and TRELLIS.2 through ComfyUI
 https://github.com/OpenMOSS/MOSS-Image
 https://github.com/microsoft/TRELLIS.2
@@ -48,8 +48,9 @@ The web edition simplifies the geometry, resizes the embedded material maps
 and fits the models to the measured rooms. The stove, log basket, rocker,
 two tubs, pedestal sink, toilet, schoolhouse light, sconce, linen chair, blue SUV,
 sofa, wicker chair, two plants, two beds, stoneware, nightstand, glass table
-lamp and bronze floor lamp are included in the CC BY-SA 4.0 adaptation. No model weights, private Max
-files, vendor furniture or original offline renders are distributed here.
+lamp, bronze floor lamp, steel range, refrigerator and paper pendant are
+included in the CC BY-SA 4.0 adaptation. No model weights, private Max files,
+vendor furniture or original offline renders are distributed here.
 
 The furnished edition adds a graded driveway, an approach road, 32 editable
 trees, bathroom fittings and towels. It uses measured camera settings, selected
@@ -59,6 +60,8 @@ counter, fits a porch soffit, adds an original terracotta paving pattern,
 and recalculates light on the window panels, decks, steps and walkways.
 The Studio lighting update adds a spatial light grid, a generated hexagonal
 floor mosaic, textile relief and revised wood, hearth and quartz finishes.
+This revision adds fitted curtain panels and rods, kitchen appliances and
+a precomputed estimate of daylight reflected into the rooms.
 The individual Blueprint model downloads are shared under CC BY-SA 4.0.
 Credit Jeremy Anderson for the Blueprint House props and note modifications.
 

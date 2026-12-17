@@ -6,8 +6,8 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {NodeIO, Logger} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {copyToDocument, prune} from '@gltf-transform/functions';
-import {Quaternion,Vector3} from 'three';
+import {copyToDocument, prune, transformPrimitive} from '@gltf-transform/functions';
+import {Matrix4,Quaternion,Vector3} from 'three';
 import {grade} from './grounds.mjs';
 import {collection} from './collection.mjs';
 import {translateHouse} from './translation.mjs';
@@ -33,7 +33,8 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
    .map(a=>hash(a.getArray()))];
 });
 const placed=new Set();
-const {throws}=detail(doc,objects,placed);
+const assemblies=new Map();
+const {throws,appliance}=detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
@@ -48,6 +49,18 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  const src=await io.readBinary(bytes),[mesh]=src.getRoot().listMeshes();
  const imported=copyToDocument(doc,src,[mesh]).get(mesh).setName(name);
  const primitives=imported.listPrimitives();
+ // Keep the pleated paper shade low and broad. Extend its thin cord
+ // to the ceiling instead of stretching the entire lamp vertically.
+ if(id==='pendant'){
+  const p=primitives[0].getAttribute('POSITION'),a=p.getArray();
+  const bottom=p.getMin([])[1],span=p.getMax([])[1]-bottom;
+  for(let i=1;i<a.length;i+=3){
+   const y=(a[i]-bottom)/span;
+   a[i]=bottom+span*(y<.70?y*.51:.357+(y-.70)*.643/.30);
+  }
+  primitives[0].getMaterial().setEmissiveTexture(primitives[0].getMaterial().getBaseColorTexture())
+    .setEmissiveFactor([.24,.17,.08]);
+ }
  const positions=primitives.map(p=>p.getAttribute('POSITION'));
  const lo=[0,1,2].map(i=>Math.min(...positions.map(a=>a.getMin([])[i])));
  const hi=[0,1,2].map(i=>Math.max(...positions.map(a=>a.getMax([])[i])));
@@ -60,6 +73,17 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  });
  const mat=primitives[0].getMaterial();
  if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
+ // The appliance faces are modeled in metres about the same base pivot.
+ // Keep one assembly for both the editable scene and library exports.
+ const fitted=id==='range'||id==='fridge';
+ if(fitted){
+  const [,,,,w,d,h]=placements[0];
+  const t=new Matrix4().makeScale(...[w,h,d].map((s,i)=>s*.0254/(hi[i]-lo[i])))
+   .multiply(new Matrix4().makeTranslation(-(lo[0]+hi[0])/2,-lo[1],-(lo[2]+hi[2])/2));
+  transformPrimitive(primitives[0],t.toArray());
+  parts.push(...appliance(id,primitives[0],placements[0]));
+  assemblies.set(id,parts);
+ }
  for(const [label,east,north,base,width,depth,height,angle] of placements){
   const row=objects.get(label);
   if(!row||placed.has(label))throw Error('Invalid replacement '+label);
@@ -83,7 +107,10 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
    node.setMesh(mesh).setScale(size).setRotation(rotation.toArray()).setTranslation(at.toArray());
    row.props.push(props.indexOf(node));
   }
-  for(const part of parts)attach(part,scale,origin);
+  if(fitted){
+   if([width,depth,height].some((size,i)=>size!==placements[0][4+i]))throw Error('Check fitted size '+id);
+   for(const part of parts)attach(part,[1,1,1],new Vector3(east,base,-north).multiplyScalar(.0254));
+  }else for(const part of parts)attach(part,scale,origin);
   if(id==='sofa')attach(throws,[1,1,1],new Vector3(0,0,-.031).applyQuaternion(rotation)
     .add(new Vector3(east*.0254,base*.0254,-north*.0254)));
   for(const i of slots)props[i].dispose();
@@ -133,7 +160,7 @@ root.setExtras({...root.getExtras(),assets:'Original generated furnishings and P
 await doc.transform(prune({keepAttributes:true}));
 await translateHouse(doc,data);
 await surfaces(doc);
-await collection(doc,io,folder,catalog);
+await collection(doc,io,folder,catalog,assemblies);
 await probes(doc,folder);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
 if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));

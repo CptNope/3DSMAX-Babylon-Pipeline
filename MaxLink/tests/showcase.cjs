@@ -13,7 +13,7 @@ const assert=require("node:assert/strict");
   assert.equal(new URL(p.url()).pathname,new URL(process.argv[2]).pathname);
   const result=await p.evaluate(()=>({
    count:current.objects.length,hash:current.hash,finishes:textures.catalog.length,
-   materials:current.objects.filter(o=>["Living armchair","Living Sofa","Family Sofa","Living Plant","Living Lamp","Porch Chair","Decor Vases","Main Lamp","Guest Bed","Bedroom 3 Bed","Dining Chair","Kitchen Sink and tap","Main bath Shower","Yard Blue SUV"].includes(o.label))
+   materials:current.objects.filter(o=>["Kitchen Refrigerator","Kitchen Oven","Dining Pendant","Decor Curtains 4","Living armchair","Living Sofa","Family Sofa","Living Plant","Living Lamp","Porch Chair","Decor Vases","Main Lamp","Guest Bed","Bedroom 3 Bed","Dining Chair","Kitchen Sink and tap","Main bath Shower","Yard Blue SUV"].includes(o.label))
     .map(o=>[o.label,o.props.map(i=>active.meshes.filter(m=>m.name==="Prop")[i].material.name)])
   }));
   console.log(result.hash,JSON.stringify(result.materials));
@@ -21,6 +21,10 @@ const assert=require("node:assert/strict");
   assert.equal(new Map(result.materials).get("Living armchair")[0],"Natural linen");
   assert.equal(new Map(result.materials).get("Yard Blue SUV")[0],"Azure SUV");
   const materials=new Map(result.materials);
+  assert.deepEqual(materials.get("Kitchen Oven"),["Steel gas range","Stainless","Enamel dials"]);
+  assert.deepEqual(materials.get("Kitchen Refrigerator"),["Brushed steel refrigerator","Stainless","Graphite gasket"]);
+  assert.deepEqual(materials.get("Dining Pendant"),["Pleated pendant"]);
+  assert.deepEqual(materials.get("Decor Curtains 4"),["Ivory voile","Blackened bronze"]);
   for(const label of ["Living Sofa","Family Sofa"])assert.deepEqual(materials.get(label),["Linen sofa","Linen cushions"]);
   for(const [label,name] of Object.entries({"Living Plant":"Fiddle leaf fig","Living Lamp":"Bronze floor lamp",
    "Porch Chair":"Wicker porch chair","Decor Vases":"Stoneware trio","Main Lamp":"Glass bedside lamp",

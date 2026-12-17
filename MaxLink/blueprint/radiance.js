@@ -17,7 +17,7 @@ if(mlBounce.x>0.5){
     // Explicit level zero prevents anisotropic taps from crossing slice boundaries.
     float slice=min(22.,floor(cell.y));
     vec2 uv=vec2((cell.x+.5)/48.,(cell.z+.5+slice*68.)/1632.);
-    vec3 field=mix(textureLod(mlVolume,uv,0.).rgb,textureLod(mlVolume,uv+vec2(0.,1./24.),0.).rgb,cell.y-slice);
+    vec4 field=mix(textureLod(mlVolume,uv,0.),textureLod(mlVolume,uv+vec2(0.,1./24.),0.),cell.y-slice);
     float local=1.-smoothstep(0.,2.,length(grid-cell));
     float night=mlBounce.y;
     float sky=field.g;
@@ -43,11 +43,21 @@ if(mlBounce.x>0.5){
     day+=sky*vec3(.52,.59,.64);
     day+=bath*vec3(.22,.18,.12);
     day+=smoothstep(7.6,8.5,north)*(1.-downstairs)*vec3(.18,.16,.14);
+    // Gathered skylight reaches inward from visible floors and reveals.
+    // Favor shaded surfaces and fade out before the evening preset.
+    float reflected=max(0.,(field.a*255.-64.)/191.);
+    float diffuse=reflected*(1.-.64*sky)*smoothstep(.35,.88,openSpace);
+    day+=diffuse*vec3(.86,.64,.40)*(.64+.92*kitchen+.35*(1.-downstairs));
     // Preserve shadow detail under worktops where upper and lower cabinets meet.
     day+=kitchen*vec3(.15,.10,.06);
+    day+=kitchen*vec3(.32,.24,.17)*max(0.,-normalW.y);
     vec3 gain=mix(day,vec3(.87,.71,.60)+sky*.35,night);
     gain*=mix(.42,1.,smoothstep(.47,.96,openSpace));
     gain+=lamp*vec3(.86,.61,.35)*mix(1.,1.7,night);
+    // The fixed paper pendant scatters light onto the table at dusk.
+    vec2 table=p.xz-vec2(4.313,-1.722);
+    float pool=exp(-1.8*dot(table,table)-1.2*(p.y-.82)*(p.y-.82));
+    gain+=pool*vec3(1.12,.84,.53)*max(0.,normalW.y)*mix(.18,1.,night);
     float porch=local*smoothstep(-2.5,-1.88,north)*(1.-smoothstep(-.12,.18,north))*(1.-smoothstep(2.6,2.88,q.y));
     vec3 outside=mix(vec3(1.),vec3(1.12,1.06,1.17),night);
     outside*=1.-porch*(.19+.40*night)*mix(shade,1.,night);

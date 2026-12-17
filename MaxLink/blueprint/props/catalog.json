@@ -56,4 +56,7 @@
     ["Main Lamp 2", -81.5, 339.2, 140, 15, 15, 23, 0],
     ["Bedroom 2 Lamp", -179.4, 138.6, 136.51, 15, 15, 24.72, 0],
     ["Bedroom 2 Lamp 2", -179.4, 57.3, 136.51, 15, 15, 24.72, 0]]},
- "floorlamp": {"name": "Bronze floor lamp", "sha256": "fce188b6418bce28277e10f4d9ee88fee318fed256eb649abb8b37c82b59850f", "placements": [["Living Lamp", -62, 172, 0, 20, 20, 63.25, 0]]}}
+ "floorlamp": {"name": "Bronze floor lamp", "sha256": "fce188b6418bce28277e10f4d9ee88fee318fed256eb649abb8b37c82b59850f", "placements": [["Living Lamp", -62, 172, 0, 20, 20, 63.25, 0]]},
+ "range": {"name": "Steel gas range", "sha256": "47a72eb5f2d351a46793e14171b5a8a34c43ceef5c7341f822dd8c8939be260b", "placements": [["Kitchen Oven", 174.22, 151.6, 0, 23.84, 26.6, 38.25, -90]]},
+ "fridge": {"name": "Brushed steel refrigerator", "sha256": "28eef0e546fbe2d42440ef893ee03e738cebbb0467e5a7bc35e951391d299073", "placements": [["Kitchen Refrigerator", 98.8, 174.08, 0, 27.55, 27.6, 73.69, 90]]},
+ "pendant": {"name": "Pleated pendant", "sha256": "b5d9235d8158c1488d7f41c7e1738bbac61f078894d39fabe109c679a78d3766", "placements": [["Dining Pendant", 169.8, 67.8, 73.49, 24.6, 24.54, 34.51, 0]]}}

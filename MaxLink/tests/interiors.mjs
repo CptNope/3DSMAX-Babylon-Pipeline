@@ -1,0 +1,52 @@
+// Run against the Blueprint tour directory produced by build_demo.py.
+import fs from 'node:fs';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+import {NodeIO,Logger} from '@gltf-transform/core';
+import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
+import {Box3,Matrix4,Vector3} from 'three';
+
+const dir=process.argv[2],io=new NodeIO().registerExtensions(ALL_EXTENSIONS)
+ .setLogger(new Logger(Logger.Verbosity.WARN));
+const scene=(await io.read(join(dir,'scene.glb'))).getRoot();
+const props=scene.listNodes().filter(n=>n.getName()==='Prop');
+const data=JSON.parse(fs.readFileSync(join(dir,'model.json')));
+const parts=label=>data.objects.find(o=>o.label===label).props.map(i=>props[i]);
+const primitive=n=>n.getMesh().listPrimitives()[0];
+function bounds(nodes){
+ const bounds=new Box3();
+ for(const node of nodes){
+  const p=primitive(node).getAttribute('POSITION');
+  const box=new Box3(new Vector3(...p.getMin([])),new Vector3(...p.getMax([])));
+  bounds.union(box.applyMatrix4(new Matrix4().fromArray(node.getWorldMatrix())));
+ }
+ return bounds;
+}
+for(const [id,label,south,north] of [['range','Kitchen Oven',139.6,163.6],['fridge','Kitchen Refrigerator',160,188.1]]){
+ const appliance=parts(label);
+ const box=bounds(appliance);
+ assert.ok(-box.max.z/.0254>=south&&-box.min.z/.0254<=north,label+' intersects adjacent cabinets');
+ assert.ok(Math.abs(box.min.y)<.001,label+' floor contact');
+ const control=bounds(appliance.slice(1));
+ assert.ok(id==='range'?control.max.x<box.getCenter(new Vector3()).x:control.min.x>box.getCenter(new Vector3()).x,
+    label+' faces away from the aisle');
+ const download=(await io.read(join(dir,'vendor','bp-'+id+'.glb'))).getRoot();
+ const nodes=download.listNodes().filter(n=>n.getMesh());
+ assert.equal(nodes.length,3);
+ assert.deepEqual(nodes.map(n=>primitive(n).getMaterial().getName()),appliance.map(n=>primitive(n).getMaterial().getName()));
+ for(let i=0;i<nodes.length;i++)assert.deepEqual(primitive(nodes[i]).getAttribute('POSITION').getArray(),
+    primitive(appliance[i]).getAttribute('POSITION').getArray());
+}
+const lamp=bounds(parts('Dining Pendant'));
+assert.ok(Math.abs(lamp.max.y/.0254-108)<.01&&Math.abs(lamp.min.y/.0254-73.49)<.01);
+const curtains=data.objects.filter(o=>o.label.includes('Curtain'));
+assert.equal(curtains.length,8);
+for(const {label} of curtains){
+ const [fabric,rod]=parts(label);
+ assert.equal(primitive(rod).getMaterial().getName(),'Blackened bronze');
+ const mat=primitive(fabric).getMaterial();
+ assert.ok(mat.getDoubleSided());
+ assert.equal(mat.getAlphaMode(),/Curtain [AB]$/.test(label)?'OPAQUE':'BLEND');
+ assert.ok(Math.abs(bounds([fabric]).max.y-bounds([rod]).max.y)<.04);
+}
+console.log('PASS · appliance openings, hardware, library geometry, pendant clearance and curtain panels');

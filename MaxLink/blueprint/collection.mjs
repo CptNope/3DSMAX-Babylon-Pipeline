@@ -7,6 +7,9 @@ import {Matrix4} from 'three';
 import validator from 'gltf-validator';
 
 const labels={
+ range:['Steel gas range','Appliances','kitchen stove cooktop oven'],
+ fridge:['Brushed steel refrigerator','Appliances','kitchen fridge freezer'],
+ pendant:['Pleated pendant','Lighting','kitchen dining ribbed paper lantern'],
  sofa:['Linen sofa','Furniture','seat couch three seater lounge'],
  wicker:['Wicker porch chair','Furniture','patio rattan armchair'],
  fig:['Fiddle leaf fig','Plants','tree greenery pot'],
@@ -29,20 +32,27 @@ const labels={
  pedsink:['Pedestal sink','Bath','basin bathroom tap'],
  toilet2pc:['Two-piece toilet','Bath','ceramic WC bathroom']
 };
-export async function collection(doc,io,folder,catalog){
+export async function collection(doc,io,folder,catalog,assemblies){
  const entries={};
  for(const [key,label] of Object.entries(labels)){
   const spec=catalog[key],mesh=doc.getRoot().listMeshes().find(m=>m.getName()===spec.name);
   const file='bp-'+key;
-  const target=new Document(),copy=copyToDocument(target,doc,[mesh]).get(mesh);
-  const p=copy.listPrimitives()[0],a=p.getAttribute('POSITION');
-  const min=a.getMin([]),max=a.getMax([]);
   const dims=[spec.placements[0][4],spec.placements[0][6],spec.placements[0][5]];
-  const scale=dims.map((v,i)=>v*.0254/(max[i]-min[i]));
-  const t=new Matrix4().makeScale(...scale).multiply(new Matrix4().makeTranslation(
-    -(min[0]+max[0])/2,-min[1],-(min[2]+max[2])/2));
-  transformPrimitive(p,t.toArray());
-  target.createScene().addChild(target.createNode(file).setMesh(copy));
+  const target=new Document(),scene=target.createScene();
+  const parts=assemblies.get(key)??[mesh];
+  const copies=copyToDocument(target,doc,parts);
+  for(const part of parts){
+   const copy=copies.get(part);
+   if(!assemblies.has(key)){
+    const p=copy.listPrimitives()[0],a=p.getAttribute('POSITION');
+    const min=a.getMin([]),max=a.getMax([]);
+    const scale=dims.map((v,i)=>v*.0254/(max[i]-min[i]));
+    const t=new Matrix4().makeScale(...scale).multiply(new Matrix4().makeTranslation(
+      -(min[0]+max[0])/2,-min[1],-(min[2]+max[2])/2));
+    transformPrimitive(p,t.toArray());
+   }
+   scene.addChild(target.createNode(part===mesh?file:part.getName()).setMesh(copy));
+  }
   const buf=target.createBuffer();
   for(const attr of target.getRoot().listAccessors())attr.setBuffer(buf);
   for(const b of target.getRoot().listBuffers())if(b!==buf)b.dispose();

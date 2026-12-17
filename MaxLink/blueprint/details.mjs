@@ -36,7 +36,7 @@ export function detail(doc,objects,placed){
   const g=mergeGeometries(geos.map(g=>g.index?g.toNonIndexed():g));
   const pos=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal;
   for(let i=0;i<pos.count;i++){
-   const tile=[cream,flax,wool].includes(material)?11:material===golden?51:39;
+   const tile=[cream,flax,wool,linen].includes(material)||material.getName()==='Ivory voile'?11:material===golden?51:39;
    uv.setXY(i,(Math.abs(n.getX(i))>.7?pos.getZ(i):pos.getX(i))/tile,
     (Math.abs(n.getY(i))>.7?pos.getZ(i):-pos.getY(i))/tile);
   }
@@ -63,6 +63,80 @@ export function detail(doc,objects,placed){
     .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)]);
   });
  }
+ // Hard, flat faces show small reconstruction errors in a reflection.
+ // Preserve the generated cooker grates, oven, door glass and appliance
+ // shells. Recess the uneven controls and doors behind machined fronts.
+ function appliance(id,body,[,,,,w,d,h]){
+  const p=body.getAttribute('POSITION'),a=p.getArray();
+  const trim=mat('Stainless'),black=finish(id==='range'?'Enamel dials':'Graphite gasket',0x282727,.41,.3);
+  const plates=[],hardware=[];
+  if(id==='range'){
+   for(let i=0;i<a.length;i+=3){
+    const y=a[i+1]/inch;
+    if(y>28.25&&y<33.8)a[i+2]=Math.min(a[i+2],10.97*inch);
+   }
+   plates.push(box(w-.08,5.91,.94,0,31.12,11.36,.19));
+   for(const x of [-9,-4.5,0,4.5,9]){
+    // Nickel bezels, black cylindrical grips and pale position marks.
+    plates.push(round(1.38,1.38,.26,0,0,0,32).rotateX(half).translate(x,31,11.92),
+     box(.092,.6,.08,x,31.58,13.19,.03),box(.09,.31,.07,x,32.67,11.85,.03));
+    hardware.push(round(1.07,1.15,1.13,0,0,0,32).rotateX(half).translate(x,31,12.61));
+   }
+   for(let j=-6;j<=6;j++)hardware.push(box(1.16,.13,.07,j*1.54,33.41,11.84,.035));
+  }else{
+   // Preserve the toe kick. Set the body behind the two full-width slabs.
+   for(let i=0;i<a.length;i+=3)a[i+2]=Math.min(a[i+2],10.67*inch);
+   hardware.push(box(w-.53,h-3.5,.7,0,(h+2.9)/2,10.83,.12));
+   for(const [bottom,top,y] of [[2.57,28.05,25.6],[28.36,h-.09,30.84]]){
+    plates.push(box(w-.13,top-bottom,1.6,0,(bottom+top)/2,11.86,.31),
+     rod([-10.9,y,13.42],[10.9,y,13.42],.37));
+    for(const x of [-10.4,10.4])plates.push(rod([x,y,12.54],[x,y,13.42],.31));
+   }
+  }
+  return [mesh(trim,...plates),mesh(black,...hardware)];
+ }
+ // Curtains follow the measured rod spans. The gathered top feeds into
+ // broader folds at the sill, with a relaxed weighted hem just above the floor.
+ linen.setDoubleSided(true);
+ const sheer=linen.clone().setName('Ivory voile').setDoubleSided(true)
+   .setAlphaMode('BLEND').setBaseColorFactor([1,.94,.85,.64]).setRoughnessFactor(.96);
+ const railFinish=finish('Blackened bronze',0x4a382a,.37,.68);
+ function drape(span,height,side,coverage){
+  const cycles=Math.max(4,Math.round(span*coverage/3.2));
+  const panel=new T.PlaneGeometry(1,1,cycles*8,16),pos=panel.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const t=.5-pos.getY(i),u=pos.getX(i)+.5;
+   const phase=2*Math.PI*cycles*u+.31*Math.sin(7*u+side)*t+.4*side;
+   const taper=1+.06*t-.052*Math.sin(t*Math.PI);
+   const x=side*(span*.5-span*coverage*u*taper);
+   const y=(height-1.1)*(1-t)+.33*t*t*(1+Math.cos(phase));
+   const z=(.68+.48*t)*Math.sin(phase)+.21*Math.sin(2*phase)+.29*t*Math.sin(5*u);
+   pos.setXYZ(i,x,y,z);
+  }
+  panel.computeVertexNormals();
+  return panel;
+ }
+ function curtain(span,h,fabric=sheer,coverage=.39){
+  const panels=mesh(fabric,drape(span,h,-1,coverage),drape(span,h,1,coverage));
+  const radius=span*.5+.8;
+  const bars=[rod([-radius,h-.75,0],[radius,h-.75,0],.38)];
+  for(const sign of [-1,1]){
+   const x=sign*(radius-1.8);
+   bars.push(rod([x,h-.75,-3.8],[x,h-.75,0],.29),
+    new T.SphereGeometry(.74,12,8).translate(sign*radius,h-.75,0));
+  }
+  return [panels,mesh(railFinish,...bars)];
+ }
+ const wide=curtain(74.54,95.13),narrow=curtain(35.78,95.1);
+ place('Decor Curtains',-114,10.5,1,Math.PI,...wide);
+ place('Decor Curtains 2',-114,10.5,126,Math.PI,...wide);
+ place('Decor Curtains 3',114,10.5,126,Math.PI,...wide);
+ place('Decor Curtains 4',-87.5,341.5,126,half,...narrow);
+ place('Decor Curtains 5',-87.5,428,126,half,...narrow);
+ place('Downstairs bath Curtain Win',89.6,427.9,36.5,-half,...curtain(35,44.1));
+ // Use opaque linen for the two sides of the downstairs shower.
+ place('Downstairs bath Curtain A',61.6,468.85,3,half,...curtain(16.5,77.6,linen,.47));
+ place('Downstairs bath Curtain B',76.7,447.6,3,0,...curtain(29,77.6,linen,.47));
  // Close the strip of visible sky between the fascia and porch ceiling.
  // These returns follow the measured front, east and west overhangs.
  scene.addChild(doc.createNode('Joinery soffit').setMesh(mesh(mat('Painted casings'),
@@ -267,6 +341,6 @@ export function detail(doc,objects,placed){
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat});
- return {throws};
+ return {throws,appliance};
 
 }

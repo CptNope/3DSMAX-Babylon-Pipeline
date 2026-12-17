@@ -158,6 +158,13 @@ const interior=(()=>{
             }
             if(mat.name==="Zinc roof")mat.albedoColor.set(.061,.062,.081);
             if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
+            if(mat.name==="Ivory voile"){
+                mat.albedoColor.set(2.25,1.89,1.43);
+                mat.bumpTexture=mat.bumpTexture?.clone()||null;
+                if(mat.bumpTexture)mat.bumpTexture.level=.16;
+                mat.twoSidedLighting=true;
+                mat.emissiveColor.set(.14,.115,.095);
+            }
             if(mat.name==="Terry cotton")mat.albedoColor.set(2.1,1.34,.76);
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
@@ -165,7 +172,7 @@ const interior=(()=>{
                 mat.emissiveTexture=mat.albedoTexture;
                 mat.emissiveColor.set(.38,.26,.12);
             }
-            if(mat.name==="Stainless"||mat.name==="Polished nickel")mat.environmentIntensity=1.85;
+            if(["Stainless","Polished nickel","Steel gas range","Brushed steel refrigerator"].includes(mat.name))mat.environmentIntensity=1.85;
             if(mat.name==="Dark walnut")mat.environmentIntensity=.6;
             if(["Natural linen","Ivory canvas","Linen cushions","Linen sofa","Stonewashed flax","Oatmeal wool"].includes(mat.name)){
                 mat.roughness=.91;
@@ -185,6 +192,7 @@ const interior=(()=>{
         // Preserve highlight detail on white siding lit by the exterior atlas.
         const siding=cladding.albedoColor.scale(.72);
         const porch=owner.materials.find(m=>m.name==="Veranda opal");
+        const pendant=owner.materials.find(m=>m.name==="Pleated pendant");
         const off=bulbs.clone(),coal=fire.clone();
         let pieces;
         document.addEventListener("bakechange",e=>{
@@ -192,6 +200,7 @@ const interior=(()=>{
             cladding.albedoColor.copyFrom(siding);
             if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
             porch.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.43,.27,.12]));
+            pendant.emissiveColor.set(...(lit?[1.46,.87,.36]:[.28,.19,.105]));
             for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){
                 bulbs.set(2.6,1.25,.48);fire.set(.014,.006,.002);

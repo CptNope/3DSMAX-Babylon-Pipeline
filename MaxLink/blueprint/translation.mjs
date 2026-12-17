@@ -37,6 +37,23 @@ export async function translateHouse(doc,data){
  await translate(doc,profiles,null,report,{glass:'light',textureSize:2048});
  if(report.converted!==profiles.length||report.warnings.length)throw Error(JSON.stringify(report.warnings));
  const materials=doc.getRoot().listMaterials(),car=materials.find(m=>m.getName()==='Azure SUV');
+ // Apply the measured stainless finish only where the generated atlas
+ // identifies metal. Leave the oven glass, grates and rubber seals alone.
+ const steel=materials.find(m=>m.getName()==='Stainless');
+ for(const name of ['Steel gas range','Brushed steel refrigerator']){
+  const mat=materials.find(m=>m.getName()===name);
+  mat.setNormalScale(.24);
+  const map=mat.getMetallicRoughnessTexture();
+  const {data,info}=await sharp(map.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  for(let i=0;i<data.length;i+=3){
+   const weight=clamp((data[i+2]-64)/175);
+   const blend=weight*.68;
+   data[i+1]=Math.round(data[i+1]*(1-blend)+255*steel.getRoughnessFactor()*blend);
+   data[i+2]=Math.round(data[i+2]*(1-blend)+255*steel.getMetallicFactor()*blend);
+  }
+  const raw={width:info.width,height:info.height,channels:3};
+  map.setImage(await sharp(data,{raw}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer());
+ }
  await paint(doc,car,profiles.find(p=>p.name==='Azure SUV'));
  // The clapboard map is a generated siding profile, not a color map.
  const siding=materials.find(m=>m.getName()==='Clapboard');
