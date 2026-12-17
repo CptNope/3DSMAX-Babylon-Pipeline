@@ -93,6 +93,14 @@ async function check(){
             await tap("#materialMode");
             assert.equal(await p.locator("#stock button").count(),24);
             await p.selectOption("#surfaceTarget","oak");
+            assert.equal(await p.textContent("#matchName"),"Natural oak");
+            assert.equal(await p.textContent("#finishName"),"Original");
+            await tap("#matchTry");
+            assert.equal(await p.textContent("#finishName"),"Natural oak");
+            await tap("#surfaceReset");
+            await tap("#matchNext");
+            assert.notEqual(await p.inputValue("#surfaceTarget"),"oak");
+            await p.selectOption("#surfaceTarget","oak");
             await p.fill("#stockSearch","indigo linen");
             assert.equal(await p.locator("#stock button:visible").count(),1);
             await tap("#surfaceKeep");
@@ -107,12 +115,13 @@ async function check(){
             assert.equal(await p.textContent("#finishName"),"Original");
             await p.goto(url+"?catalog#assets=materials");
             await p.waitForSelector('[data-finish="8"]');
+            await p.waitForFunction(()=>$("matchName").textContent==="Natural oak");
             assert.equal(await p.locator("#materialMode").getAttribute("aria-pressed"),"true");
             await p.goto(link);
             await p.waitForFunction(()=>$("finishName").textContent==="Indigo linen");
             assert.equal(await p.evaluate(()=>document.body.scrollWidth),width);
             assert.deepEqual(errors,[]);
-            console.log("PASS • layout, detailed models, filters, mapped finishes and share links at",width);
+            console.log("PASS • layout, automatic matches, filters, mapped finishes and share links at",width);
             await p.close();
         }
     }finally{await browser.close();}

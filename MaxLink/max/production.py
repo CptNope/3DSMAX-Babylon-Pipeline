@@ -1,5 +1,6 @@
 """Max-side adapters. Everything that touches the renderer runs only on explicit request."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import shutil
@@ -100,6 +101,16 @@ def _channels(rt,mat,connected,row,folder,files):
                 maps["normal"]=_normal(rt,tex,folder,files,float(amount))
                 continue
             entry=_bitmap(rt,tex,folder,files)
+            if role=="baseColor":
+                # Only a successfully staged diffuse map can supply a hint. Never
+                # forward the source filename, folder, arbitrary words or numbers.
+                stem=Path(str(_first(tex,"HDRIMapName","fileName",default=""))).stem
+                tokens=re.findall("[a-z]+",re.sub("([a-z])([A-Z])",r"\1 \2",stem).lower())
+                allowed=set("oak veneer wood timber floor flooring boards planks parquet smoked honey walnut "
+                            "linen fabric upholstery teal indigo navy cocoa marble limestone concrete terrazzo "
+                            "brick grass turf dry white red grey gray rose dark glass metal leather".split())
+                hint=" ".join(dict.fromkeys(t for t in tokens if t in allowed))
+                if hint: row["catalogHint"]=hint
             if role=="height": entry["scale"]=float(amount)/100
             maps[role]=entry
         except ValueError as e:
@@ -265,7 +276,7 @@ def bake_selection(rt,root):
             api.outputPath=old_path
 
 
-def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False,surface=None,quest=False,lod=False,assets=None):
+def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,transmission=False,surface=None,quest=False,lod=False,assets=None,catalog=False):
     """Node runs as a child process on the staged GLB, never inside the Max scene."""
     out=source.with_name("processed.glb")
     args=["node",str(root/"process.mjs"),str(source),str(out)]
@@ -275,6 +286,7 @@ def process_export(rt,root,source,selected,convert,sky,bakes,recover=False,trans
         profile_path=stage/"profile.json"
         profile_path.write_text(json.dumps(profile(rt,rt.selection if selected else rt.objects,stage if recover else None)),encoding="utf8")
         args.extend(["--materials",str(profile_path)])
+        if catalog: args.append("--catalog")
         if transmission: args.extend(["--glass","transmission"])
     if lod: args.append("--lod")
     if quest: args.append("--quest")

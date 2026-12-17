@@ -74,6 +74,7 @@ export async function processScene(source,destination,opts={}){
     if(opts.checkBakes)return checkBakes(doc,bytes,JSON.parse(fs.readFileSync(opts.checkBakes,'utf8')));
     const before=metrics(root,bytes.length);
     const report={before,converted:0,completeMaps:0,skyVertices:0,warnings:[]};
+    if(opts.catalog&&!opts.materials)throw Error('--catalog requires --materials with V-Ray profiles.');
     if(opts.materials)await translate(doc,JSON.parse(fs.readFileSync(opts.materials,'utf8')),
         dirname(opts.materials),report,opts);
     if(opts.surfaceBakes)await applySurfaceBakes(doc,bytes,JSON.parse(fs.readFileSync(opts.surfaceBakes,'utf8')),
@@ -116,12 +117,12 @@ export async function processScene(source,destination,opts={}){
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)){
     try{
         const {positionals,values}=parseArgs({allowPositionals:true,options:{
-            assets:{type:'string'},lod:{type:'boolean'},quest:{type:'boolean'},'texture-budget':{type:'string'},
+            assets:{type:'string'},catalog:{type:'boolean'},lod:{type:'boolean'},quest:{type:'boolean'},'texture-budget':{type:'string'},
             'check-bakes':{type:'string'},'surface-bakes':{type:'string'},
             glass:{type:'string'},'texture-size':{type:'string'},sky:{type:'boolean'},materials:{type:'string'},bakes:{type:'string'}}});
         values.checkBakes=values['check-bakes'];
         values.surfaceBakes=values['surface-bakes'];
-        if(positionals.length!==(values.checkBakes?1:2))throw Error('node process.mjs input.glb new.glb [--assets assets.json] [--sky] [--lod] [--quest] [--texture-budget 96] [--materials input.json] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json | --surface-bakes plan.json] or node process.mjs input.glb --check-bakes plan.json');
+        if(positionals.length!==(values.checkBakes?1:2))throw Error('node process.mjs input.glb new.glb [--assets assets.json] [--sky] [--lod] [--quest] [--texture-budget 96] [--materials input.json [--catalog]] [--glass light|transmission] [--texture-size 2048] [--bakes bakes.json | --surface-bakes plan.json] or node process.mjs input.glb --check-bakes plan.json');
         if(values['texture-budget']!=null)values.textureBudget=Number(values['texture-budget']);
         if(values['texture-size']!=null)values.textureSize=Number(values['texture-size']);
         const report=await processScene(positionals[0],positionals[1],values);

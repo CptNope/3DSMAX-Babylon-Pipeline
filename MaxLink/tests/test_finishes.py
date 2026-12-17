@@ -65,6 +65,38 @@ class Profiles(unittest.TestCase):
         self.assertEqual(mat["extensions"]["KHR_materials_clearcoat"]["clearcoatFactor"],.45)
         self.assertIn("baseColorTexture",mat["pbrMetallicRoughness"])
 
+    def test_catalog_hint_requires_recovery_and_omits_private_identifiers(self):
+        tex=self.connect()
+        path=self.folder/"Private-Project-480_SmokedOak_diffuse.png"
+        path.write_bytes(b"fixture")
+        tex.fileName=str(path)
+        self.assertNotIn("catalogHint",self.read(False))
+        row=self.read()
+        self.assertEqual(row["catalogHint"],"smoked oak")
+        self.assertNotIn("Private",json.dumps(row))
+        self.assertNotIn(str(self.folder),json.dumps(row))
+
+    @unittest.skipUnless(shutil.which("node") and (Path(__file__).resolve().parents[1]/"node_modules"/"sharp").is_dir(),
+                         "Install Node processing dependencies to test the catalog handoff")
+    def test_catalog_export_with_max_profile(self):
+        root=Path(__file__).resolve().parents[1]
+        source=self.folder/"sample.glb"
+        example.make(source)
+        self.mat.name="oak"
+        self.mat.reflection_metalness=0
+        self.mat.diffuse=color(90,53,26)
+        self.mat.selfIllumination=color(0,0,0)
+        self.rt.objects=[Obj(material=self.mat)]
+        dest,stats=process_export(self.rt,root,source,False,True,False,None,catalog=True)
+        match=stats["materials"][0]["catalog"]
+        self.assertEqual(match["label"],"Natural oak")
+        self.assertTrue(match["embedded"])
+        doc=glb_header(dest)
+        mat=next(m for m in doc["materials"] if m["name"]=="oak")
+        self.assertIn("baseColorTexture",mat["pbrMetallicRoughness"])
+        self.assertIn("normalTexture",mat)
+        self.assertNotIn(str(self.folder),json.dumps(stats))
+
     def test_material_properties(self):
         row=self.read()
         self.assertEqual(row["metalness"],.4)

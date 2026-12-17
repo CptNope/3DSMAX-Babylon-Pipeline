@@ -8,6 +8,7 @@ import validator from 'gltf-validator';
 import {NodeIO,Document} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {processScene} from '../process.mjs';
+import textures from '../site/textures.js';
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'maxlink-processor-'));
 after(()=>fs.rmSync(dir,{recursive:true,force:true}));
@@ -112,6 +113,52 @@ async function pixels(texture){
     const sharp=(await import('sharp')).default;
     return [...await sharp(texture.getImage()).raw().toBuffer()];
 }
+test('catalog resolves names, ignores bitmap multipliers and refuses uncertain families',()=>{
+    const match=(name,opts={})=>textures.match({name,uv:true,metallic:0,...opts});
+    for(const [name,id] of [['VRayMtl_SmokedOak.002',9],['Oak floor 05',11],['dark oak planks',12],
+        ['Navy linen',15],['Rose marble',19],['red_brick',20],['DryGrass',23],['Paint Sage',2],
+        ['Cast Concrete',6],['Terrazzo 01',7]])assert.equal(match(name).id,id,name);
+    assert.equal(match('Material 008',{hint:'honey oak'}).id,10);
+    assert.equal(match('oak',{rgb:[.08,.03,.01]}).id,9);
+    assert.equal(match('oak',{rgb:[.08,.03,.01],textured:true}).id,8);
+    assert.equal(match('marble',{roughness:.55}).id,18);
+    assert.equal(match('Cedar').direct,false);
+    assert.equal(match('oak',{rgb:[0,1,0]}).direct,false);
+    for(const name of ['soaked','Oak Glass','Oak / Marble','Oak Metal','Wood laminate','Material #25'])
+        assert.equal(match(name),null,name);
+    assert.equal(match('oak',{uv:false}),null);
+    assert.equal(match('oak',{metallic:.5}),null);
+    assert.equal(match('Chalk paint',{uv:false}).id,4);
+});
+test('catalog is advisory by default and embeds a real CC0 pair only on request',async()=>{
+    const oak={...basic,metalness:0,linearRGB:[.35,.21,.1],glossiness:.52};
+    const [plain,r]=await translateFixture('suggestions',[oak]);
+    assert.equal(r.materials[0].catalog.label,'Natural oak');
+    assert.equal(find(plain).getBaseColorTexture(),null);
+    const [filled,result]=await translateFixture('autofill',[oak],{catalog:true,textureSize:512});
+    assert.equal(result.materials[0].catalog.embedded,true);
+    assert.equal(result.mapsAdded,2);
+    const m=find(filled);
+    assert.equal(m.getBaseColorTexture().getMimeType(),'image/jpeg');
+    assert.equal(m.getNormalTexture().getMimeType(),'image/jpeg');
+    assert.equal(m.getNormalScale(),.65);
+    assert.equal(m.getRoughnessFactor(),.48);
+    assert.deepEqual(fs.readFileSync(sample),original);
+    const baseColor=await imageData('authored.png',[45,87,28]);
+    const [kept,report]=await translateFixture('prefer-authored',[{...oak,maps:{baseColor}}],{catalog:true});
+    assert.deepEqual(await pixels(find(kept).getBaseColorTexture()),[45,87,28]);
+    assert.equal(report.materials[0].catalog.embedded,undefined);
+    assert.equal(report.materials[0].catalog.reason,'Map color');
+    const dark=await imageData('brown.png',[82,49,26]);
+    const [,tinted]=await translateFixture('dark-map',[{...oak,maps:{baseColor:dark}}]);
+    assert.equal(tinted.materials[0].catalog.id,9);
+    const [blocked]=await translateFixture('blocked-catalog',[{...oak,blocked:{baseColor:'bake'}}],{catalog:true});
+    assert.equal(find(blocked).getBaseColorTexture(),null);
+    const [skipped,info]=await translateFixture('skip-matches',[oak,oak,{...oak,name:'clay',skip:'unsupported'}],{catalog:true});
+    assert.ok(info.materials.every(row=>row.catalog===null));
+    assert.equal(find(skipped).getNormalTexture(),null);
+    await assert.rejects(processScene(sample,file('no-profile.glb'),{catalog:true}),/requires --materials/);
+});
 test('packs linear gloss/metal bytes, shares identical maps and carries UV tiling',async()=>{
     const glossiness=await imageData('gloss.png',[15,0,0,200,0,0]);
     const metalness=await imageData('metal.png',[42,0,0]);

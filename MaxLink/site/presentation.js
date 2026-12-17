@@ -5,6 +5,35 @@ const presentation=(()=>{
     const maxViews=40;
     let fixed=[],personal=[],index=0,animation=null,selected="",shade=-1,comparing=false;
     let materials=new Map(),key="",shareTimer,basePose,paused=false;
+    let suggestions=new Map();
+    const normalized=name=>name.trim().toLowerCase();
+    function matchFinishes(data){
+        suggestions=new Map();
+        const records=new Map(),duplicates=new Set(),names=new Set();
+        for(const row of data.processing?.materials||[]){
+            const name=normalized(row.name);
+            records.set(name,records.has(name)?null:row);
+        }
+        for(const name of materials.keys()){
+            const key=normalized(name);
+            if(names.has(key))duplicates.add(key);
+            names.add(key);
+        }
+        for(const [name,mat] of materials){
+            const key=normalized(name),r=mat.ref;
+            if(!key||duplicates.has(key)||r.transparencyMode>0||r.emissiveTexture||
+                r.emissiveColor?.asArray().some(v=>v>0))continue;
+            const row=records.get(key);
+            if(row===null)continue;
+            // Prefer the original V-Ray profile over the exported bitmap multiplier.
+            // An explicit null means the processor rejected this target.
+            const pick=row&&Object.hasOwn(row,"catalog")?row.catalog:textures.match({
+                name,uv:mat.uv,rgb:mat.original.asArray(),metallic:mat.saved.metallic,
+                roughness:mat.saved.roughness,textured:!!mat.saved.albedoTexture});
+            if(!pick||!Number.isInteger(pick.id)||!textures.catalog[pick.id]||(!mat.uv&&pick.id>=colors.length))continue;
+            suggestions.set(name,{...pick,label:textures.catalog[pick.id][0],profile:!!row?.catalog});
+        }
+    }
     let kept=new Map(),finishKey="",bindings=new Map();
     // Snapshots and share links always use human-readable names. Live projects
     // keep a private assignment key, including while a finish is absent.
@@ -274,6 +303,7 @@ const presentation=(()=>{
             [...bindings].find(([,id])=>id===prior)?.[0];
         const option=first?data.review?.shade:comparing?-1:shade;
         bindFinishes(preferred,option);
+        matchFinishes(data);
         $("share").hidden=!data.static;
         $("tour").hidden=$("reviewActions").hidden=false;
         rebuild();
@@ -403,7 +433,7 @@ const presentation=(()=>{
         shade=id;comparing=false;finish(true);
     }
     return {init,load,tick,stop,visit,currentPose,apply,valid,views,viewURL,running:()=>!!animation,
-        selectMaterial,preview,finishChoice:()=>comparing?-1:shade,
+        selectMaterial,preview,finishChoice:()=>comparing?-1:shade,matchFinishes,suggestions:()=>suggestions,
         materialName:ref=>materials.get(ref?.name)?.ref===ref&&ref?ref.name:null,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();

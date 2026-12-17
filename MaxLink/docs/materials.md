@@ -4,6 +4,26 @@
 
 Start with a wall panel, a pane of glass and a brushed metal handle. Give each material a unique name. Save a V-Ray reference still from the same camera at a known exposure. Check the grain direction, highlight width and color of the glazing before exporting a building.
 
+## Automatic catalog matching
+
+[Open the Garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials&material=oak&finish=-1). Choose **Assets → Materials**. Select a material or tap its surface. **Try** previews the suggested finish, **Original** restores the exported finish, and the arrow advances to the next suggestion. **Keep finishes** retains choices as you change targets. Existing manual choices stay in control during sync.
+
+With **Translate V-Ray materials + optimize** enabled, MaxLink matches each uniquely named VRayMtl to its exported material. It looks for a recognizable family in the name, then ranks catalog variations using the diffuse color and reflection roughness. Glossiness is converted to roughness when needed. For an existing base map it can sample the average color of an embedded JPEG or PNG. It uses the same catalog offline and in the viewer.
+
+| Example source | Suggested result | Export behavior |
+| --- | --- | --- |
+| SmokedOak_02 | Smoked oak | Eligible for automatic fill when untextured and close in color |
+| Navy linen | Indigo linen | Preserves an existing fabric map |
+| Limestone | Marble alternative | Review only |
+| Oak / Marble | No suggestion | Conflicting families |
+| Polished brass | No suggestion | Preserves the metal |
+
+**Fill untextured V-Ray finishes from CC0 catalog** is optional and starts off. Enable it in Max and sync to embed matched base-color and normal images in the staged GLB. The processor retains translated roughness, uses the existing UV scale and shares repeated catalog images. Clear the checkbox and sync again to undo that export choice. In the viewer, **Original** always means the current GLB.
+
+Automatic fill requires a close match to a mapped finish, normals and UV channel 1 on every primitive. It skips existing base, normal and metallic-roughness textures, connected or blocked channels, vertex colors, glass, metal, emissive surfaces, ambiguous identities and bake runs. Generated textures, paint and similar alternatives remain manual previews. See **Export review → Material translation** for the result. The CLI equivalent is `node process.mjs input.glb output.glb --materials profiles.json --catalog`.
+
+Matching runs locally. Bitmap recovery can additionally supply recognized words from an approved diffuse filename. Source paths and filenames are excluded from the match report. Ordinary snapshots omit that private report and can still suggest from the exported material names and properties. The [CC0 terms](../collection.txt) cover the catalog assets. A match leaves other embedded images and model rights unchanged. Verify those separately before publishing.
+
 ## Restore bitmap tiling from a VRMAT
 
 If a fabric shows giant individual stitches, check the V-Ray bitmap's repeat settings before increasing texture resolution. For an existing GLB with a correctly embedded image and missing repeat settings, run this command from MaxLink before publishing a new snapshot.

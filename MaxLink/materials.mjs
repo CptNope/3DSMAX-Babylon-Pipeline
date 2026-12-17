@@ -4,6 +4,9 @@ import {KHRMaterialsIOR,KHRMaterialsTransmission,KHRMaterialsClearcoat,
 import {unweldPrimitive} from '@gltf-transform/functions';
 import {generateTangents} from 'three/examples/jsm/libs/mikktspace.module.js';
 import {mapWriter} from './material-maps.mjs';
+import {collection} from './collection.mjs';
+import textures from './site/textures.js';
+import sharp from 'sharp';
 
 const key=s=>s.trim().toLowerCase();
 const unit=x=>Number.isFinite(x)&&x>=0&&x<=1;
@@ -82,10 +85,45 @@ function glazing(doc,m,r,mode,done){
         done.push('lightweight glass');
     }
 }
-export async function translate(doc,records,folder,report,{glass='light',textureSize}={}){
+// Sample only already embedded JPEG/PNG pixels, once per texture. A failed
+// thumbnail is nonfatal and never causes a read from an authoring path.
+async function mapColor(m,cache){
+    const tex=m.getBaseColorTexture(),bytes=tex?.getImage();
+    if(!bytes||bytes.length>32*1024*1024||!['image/jpeg','image/png'].includes(tex.getMimeType()))return;
+    if(!cache.has(tex)){
+        try{
+            const pixel=await sharp(bytes,{limitInputPixels:16777216}).removeAlpha()
+                .toColourspace('srgb').resize(1,1,{fit:'fill'}).raw().toBuffer();
+            cache.set(tex,Array.from(pixel,x=>textures.linear(x/255)));
+        }catch{cache.set(tex,null);}
+    }
+    return cache.get(tex)?.map((c,i)=>c*m.getBaseColorFactor()[i]);
+}
+function catalogWriter(doc,textureSize){
+    let files;
+    const cache=new Map();
+    async function image(name){
+        if(!cache.has(name)){
+            files??=collection();
+            let bytes=Buffer.from(files[name+'.jpg'],'base64');
+            if(textureSize&&textureSize<768)bytes=await sharp(bytes).resize(textureSize).jpeg({quality:90}).toBuffer();
+            cache.set(name,doc.createTexture('MaxLink '+name).setMimeType('image/jpeg').setImage(bytes));
+        }
+        return cache.get(name);
+    }
+    return async(m,id)=>{
+        const [,,base,tint]=textures.catalog[id];
+        const factor=textures.tintRGB(tint).map(textures.linear);
+        m.setBaseColorTexture(await image(base)).setBaseColorFactor([...factor,1]);
+        m.setNormalTexture(await image(base+'-n')).setNormalScale(.65);
+    };
+}
+
+export async function translate(doc,records,folder,report,{glass='light',textureSize,catalog=false,bakes,surfaceBakes}={}){
     if(!Array.isArray(records))throw Error('Material profile must be an array.');
     if(!['light','transmission'].includes(glass))throw Error('Choose light or transmission glass.');
     const write=mapWriter(doc,folder,textureSize);
+    const fill=catalogWriter(doc,textureSize),averages=new Map();
     const targets=new Map(),usage=new Map(),counts=new Map();
     report.materials=[];
     report.mapsAdded=0;
@@ -105,7 +143,8 @@ export async function translate(doc,records,folder,report,{glass='light',texture
         const name=key(r.name),hits=targets.get(name)||[],m=hits[0];
         const applied=[],kept=[],notes=[];
         const warn=text=>{notes.push(text);report.warnings.push(r.name+' • '+text);};
-        report.materials.push({name:r.name,applied,kept,notes});
+        const record={name:r.name,applied,kept,notes,catalog:null};
+        report.materials.push(record);
         if(!name||counts.get(name)!==1||hits.length!==1){warn('no unique material match');continue;}
         const special=m.listExtensions().find(e=>!['KHR_materials_ior','KHR_materials_clearcoat',
             'KHR_materials_specular','KHR_materials_emissive_strength'].includes(e.extensionName));
@@ -166,6 +205,28 @@ export async function translate(doc,records,folder,report,{glass='light',texture
             }
         }
         optics(doc,m,r,applied);
+        const primitives=usage.get(m);
+        const uv=primitives.every(p=>p.getAttribute('TEXCOORD_0'));
+        const textured=!!(m.getBaseColorTexture()||slots.baseColor||blocked.baseColor);
+        if(!r.glass&&!r.emission&&!m.getEmissiveTexture()&&!m.getEmissiveFactor().some(v=>v>0)&&
+           !slots.metalness&&!blocked.surface&&m.getBaseColorFactor()[3]===1){
+            const params={name:r.name,hint:r.catalogHint,uv,textured,
+                rgb:r.linearRGB,metallic:r.metalness,roughness:r.useRoughness?r.glossiness:1-r.glossiness};
+            record.catalog=textures.match(params);
+            if(record.catalog&&m.getBaseColorTexture()){
+                const mapRGB=await mapColor(m,averages);
+                if(mapRGB)record.catalog=textures.match({...params,mapRGB});
+            }
+        }
+        const pick=record.catalog;
+        if(catalog&&pick?.direct&&textures.catalog[pick.id][2]&&!textured&&!m.getNormalTexture()&&
+           !m.getMetallicRoughnessTexture()&&!Object.keys(slots).length&&!Object.keys(blocked).length&&
+           !bakes&&!surfaceBakes&&primitives.every(p=>p.getAttribute('NORMAL')&&!p.getAttribute('COLOR_0'))){
+            await fill(m,pick.id);
+            pick.embedded=true;
+            applied.push('catalog base color and normal');
+            report.mapsAdded+=2;
+        }
         if(applied.length)report.converted++;
     }
 }

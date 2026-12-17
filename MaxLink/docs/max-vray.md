@@ -56,6 +56,7 @@ Leave processing off for the first export. To use them, follow the [geometry, ma
 | Optimize textures for Quest | Limit output texture sizes and estimate GPU memory. With adaptive geometry enabled, simplify eligible near meshes too. |
 | Plan surface bakes | [Check UVs and plan rendering](surface-baking.md) for the selection or, when empty, the scene. Confirm before rendering and syncing the full model. |
 | Translate V-Ray materials + optimize | Apply [PBR translation](materials.md) during a staged export. |
+| Fill untextured V-Ray finishes from CC0 catalog | Embed [close catalog matches](materials.md#automatic-catalog-matching) during translation. Leave off to review suggestions only. |
 | Recover missing maps from local PNG/JPEG files | Read referenced files from a trusted scene and fill supported texture slots. |
 | Use transmission glass | Try glTF transmission for plain thin glass. Test performance on the target device. |
 | Review materials and proxies | Scans the chosen scope, lists potential issues and counts VRayMtl materials for comparison. |

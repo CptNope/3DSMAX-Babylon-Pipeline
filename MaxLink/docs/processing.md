@@ -29,6 +29,7 @@ Open the local preview. Compare the output report and inspect the result in Orbi
 | Keep the original preview path | Leave processing off | Drop the exported GLB directly in incoming |
 | Reduce repeated vertex data | Optimize static geometry | `node process.mjs source.glb compact.glb` |
 | [Translate V-Ray finishes](materials.md) | Translate V-Ray materials + optimize | Add `--materials profile.json` |
+| [Fill untextured finishes](materials.md#automatic-catalog-matching) | Fill untextured V-Ray finishes from CC0 catalog | Add `--catalog` with `--materials` |
 | Add inexpensive ambient shading | Bake sky visibility + optimize | Add `--sky` |
 | Embed completed V-Ray output | Bake selected V-Ray complete maps and sync | Add `--bakes bakes.json` |
 

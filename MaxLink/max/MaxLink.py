@@ -23,7 +23,7 @@ def diagnostics(selected):
     nodes=list(rt.selection if selected else rt.objects)
     return review_tools["scan"](rt,nodes)
 
-def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None,reuse=True,quest=False,lod=False):
+def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bakes=None,recover=False,transmission=False,plan=None,reuse=True,quest=False,lod=False,catalog=False):
     started=time.perf_counter()
     sources,issues=diagnostics(selected)
     choices=[c for c in rt.exporterPlugin.classes if "gltf" in str(c).lower()]
@@ -69,7 +69,7 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         stats=None
         if optimize or convert or sky or bakes or surface or quest or lod or cache.stale or assets:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest,lod,assets)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest,lod,assets,catalog)
             if surface or cache.stale: stats["bakeCache"]=cache.report()
             issues=stats["warnings"]+issues
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
@@ -94,6 +94,9 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+        if stats and stats.get("materials"):
+            matches=[row["catalog"] for row in stats["materials"] if row.get("catalog")]
+            message+=f"\nCatalog • {len(matches)} suggested, {sum(bool(m.get('embedded')) for m in matches)} embedded."
         if stats and stats.get("assets"):
             assets=stats["assets"]
             message+=f"\nWeb assets • {assets['replaced']} replaced, {assets['placed']} placed."
@@ -136,14 +139,16 @@ class Panel(W.QDialog):
         layout.addWidget(self.edits)
         self.optimize=W.QCheckBox("Optimize static geometry")
         self.convert=W.QCheckBox("Translate V-Ray materials + optimize")
+        self.catalog=W.QCheckBox("Fill untextured V-Ray finishes from CC0 catalog")
+        self.catalog.setToolTip("Embed clear matches in the web copy. Existing maps and bake exports are preserved. Review suggestions in Assets → Materials.")
         self.recover=W.QCheckBox("Recover missing maps from local PNG/JPEG files")
         self.recover.setToolTip("Read direct bitmap files referenced by this scene and embed recovered channels. Use only with trusted scenes.")
         self.transmission=W.QCheckBox("Use transmission glass (higher GPU cost)")
-        for setting in (self.recover,self.transmission):
+        for setting in (self.recover,self.transmission,self.catalog):
             setting.setEnabled(False)
             self.convert.toggled.connect(setting.setEnabled)
         self.sky=W.QCheckBox("Bake sky visibility + optimize")
-        for check in (self.optimize,self.convert,self.recover,self.transmission,self.sky): layout.addWidget(check)
+        for check in (self.optimize,self.convert,self.catalog,self.recover,self.transmission,self.sky): layout.addWidget(check)
         self.lod=W.QCheckBox("Adaptive geometry for furniture and planting")
         self.lod.setToolTip("Use LOD_ for custom objects and Detail_ for small decorations. Quest also simplifies eligible close geometry.")
         layout.addWidget(self.lod)
@@ -381,7 +386,7 @@ class Panel(W.QDialog):
         try: self.note.setPlainText(send(self.selection.isChecked(),prompt,self.optimize.isChecked(),
                                          self.convert.isChecked(),self.sky.isChecked(),recover=self.recover.isChecked(),
                                          transmission=self.transmission.isChecked(),reuse=self.reuse.isChecked(),
-                                         quest=self.quest.isChecked(),lod=self.lod.isChecked()))
+                                         quest=self.quest.isChecked(),lod=self.lod.isChecked(),catalog=self.convert.isChecked() and self.catalog.isChecked()))
         except Exception as e:
             traceback.print_exc()
             self.note.setPlainText(str(e))

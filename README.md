@@ -70,7 +70,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Make a walkthrough video | [Edit camera sequence](MaxLink/docs/visuals.md#build-a-camera-sequence) | Reorder saved views and adjust holds, cuts or camera moves. Record the canvas in a supported browser. |
 | Compare options | [Name alternatives in Max](MaxLink/docs/design.md#prepare-design-alternatives) | Switch geometry while keeping one camera. All options are downloadable in the same GLB. |
 | Check afternoon shade | Set the date, coordinates, UTC offset and north in **Sun** | Play through a day or drag the time slider for a visual shadow study. |
-| Try finishes | [Assets → Materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) | Search 24 finishes, select a surface and share a view with the chosen finish. |
+| Try finishes | [Assets → Materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) | Review [automatic V-Ray matches](MaxLink/docs/materials.md#automatic-catalog-matching), search 24 finishes and share a view with the chosen finish. |
 | Collect comments | Select **Add pin** and tap a surface | Save a camera and note locally. Exchange notes as a separate file for the same model revision. |
 | Check room layouts | [Open Plan](MaxLink/docs/inspection.md) and select a level | Adjust the cut height, measure a clearance or tap a named floor to start walking there. |
 | Explain building assemblies | Use Section or Explode | Cut along any world axis or separate parts vertically by level. Done restores the model. |

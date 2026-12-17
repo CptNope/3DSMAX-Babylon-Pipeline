@@ -210,10 +210,11 @@ function paint(data,action){
             hint.textContent="The translation report precedes baking. Baked finishes override the listed channels on their target objects.";
             list.append(hint);
         }
-        for(const {name,applied,kept,notes} of job.materials){
+        for(const {name,applied,kept,notes,catalog} of job.materials){
             const p=document.createElement("p");
             p.textContent=[name,applied.length?applied.join(", "):"Exporter material",
-                kept.length?"Kept "+kept.join(", "):"",...notes].filter(Boolean).join(" · ");
+                kept.length?"Kept "+kept.join(", "):"",catalog?
+                    (catalog.embedded?"Embedded ":catalog.direct?"Suggested ":"Alternative ")+catalog.label:"",...notes].filter(Boolean).join(" · ");
             list.append(p);
         }
         $("notes").append(list);
@@ -381,6 +382,7 @@ async function poll(){
             try{await load(data);}finally{busy=false;}
         }else if(data.reportRevision!==current.reportRevision){
             current=data;paint(data,"Report updated");
+            presentation.matchFinishes(data);library.refreshMatches();
         }
         if(!follow||navigating)return;
         $("sync").textContent=data.static?"Snapshot":status.error?"Check export":"Watching folder";

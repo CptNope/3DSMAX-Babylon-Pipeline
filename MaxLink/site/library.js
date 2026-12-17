@@ -93,12 +93,31 @@ const library=(()=>{
         }));
         filter();
     }
+    function refreshMatches(){
+        if(!surfaces)return;
+        const choices=presentation.suggestions(),name=$("material").value,pick=choices.get(name);
+        const index=[...choices.keys()].indexOf(name),choice=presentation.finishChoice();
+        $("catalogMatch").hidden=!choices.size;
+        $("matchNext").hidden=choices.size===1&&!!pick;
+        $("matchNext").textContent=(index<0?"Show":(index+1)+"/"+choices.size)+" →";
+        $("matchTry").hidden=!pick;
+        $("matchName").textContent=pick?.label||choices.size+(choices.size===1?" suggestion":" suggestions");
+        $("matchReason").textContent=!pick?"No match here":pick.embedded?"In the export":
+            pick.direct?(pick.profile?"V-Ray":"Match")+" · "+pick.reason:"Similar finish";
+        if(pick){
+            const selected=choice===pick.id,embedded=pick.embedded&&choice<0;
+            $("matchTry").disabled=selected||embedded;
+            $("matchTry").textContent=embedded?"In use":selected?"Applied":"Try";
+            $("matchTry").title="Preview "+pick.label+" on "+name;
+        }
+    }
     function syncSurface(){
         const target=$("surfaceTarget"),choice=presentation.finishChoice(),missing=!target.options.length;
         target.value=$("material").value;
         $("surfaceKeep").checked=$("retain").checked;
         $("surfaceKeep").disabled=target.disabled=missing;
         $("surfaceReset").disabled=missing||choice<0;
+        refreshMatches();
         for(const b of $("stock").children){
             const id=Number(b.dataset.finish);
             b.disabled=missing||($("texture").disabled&&id>=5);
@@ -394,6 +413,16 @@ const library=(()=>{
         $("stockSearch").oninput=$("stockCategory").onchange=filter;
         $("stockReset").onclick=()=>{$("stockSearch").value=$("stockCategory").value="";filter();};
         $("surfaceTarget").onchange=e=>{presentation.selectMaterial(e.target.value);syncSurface();};
+        $("matchTry").onclick=()=>{
+            const pick=presentation.suggestions().get($("material").value);
+            if(pick){presentation.preview(pick.embedded?-1:pick.id);syncSurface();}
+        };
+        $("matchNext").onclick=()=>{
+            const names=[...presentation.suggestions().keys()];
+            if(!names.length)return;
+            presentation.selectMaterial(names[(names.indexOf($("material").value)+1)%names.length]);
+            syncSurface();
+        };
         $("surfaceReset").onclick=()=>{presentation.preview(-1);syncSurface();};
         $("surfaceKeep").onchange=e=>{
             $("retain").checked=e.target.checked;
@@ -530,5 +559,5 @@ const library=(()=>{
         for(const mesh of placed.values())generator.addShadowCaster(mesh,true);
         for(const {mesh} of replaced.values())generator.addShadowCaster(mesh,true);
     }
-    return {init,load,close,cast,suspend,render,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
+    return {init,load,close,cast,suspend,render,refreshMatches,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
 })();

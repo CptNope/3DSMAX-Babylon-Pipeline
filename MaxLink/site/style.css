@@ -23,6 +23,18 @@ body.arranging #panel,body.arranging #tools,body.arranging #more{display:none}
 .stockInfo{display:flex;justify-content:space-between;align-items:center;color:#506369;font-size:12px;margin:7px 0}
 .stockInfo a{color:var(--teal);text-underline-offset:3px}
 #surfaceFields label{gap:6px}
+#catalogMatch{display:flex;align-items:center;gap:5px;margin-top:6px;padding:5px 0;border-block:1px solid #d2dddf}
+#matchInfo{min-width:0;flex:1;line-height:1.3}
+#matchInfo>*{display:block}
+#matchReason{color:#506369;font-size:12px}
+#matchName{font-size:14px;overflow-wrap:anywhere}
+#library #matchTry{padding-inline:12px;background:var(--teal);color:white;border-radius:5px}
+#library #matchNext{color:var(--teal);padding-inline:4px;white-space:nowrap}
+#library:has(#surfaceFields:not([hidden]) #catalogMatch:not([hidden])) #stock{max-height:clamp(155px,calc(100dvh - 475px),605px)}
+@media(max-width:950px){
+ #catalogMatch{margin:3px 0;padding:1px 0}
+ #library #catalogMatch button{min-height:38px}
+}
 #library #surfaceFields .assetLine{justify-content:space-between;margin-top:2px}
 #library #surfaceKeep{min-height:0;accent-color:var(--teal)}
 #surfaceReset,#stockReset{color:var(--teal)}
