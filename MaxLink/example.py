@@ -50,10 +50,17 @@ def make(path,shift=0,earlier=False,bake_table=False,dense=False,garden=False):
             roughnessFactor=.22 if name in ("pool","glass") else .83,metallicFactor=0),
             alphaMode="BLEND" if name=="glass" else "OPAQUE"))
     def block(name,m,x,y,z,w,h,d,round=False,angle=0):
-        key=(m,round)
+        # The oak fins and cabinet panels share a finish. Every face gets
+        # one UV unit per meter so they can use the same physical tile size.
+        key=(m,round,w,h,d) if m=="oak" and not round else (m,round)
         if key not in meshes:
             meshes[key]=len(doc["meshes"])
-            doc["meshes"].append(dict(name=m,primitives=[dict(attributes=leaf if round else cube,material=list(palette).index(m))]))
+            attrs=leaf if round else cube
+            if m=="oak" and not round:
+                spans=[(d,h),(w,d),(w,h)]
+                coords=[(u*spans[i//6%3][0],v*spans[i//6%3][1]) for i,(u,v) in enumerate(uv)]
+                attrs=dict(cube,TEXCOORD_0=stream(coords))
+            doc["meshes"].append(dict(name=m,primitives=[dict(attributes=attrs,material=list(palette).index(m))]))
         i=len(doc["nodes"])
         doc["scenes"][0]["nodes"].append(i)
         # Keep revision hashes stable across small platform differences in sin/cos.

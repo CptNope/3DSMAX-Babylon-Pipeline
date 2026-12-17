@@ -28,12 +28,23 @@ body.arranging #panel,body.arranging #tools,body.arranging #more{display:none}
 #matchInfo>*{display:block}
 #matchReason{color:#506369;font-size:12px}
 #matchName{font-size:14px;overflow-wrap:anywhere}
+#scaleStatus{font-size:12px;color:#325a62;line-height:1.35;padding:2px 0 4px}
+#scaleStatus[data-review=true]{color:#985117}
+#library #matchRemember,#library #surfaceReset{padding-inline:4px;color:var(--teal)}
+#library #surfaceFields label{font-size:13px;white-space:nowrap}
+#library #surfaceFields .assetLine{flex-wrap:wrap;gap:3px}
+#library #surfaceTarget{min-width:70px}
 #library #matchTry{padding-inline:12px;background:var(--teal);color:white;border-radius:5px}
 #library #matchNext{color:var(--teal);padding-inline:4px;white-space:nowrap}
-#library:has(#surfaceFields:not([hidden]) #catalogMatch:not([hidden])) #stock{max-height:clamp(155px,calc(100dvh - 475px),605px)}
+#library:has(#surfaceFields:not([hidden]) #catalogMatch:not([hidden])) #stock{max-height:clamp(155px,calc(100dvh - 505px),605px)}
 @media(max-width:950px){
  #catalogMatch{margin:3px 0;padding:1px 0}
  #library #catalogMatch button{min-height:38px}
+ #library #matchRemember{min-height:34px}
+ #library:has(#surfaceFields:not([hidden])) #stock button[data-finish]{padding-bottom:1px}
+ #library #surfaceFields:not([hidden]) ~ #stock .sample{height:43px}
+ #library:has(#surfaceFields:not([hidden])) #assetModes{margin-bottom:2px}
+ #library:has(#surfaceFields:not([hidden])) .stockInfo{margin-block:2px}
 }
 #library #surfaceFields .assetLine{justify-content:space-between;margin-top:2px}
 #library #surfaceKeep{min-height:0;accent-color:var(--teal)}

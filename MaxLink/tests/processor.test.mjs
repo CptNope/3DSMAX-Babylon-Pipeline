@@ -130,6 +130,50 @@ test('catalog resolves names, ignores bitmap multipliers and refuses uncertain f
     assert.equal(match('oak',{metallic:.5}),null);
     assert.equal(match('Chalk paint',{uv:false}).id,4);
 });
+test('world-space UV measurement handles mirrored UVs, parent scale, skew and conflicting instances',()=>{
+    const panel={pos:[0,0,0,2,0,0,2,1,0,0,1,0],indices:[0,1,2,0,2,3],
+        uv:[1,0,0,0,0,1,1,1],matrix:[0,2,0,0,-3,0,0,0,0,0,1,0,25,100,0,1]};
+    const fit=textures.fit(textures.measure([panel]),20);
+    assert.deepEqual(fit.meters,[4,3]);
+    assert.deepEqual(fit.scale,[1.33333,1]);
+    assert.equal(textures.measure([panel,{...panel,matrix:panel.matrix.map(v=>2*v)}]).state,'mixed');
+    assert.equal(textures.measure([{...panel,uv:null}]).state,'missing');
+    assert.equal(textures.measure([{...panel,uv:Array(8).fill(0)}]).state,'collapsed');
+    assert.equal(textures.measure([{...panel,uv:[0,0,1,0,2,1,1,1]}]).state,'skew');
+    assert.equal(textures.match({name:'oak',uv:true}).confidence,'Medium');
+    assert.equal(textures.match({name:'smoked oak',uv:true}).confidence,'High');
+    assert.equal(textures.match({name:'cedar',uv:true}).confidence,'Similar');
+});
+test('flat panels can acquire missing UVs without modifying source or guessing curved and mixed mappings',async()=>{
+    const row={...basic,name:'Natural oak',metalness:0,linearRGB:[.35,.21,.1],glossiness:.52};
+    for(const mode of ['plane','curved','mixed','collapsed','authored']){
+        const doc=new Document(),buf=doc.createBuffer(),scene=doc.createScene();
+        const data=(type,list)=>doc.createAccessor().setBuffer(buf).setType(type).setArray(Float32Array.from(list));
+        const p=doc.createPrimitive().setMaterial(doc.createMaterial(row.name))
+            .setAttribute('POSITION',data('VEC3',[0,0,0,1,0,0,0,1,0,0,1,0,1,0,0,1,1,mode==='curved'?.3:0]))
+            .setAttribute('NORMAL',data('VEC3',Array(6).fill([0,0,1]).flat()));
+        if(['mixed','authored','collapsed'].includes(mode))p.setAttribute('TEXCOORD_0',
+            data('VEC2',mode==='collapsed'?Array(12).fill(0):[0,0,1,0,0,1,0,1,1,0,1,1]));
+        const mesh=doc.createMesh('panel').addPrimitive(p),parent=doc.createNode().setScale([3.66,1.83,1]);
+        scene.addChild(parent.addChild(doc.createNode().setMesh(mesh)));
+        if(mode==='mixed')scene.addChild(doc.createNode().setMesh(mesh));
+        const src=file('input-'+mode+'.glb'),bytes=Buffer.from(await io.writeBinary(doc));
+        fs.writeFileSync(src,bytes);
+        const [out,r]=await translateFixture('scale-'+mode,[row],{catalog:true},src);
+        const m=find(out,row.name),entry=r.materials[0];
+        assert.deepEqual(fs.readFileSync(src),bytes);
+        if(mode==='plane'||mode==='authored'){
+            assert.equal(entry.catalog.embedded,true);
+            for(const info of [m.getBaseColorTextureInfo(),m.getNormalTextureInfo()])
+                assert.deepEqual(info.getExtension('KHR_texture_transform').getScale(),[2,1]);
+            assert.equal(entry.applied.includes('planar UVs'),mode==='plane');
+        }else{
+            assert.equal(entry.uv.state,mode==='curved'?'missing':mode);
+            assert.equal(m.getBaseColorTexture(),null);
+            if(mode==='curved')assert.equal(out.getRoot().listMeshes()[0].listPrimitives()[0].getAttribute('TEXCOORD_0'),null);
+        }
+    }
+});
 test('catalog is advisory by default and embeds a real CC0 pair only on request',async()=>{
     const oak={...basic,metalness:0,linearRGB:[.35,.21,.1],glossiness:.52};
     const [plain,r]=await translateFixture('suggestions',[oak]);

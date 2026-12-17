@@ -18,9 +18,30 @@ With **Translate V-Ray materials + optimize** enabled, MaxLink matches each uniq
 | Oak / Marble | No suggestion | Conflicting families |
 | Polished brass | No suggestion | Preserves the metal |
 
-**Fill untextured V-Ray finishes from CC0 catalog** is optional and starts off. Enable it in Max and sync to embed matched base-color and normal images in the staged GLB. The processor retains translated roughness, uses the existing UV scale and shares repeated catalog images. Clear the checkbox and sync again to undo that export choice. In the viewer, **Original** always means the current GLB.
+**Fill untextured V-Ray finishes from CC0 catalog** is optional and starts off. Enable it in Max and sync to embed matched base-color and normal images in the staged GLB. The processor retains translated roughness and shares repeated catalog images. Clear the checkbox and sync again to undo that export choice. In the viewer, **Original** always means the current GLB.
 
-Automatic fill requires a close match to a mapped finish, normals and UV channel 1 on every primitive. It skips existing base, normal and metallic-roughness textures, connected or blocked channels, vertex colors, glass, metal, emissive surfaces, ambiguous identities and bake runs. Generated textures, paint and similar alternatives remain manual previews. See **Export review → Material translation** for the result. The CLI equivalent is `node process.mjs input.glb output.glb --materials profiles.json --catalog`.
+Automatic fill requires a **High** match to a mapped finish, normals and consistent UVs. It skips existing base, normal, occlusion and metallic-roughness textures, connected or blocked channels, vertex colors, glass, metal, emissive surfaces, ambiguous identities and bake runs. Generated textures, paint and similar alternatives remain manual previews. See **Export review → Material translation** for the result. The CLI equivalent is `node process.mjs input.glb output.glb --materials profiles.json --catalog`.
+
+### Confidence and material memory
+
+**High** means the family matches directly and the name identifies a particular variation or the measured color is close. **Medium** means the family is clear but the variation is uncertain. **Similar** indicates a substitute or a more distant color. These are rule-based estimates. Inspect a reference still before approving the result.
+
+To reuse a choice, preview a finish on a matched material and select **Remember**. **Update** saves a different choice and **Forget** removes it. Up to 250 suggestions are stored locally per browser origin. The key combines a normalized name, approximate original color and surface properties, base-map presence and the initial suggestion. Matching properties can recur across projects. A saved match changes the suggestion only. Select **Try** to preview it or **Keep finishes** to retain applied choices in this project. Shared links carry applied finishes separately and omit the memory library.
+
+### Physical texture scale and UV checks
+
+MaxLink measures the world-space distance covered by one U and V repeat, including parent and instance scales. It adjusts the color and normal maps together. For example, a single UV square on a 3.66 × 1.83 m panel receives two oak repeats across and one up. The viewer and processor use the same [Poly Haven texture dimensions](https://blog.polyhaven.com/dev-log-09/) from the [listed assets](../collection.txt).
+
+| Photo map | Meters per tile |
+| --- | --- |
+| Oak veneer | 1.830 × 1.830 |
+| Floorboards | 1.942 × 1.942 |
+| Linen | 0.271 × 0.271 |
+| Marble | 1.500 × 1.500 |
+| Brick | 3.000 × 3.000 |
+| Grass | 2.510 × 2.510 |
+
+On untextured static panels with missing UVs, optional catalog fill can generate a planar map in the staged GLB. Existing UVs stay intact. The processor skips fill when scales conflict, UVs collapse, the projection is too skewed, or a target exceeds 250,000 triangles across instances. A manual preview can still use existing UVs at their original scale. For a **Review in Max** message, inspect map channel 1 and separate differently scaled objects if needed. The checks measure density and distortion. They cannot detect every overlapping island or decide grain direction.
 
 Matching runs locally. Bitmap recovery can additionally supply recognized words from an approved diffuse filename. Source paths and filenames are excluded from the match report. Ordinary snapshots omit that private report and can still suggest from the exported material names and properties. The [CC0 terms](../collection.txt) cover the catalog assets. A match leaves other embedded images and model rights unchanged. Verify those separately before publishing.
 

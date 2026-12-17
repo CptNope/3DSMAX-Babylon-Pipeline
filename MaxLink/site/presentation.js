@@ -7,8 +7,46 @@ const presentation=(()=>{
     let materials=new Map(),key="",shareTimer,basePose,paused=false;
     let suggestions=new Map();
     const normalized=name=>name.trim().toLowerCase();
+    // This library of approved suggestions is independent of per-project
+    // kept finishes. It never participates in view links or tour settings.
+    const memoryKey="maxlink:approved-matches:1";
+    function fingerprint(name,mat,pick){
+        const bins=[...mat.original.asArray(),mat.saved.roughness??1,mat.saved.metallic??0]
+            .map(n=>Math.round(n*10));
+        const text=JSON.stringify([normalized(name).replace(/\s+/g," "),bins,!!mat.saved.albedoTexture,pick.id]);
+        let a=2166136261,b=5381;
+        for(let i=0;i<text.length;i++){
+            a=Math.imul(a^text.charCodeAt(i),16777619);
+            b=Math.imul(b,33)^text.charCodeAt(i);
+        }
+        return (a>>>0).toString(36)+"-"+(b>>>0).toString(36);
+    }
+    function readMemory(){
+        const rows=JSON.parse(localStorage.getItem(memoryKey)||"[]");
+        return new Map(rows.slice(-250).filter(p=>Array.isArray(p)&&typeof p[0]==="string"&&
+            /^[a-z0-9]{1,7}-[a-z0-9]{1,7}$/.test(p[0])&&Number.isInteger(p[1])&&textures.catalog[p[1]]));
+    }
+    function remember(){
+        const pick=suggestions.get(selected);
+        if(!pick)return;
+        try{
+            const memory=readMemory();
+            memory.delete(pick.key);
+            if(!comparing&&shade>=0&&(!pick.saved||pick.id!==shade))memory.set(pick.key,shade);
+            else if(!pick.saved)return;
+            localStorage.setItem(memoryKey,JSON.stringify([...memory].slice(-250)));
+            matchFinishes(current);
+            return true;
+        }catch{return false;}
+    }
+    function scaleInfo(id){
+        const mat=materials.get(selected);
+        return mat?textures.inspect(mat,id):null;
+    }
     function matchFinishes(data){
         suggestions=new Map();
+        let memory=new Map();
+        try{memory=readMemory();}catch{}
         const records=new Map(),duplicates=new Set(),names=new Set();
         for(const row of data.processing?.materials||[]){
             const name=normalized(row.name);
@@ -31,7 +69,11 @@ const presentation=(()=>{
                 name,uv:mat.uv,rgb:mat.original.asArray(),metallic:mat.saved.metallic,
                 roughness:mat.saved.roughness,textured:!!mat.saved.albedoTexture});
             if(!pick||!Number.isInteger(pick.id)||!textures.catalog[pick.id]||(!mat.uv&&pick.id>=colors.length))continue;
-            suggestions.set(name,{...pick,label:textures.catalog[pick.id][0],profile:!!row?.catalog});
+            const token=fingerprint(name,mat,pick),saved=memory.get(token);
+            const approved=saved!==undefined&&(saved<colors.length||mat.uv);
+            const id=approved?saved:pick.id;
+            suggestions.set(name,{...pick,id,key:token,saved:approved,embedded:pick.embedded&&id===pick.id,
+                label:textures.catalog[id][0],profile:!!row?.catalog});
         }
     }
     let kept=new Map(),finishKey="",bindings=new Map();
@@ -254,12 +296,16 @@ const presentation=(()=>{
             if(!m.name||!m.albedoColor||m.unlit||m.alpha<1||m.subSurface?.isRefractionEnabled)continue;
             groups.set(m.name,groups.has(m.name)?null:m);
         }
-        const uv=new Map();
-        for(const m of active.meshes)if(m.getTotalVertices())
-            uv.set(m.material,uv.get(m.material)!==false&&m.isVerticesDataPresent("uv"));
+        const usage=new Map();
+        for(const m of active.meshes)if(m.getTotalVertices()){
+            if(!usage.has(m.material))usage.set(m.material,[]);
+            usage.get(m.material).push(m);
+        }
         materials=new Map();
-        for(const [name,ref] of groups)if(ref)
-            materials.set(name,textures.capture(ref,uv.get(ref)));
+        for(const [name,ref] of groups)if(ref){
+            const meshes=usage.get(ref)||[];
+            materials.set(name,textures.capture(ref,meshes.length>0&&meshes.every(m=>m.isVerticesDataPresent("uv")),meshes));
+        }
         $("finishes").hidden=!materials.size;
         const names=[...materials.keys()].sort((a,b)=>a.localeCompare(b));
         $("material").replaceChildren(...names.map(name=>new Option(name,name)));
@@ -433,7 +479,7 @@ const presentation=(()=>{
         shade=id;comparing=false;finish(true);
     }
     return {init,load,tick,stop,visit,currentPose,apply,valid,views,viewURL,running:()=>!!animation,
-        selectMaterial,preview,finishChoice:()=>comparing?-1:shade,matchFinishes,suggestions:()=>suggestions,
+        selectMaterial,preview,remember,scaleInfo,finishChoice:()=>comparing?-1:shade,matchFinishes,suggestions:()=>suggestions,
         materialName:ref=>materials.get(ref?.name)?.ref===ref&&ref?ref.name:null,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};
 })();

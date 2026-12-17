@@ -102,8 +102,26 @@ const library=(()=>{
         $("matchNext").textContent=(index<0?"Show":(index+1)+"/"+choices.size)+" →";
         $("matchTry").hidden=!pick;
         $("matchName").textContent=pick?.label||choices.size+(choices.size===1?" suggestion":" suggestions");
-        $("matchReason").textContent=!pick?"No match here":pick.embedded?"In the export":
-            pick.direct?(pick.profile?"V-Ray":"Match")+" · "+pick.reason:"Similar finish";
+        $("matchReason").textContent=!pick?"No match here":pick.saved?"Saved match":pick.embedded?"In the export":
+            pick.direct?(pick.profile?"V-Ray":"Match")+" · "+(pick.confidence||"Direct"):"Similar finish";
+        $("matchInfo").title=pick?.saved?"Your choice on this device":pick?.reason||"";
+        const forget=pick?.saved&&(choice<0||choice===pick.id);
+        $("matchRemember").hidden=!pick;
+        $("matchRemember").disabled=choice<0&&!forget;
+        $("matchRemember").textContent=forget?"Forget":pick?.saved?"Update":"Remember";
+        $("matchRemember").title=forget?"Remove this saved suggestion":"Suggest this finish across projects on this device";
+        const id=choice>=0?choice:pick?.id,fit=presentation.scaleInfo(id);
+        $("scaleStatus").hidden=!fit;
+        if(fit){
+            const dimensions=textures.dimensions(id).map(n=>Number(n.toFixed(3))).join(" × ");
+            const issue={missing:"Missing UVs",mixed:"Mixed UV density",collapsed:"Collapsed UVs",skew:"Skewed UVs",
+                complex:"Large mesh",range:"Extreme repeat",unsupported:"Dynamic geometry",invalid:"Invalid UVs"};
+            $("scaleStatus").dataset.review=String(!fit.scale);
+            $("scaleStatus").textContent=fit.scale?(choice<0&&!pick?.embedded?"Suggested":"Auto")+" tile · "+dimensions+" m":
+                (issue[fit.state]||"Check UVs")+" · Review in Max";
+            $("scaleStatus").title=fit.scale?"UV repeats · "+fit.scale.map(n=>Number(n.toPrecision(4))).join(" × "):
+                "Automatic scaling skipped. Inspect map channel 1 before publishing.";
+        }
         if(pick){
             const selected=choice===pick.id,embedded=pick.embedded&&choice<0;
             $("matchTry").disabled=selected||embedded;
@@ -416,6 +434,13 @@ const library=(()=>{
         $("matchTry").onclick=()=>{
             const pick=presentation.suggestions().get($("material").value);
             if(pick){presentation.preview(pick.embedded?-1:pick.id);syncSurface();}
+        };
+        $("matchRemember").onclick=()=>{
+            const ok=presentation.remember();
+            syncSurface();
+            $("surfaceHint").textContent=!ok?"Could not save to this browser.":
+                presentation.suggestions().get($("material").value)?.saved?
+                    "Saved as a suggestion across projects on this device.":"Saved suggestion removed.";
         };
         $("matchNext").onclick=()=>{
             const names=[...presentation.suggestions().keys()];

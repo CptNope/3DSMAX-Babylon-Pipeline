@@ -210,11 +210,12 @@ function paint(data,action){
             hint.textContent="The translation report precedes baking. Baked finishes override the listed channels on their target objects.";
             list.append(hint);
         }
-        for(const {name,applied,kept,notes,catalog} of job.materials){
+        for(const {name,applied,kept,notes,catalog,uv} of job.materials){
             const p=document.createElement("p");
             p.textContent=[name,applied.length?applied.join(", "):"Exporter material",
                 kept.length?"Kept "+kept.join(", "):"",catalog?
-                    (catalog.embedded?"Embedded ":catalog.direct?"Suggested ":"Alternative ")+catalog.label:"",...notes].filter(Boolean).join(" · ");
+                    (catalog.embedded?"Embedded ":catalog.direct?"Suggested ":"Alternative ")+catalog.label:"",
+                    catalog?.confidence?catalog.confidence+" match":"",uv?.scale?"UV repeats "+uv.scale.join(" × "):"",...notes].filter(Boolean).join(" · ");
             list.append(p);
         }
         $("notes").append(list);

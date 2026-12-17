@@ -7,6 +7,7 @@ import {mapWriter} from './material-maps.mjs';
 import {collection} from './collection.mjs';
 import textures from './site/textures.js';
 import sharp from 'sharp';
+import {KHRTextureTransform} from '@gltf-transform/extensions';
 
 const key=s=>s.trim().toLowerCase();
 const unit=x=>Number.isFinite(x)&&x>=0&&x<=1;
@@ -99,6 +100,68 @@ async function mapColor(m,cache){
     }
     return cache.get(tex)?.map((c,i)=>c*m.getBaseColorFactor()[i]);
 }
+function decoded(attr){
+    if(!attr||!attr.getNormalized())return attr?.getArray();
+    const values=new Float32Array(attr.getCount()*attr.getElementSize()),v=[];
+    for(let i=0;i<attr.getCount();i++)values.set(attr.getElement(i,v),i*attr.getElementSize());
+    return values;
+}
+function surfaceParts(doc){
+    const result=new Map();
+    for(const node of doc.getRoot().listNodes()){
+        if(!node.getMesh())continue;
+        const matrix=node.getWorldMatrix();
+        for(const p of node.getMesh().listPrimitives()){
+            const mat=p.getMaterial();
+            if(!result.has(mat))result.set(mat,[]);
+            result.get(mat).push({p,matrix,unsupported:p.getMode()!==4||p.listTargets().length||
+                node.getSkin()||node.getExtension('EXT_mesh_gpu_instancing')});
+        }
+    }
+    return result;
+}
+function density(parts){
+    if(parts.reduce((n,{p})=>n+(p.getIndices()??p.getAttribute('POSITION')).getCount(),0)>750000)
+        return {state:"complex"};
+    return textures.measure(parts.map(({p,matrix,unsupported})=>({matrix,unsupported,
+        indices:p.getIndices()?.getArray(),pos:decoded(p.getAttribute('POSITION')),uv:decoded(p.getAttribute('TEXCOORD_0'))})));
+}
+// Only create missing UVs on static flat panels. Project onto a local
+// orthonormal plane, then apply the same world-space density checks as authored UVs.
+function panelUV(p){
+    const position=p.getAttribute('POSITION'),normals=p.getAttribute('NORMAL');
+    if(!normals||p.getAttribute('TANGENT')||position.getCount()>100000)return;
+    const n=normals.getElement(0,[]),len=Math.hypot(...n);
+    if(!(len>.99))return;
+    const [x,y,z]=n.map(c=>c/len),l=Math.hypot(x,z);
+    const [a,b,c]=l>.0001?[z/l,0,-x/l]:[1,0,0];
+    const uvs=new Float32Array(position.getCount()*2),o=position.getElement(0,[]),v=[];
+    for(let i=0;i<position.getCount();i++){
+        position.getElement(i,v);
+        const X=v[0]-o[0],Y=v[1]-o[1],Z=v[2]-o[2];
+        if(Math.abs(x*X+y*Y+z*Z)>1e-5)return;
+        uvs[i*2]=a*X+b*Y+c*Z;
+        uvs[i*2+1]=(z*b-y*c)*X+(x*c-z*a)*Y+(y*a-x*b)*Z;
+    }
+    return uvs;
+}
+function addPanelUVs(doc,parts,id){
+    if(!parts.length||doc.getRoot().listAnimations().length||parts.some(s=>s.unsupported)||
+       parts.reduce((n,{p})=>n+(p.getIndices()??p.getAttribute('POSITION')).getCount(),0)>750000)return false;
+    const planned=new Map();
+    for(const {p} of parts){
+        if(p.getAttribute('TEXCOORD_0')||planned.has(p))continue;
+        const uv=panelUV(p);
+        if(!uv)return false;
+        planned.set(p,uv);
+    }
+    const check=textures.measure(parts.map(({p,matrix})=>({matrix,pos:decoded(p.getAttribute('POSITION')),
+        uv:planned.get(p)??decoded(p.getAttribute('TEXCOORD_0')),indices:p.getIndices()?.getArray()})));
+    if(!textures.fit(check,id).scale)return false;
+    for(const [p,coords] of planned)p.setAttribute('TEXCOORD_0',doc.createAccessor()
+        .setBuffer(p.getAttribute('POSITION').getBuffer()).setType('VEC2').setArray(coords));
+    return true;
+}
 function catalogWriter(doc,textureSize){
     let files;
     const cache=new Map();
@@ -111,11 +174,14 @@ function catalogWriter(doc,textureSize){
         }
         return cache.get(name);
     }
-    return async(m,id)=>{
+    return async(m,id,scale)=>{
         const [,,base,tint]=textures.catalog[id];
         const factor=textures.tintRGB(tint).map(textures.linear);
         m.setBaseColorTexture(await image(base)).setBaseColorFactor([...factor,1]);
         m.setNormalTexture(await image(base+'-n')).setNormalScale(.65);
+        const ext=doc.createExtension(KHRTextureTransform);
+        for(const info of [m.getBaseColorTextureInfo(),m.getNormalTextureInfo()])
+            info.setExtension('KHR_texture_transform',ext.createTransform().setScale(scale));
     };
 }
 
@@ -123,7 +189,7 @@ export async function translate(doc,records,folder,report,{glass='light',texture
     if(!Array.isArray(records))throw Error('Material profile must be an array.');
     if(!['light','transmission'].includes(glass))throw Error('Choose light or transmission glass.');
     const write=mapWriter(doc,folder,textureSize);
-    const fill=catalogWriter(doc,textureSize),averages=new Map();
+    const fill=catalogWriter(doc,textureSize),averages=new Map(),parts=surfaceParts(doc);
     const targets=new Map(),usage=new Map(),counts=new Map();
     report.materials=[];
     report.mapsAdded=0;
@@ -210,7 +276,7 @@ export async function translate(doc,records,folder,report,{glass='light',texture
         const textured=!!(m.getBaseColorTexture()||slots.baseColor||blocked.baseColor);
         if(!r.glass&&!r.emission&&!m.getEmissiveTexture()&&!m.getEmissiveFactor().some(v=>v>0)&&
            !slots.metalness&&!blocked.surface&&m.getBaseColorFactor()[3]===1){
-            const params={name:r.name,hint:r.catalogHint,uv,textured,
+            const params={name:r.name,hint:r.catalogHint,uv:true,textured,
                 rgb:r.linearRGB,metallic:r.metalness,roughness:r.useRoughness?r.glossiness:1-r.glossiness};
             record.catalog=textures.match(params);
             if(record.catalog&&m.getBaseColorTexture()){
@@ -218,14 +284,24 @@ export async function translate(doc,records,folder,report,{glass='light',texture
                 if(mapRGB)record.catalog=textures.match({...params,mapRGB});
             }
         }
-        const pick=record.catalog;
-        if(catalog&&pick?.direct&&textures.catalog[pick.id][2]&&!textured&&!m.getNormalTexture()&&
-           !m.getMetallicRoughnessTexture()&&!Object.keys(slots).length&&!Object.keys(blocked).length&&
-           !bakes&&!surfaceBakes&&primitives.every(p=>p.getAttribute('NORMAL')&&!p.getAttribute('COLOR_0'))){
-            await fill(m,pick.id);
-            pick.embedded=true;
-            applied.push('catalog base color and normal');
-            report.mapsAdded+=2;
+        const pick=record.catalog,instances=parts.get(m)||[];
+        if(!pick||!textures.dimensions(pick.id)){
+            if(!uv&&pick?.id>=5)record.catalog=null;
+        }else{
+            const canFill=catalog&&pick.confidence==="High"&&!textured&&!m.getNormalTexture()&&!m.getOcclusionTexture()&&
+                !m.getMetallicRoughnessTexture()&&!Object.keys(slots).length&&!Object.keys(blocked).length&&
+                !bakes&&!surfaceBakes&&primitives.every(p=>p.getAttribute('NORMAL')&&!p.getAttribute('COLOR_0'));
+            if(!uv&&canFill&&addPanelUVs(doc,instances,pick.id))applied.push('planar UVs');
+            const fit=textures.fit(density(instances),pick.id);
+            record.uv=fit;
+            if(fit.state!=="ready")notes.push("Review UVs · "+fit.state);
+            if(fit.state==="missing"||fit.state==="collapsed")record.catalog=null;
+            if(canFill&&fit.scale){
+                await fill(m,pick.id,fit.scale);
+                pick.embedded=true;
+                applied.push('catalog base color and normal');
+                report.mapsAdded+=2;
+            }
         }
         if(applied.length)report.converted++;
     }

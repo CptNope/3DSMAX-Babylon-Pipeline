@@ -36,6 +36,63 @@ const textures=(()=>{
         return tintRGB(tint).map((v,i)=>linear(v)*linear(base?means[base][i]/255:1));
     }
     const samples=catalog.map((_,id)=>candidatesRGB(id));
+    // Real-world size of one repeat, in meters. Poly Haven source IDs are
+    // listed in collection.txt. Generated swatches have no measured scale.
+    const sizes={oak:[1.83,1.83],planks:[1.942,1.942],linen:[.27071,.27130],
+        marble:[1.5,1.5],brick:[3,3],turf:[2.51,2.51]};
+    const dimensions=id=>sizes[catalog[id]?.[2]];
+    const rounded=n=>Number(n.toPrecision(6));
+    // Same derivative calculation for Babylon meshes and staged glTF primitives.
+    // Ignore translation, retain world scaling and non-orthogonal parent transforms.
+    function measure(parts){
+        let count=0,area=0,u=0,v=0,u2=0,v2=0,bad=0,skew=0;
+        for(const {pos,uv,indices,matrix:m,unsupported} of parts){
+            if(unsupported||!pos||!m)return {state:"unsupported"};
+            if(!uv)return {state:"missing"};
+            const length=indices?.length||pos.length/3;
+            if((count+=length/3)>250000||length%3)return {state:"complex"};
+            for(let i=0;i<length;i+=3){
+                const a=indices?.[i]??i,b=indices?.[i+1]??i+1,c=indices?.[i+2]??i+2;
+                const x=pos[3*b]-pos[3*a],y=pos[3*b+1]-pos[3*a+1],z=pos[3*b+2]-pos[3*a+2];
+                const X=pos[3*c]-pos[3*a],Y=pos[3*c+1]-pos[3*a+1],Z=pos[3*c+2]-pos[3*a+2];
+                const ex=m[0]*x+m[4]*y+m[8]*z,ey=m[1]*x+m[5]*y+m[9]*z,ez=m[2]*x+m[6]*y+m[10]*z;
+                const fx=m[0]*X+m[4]*Y+m[8]*Z,fy=m[1]*X+m[5]*Y+m[9]*Z,fz=m[2]*X+m[6]*Y+m[10]*Z;
+                const w=Math.hypot(ey*fz-ez*fy,ez*fx-ex*fz,ex*fy-ey*fx);
+                if(w<1e-12)continue;
+                const du=uv[2*b]-uv[2*a],dv=uv[2*b+1]-uv[2*a+1];
+                const su=uv[2*c]-uv[2*a],sv=uv[2*c+1]-uv[2*a+1],det=Math.abs(du*sv-dv*su);
+                if(det<1e-12){bad+=w;continue;}
+                const U=Math.hypot(ex*sv-fx*dv,ey*sv-fy*dv,ez*sv-fz*dv)/det;
+                const V=Math.hypot(fx*du-ex*su,fy*du-ey*su,fz*du-ez*su)/det;
+                if(!Number.isFinite(U+V+w)||Math.min(U,V)<=0)return {state:"invalid"};
+                if(w/(det*U*V)<.95)skew+=w;
+                area+=w;u+=w*U;v+=w*V;u2+=w*U*U;v2+=w*V*V;
+            }
+        }
+        if(!area||bad>.01*area)return {state:"collapsed"};
+        if(skew>.05*area)return {state:"skew"};
+        // A single UV transform cannot reconcile different densities on shared meshes.
+        if(Math.max(area*u2/(u*u),area*v2/(v*v))>1.0225)return {state:"mixed"};
+        return {state:"ready",meters:[rounded(u/area),rounded(v/area)]};
+    }
+    function fit(density,id){
+        const size=dimensions(id);
+        if(!size||density.state!=="ready")return density;
+        const scale=density.meters.map((n,i)=>rounded(n/size[i]));
+        if(!scale.every(n=>n>=.001&&n<=1024))return {state:"range"};
+        return {...density,scale};
+    }
+    function inspect(mat,id){
+        if(!dimensions(id))return null;
+        if(!mat.uv)return {state:"missing"};
+        if(!mat.density&&mat.meshes.reduce((n,m)=>n+(m.getTotalIndices()||m.getTotalVertices()),0)>750000)
+            mat.density={state:"complex"};
+        if(!mat.density)mat.density=measure(mat.meshes.map(m=>({
+            pos:m.getVerticesData("position"),uv:m.getVerticesData("uv"),indices:m.getIndices(),
+            matrix:m.computeWorldMatrix(true).m,unsupported:m.skeleton||m.morphTargetManager||m.hasThinInstances
+        })));
+        return fit(mat.density,id);
+    }
     // A family must come from the name or an approved diffuse-map hint. Color
     // alone would turn similarly colored walls, timber and upholstery into one finish.
     function match({name,hint="",rgb,roughness,metallic,uv,textured=false,mapRGB}){
@@ -98,17 +155,29 @@ const textures=(()=>{
         const reason=ids.length===1?(hint?"Bitmap name":"Material name"):mapRGB?"Map color":
             useColor?"Name and color":family==="Marble"?"Roughness":"Material type";
         // Distant colors and approximate families remain available to review manually.
-        return {id,label:catalog[id][0],reason,direct:direct&&(!useColor||rank(id)<.24)};
+        const close=direct&&(!useColor||rank(id)<.24);
+        const confidence=!close?"Similar":ids.length===1||useColor&&rank(id)<.075?"High":"Medium";
+        return {id,label:catalog[id][0],reason,direct:close,confidence};
     }
-    function map(name,normal){
+    const bindings=new WeakMap();
+    function map(ref,name,normal,scale){
         const path="vendor/"+name+(normal?"-n":"")+".jpg";
-        if(!cache.has(path)){
+        // Each target owns its transform. Babylon shares the image by URL.
+        if(!bindings.has(ref)){
+            const maps=new Map();
+            bindings.set(ref,maps);
+            ref.onDisposeObservable.addOnce(()=>{for(const t of maps.values())t.dispose();maps.clear();});
+        }
+        const maps=bindings.get(ref);
+        if(!maps.has(path)){
             const t=new B.Texture(path,scene,false,false);
             t.gammaSpace=!normal;
             if(normal)t.level=.65;
-            cache.set(path,t);
+            maps.set(path,t);
         }
-        return cache.get(path);
+        const texture=maps.get(path);
+        [texture.uScale,texture.vScale]=scale??[1,1];
+        return texture;
     }
     function make(id){
         if(cache.has(id))return cache.get(id);
@@ -143,8 +212,8 @@ const textures=(()=>{
         return texture;
     }
     const fields=["albedoTexture","metallicTexture","bumpTexture","roughness","metallic","invertNormalMapX","invertNormalMapY"];
-    function capture(ref,uv){
-        return {ref,uv,original:ref.albedoColor.clone(),saved:Object.fromEntries(fields.map(k=>[k,ref[k]]))};
+    function capture(ref,uv,meshes=[]){
+        return {ref,uv,meshes,original:ref.albedoColor.clone(),saved:Object.fromEntries(fields.map(k=>[k,ref[k]]))};
     }
     function restore(mat){
         mat.ref.albedoColor.copyFrom(mat.original);
@@ -152,9 +221,10 @@ const textures=(()=>{
     }
     function apply(mat,id){
         const [,,name,tint,roughness]=catalog[id];
+        const scale=inspect(mat,id)?.scale;
         mat.ref.albedoColor.copyFrom(name?B.Color3.FromHexString(tint).toLinearSpace():B.Color3.White());
-        Object.assign(mat.ref,{albedoTexture:name?map(name,false):make(id),roughness,
-            metallic:0,metallicTexture:null,bumpTexture:name?map(name,true):null,
+        Object.assign(mat.ref,{albedoTexture:name?map(mat.ref,name,false,scale):make(id),roughness,
+            metallic:0,metallicTexture:null,bumpTexture:name?map(mat.ref,name,true,scale):null,
             invertNormalMapX:!scene.useRightHandedSystem,invertNormalMapY:scene.useRightHandedSystem});
     }
     function swatch(id){
@@ -170,6 +240,6 @@ const textures=(()=>{
         }
         return chip;
     }
-    return {capture,restore,apply,catalog,swatch,match,tintRGB,linear};
+    return {capture,restore,apply,catalog,swatch,match,tintRGB,linear,measure,fit,dimensions,inspect};
 })();
 if(typeof module!=="undefined")module.exports=textures;

@@ -6,6 +6,8 @@ Use simple massing objects while designing in Max, or replace a detailed source 
 
 ## Try it in the browser
 
+For future original models, see the [concept-to-GLB review workflow](generated-assets.md).
+
 Open **Compare** in the garden study. On a phone, open **Options** first. Select **Before** to see the six massing objects, **After** for the finished terrace or **Changes** to locate a replacement. The web model adds eight shrubs. Choose a camera from the tour menu for a closer look. Expand **Export review → Web assets** for triangle counts.
 
 This example replaces boxes with detailed models. It adds triangles. For a performance improvement, use assets with lower triangle counts and smaller maps than the originals. Compare the report, total GLB size and GPU estimate, then test on the target device.

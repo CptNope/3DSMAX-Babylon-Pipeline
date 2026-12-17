@@ -94,10 +94,26 @@ async function check(){
             assert.equal(await p.locator("#stock button").count(),24);
             await p.selectOption("#surfaceTarget","oak");
             assert.equal(await p.textContent("#matchName"),"Natural oak");
+            assert.equal(await p.textContent("#matchReason"),"V-Ray · High");
             assert.equal(await p.textContent("#finishName"),"Original");
             await tap("#matchTry");
             assert.equal(await p.textContent("#finishName"),"Natural oak");
+            assert.match(await p.textContent("#scaleStatus"),/1\.83 × 1\.83 m/);
+            await p.waitForFunction(()=>{
+                const m=active.materials.find(m=>m.name==="oak");
+                return Math.abs(m.albedoTexture.uScale-1/1.83)<.0001&&m.albedoTexture.uScale===m.bumpTexture.uScale;
+            });
+            await tap('[data-finish="9"]');
+            await tap("#matchRemember");
+            assert.equal(await p.textContent("#matchReason"),"Saved match");
             await tap("#surfaceReset");
+            await p.reload();await ready();
+            await tap("#materialMode");
+            await p.selectOption("#surfaceTarget","oak");
+            assert.equal(await p.textContent("#matchName"),"Smoked oak");
+            assert.equal(await p.textContent("#finishName"),"Original");
+            await tap("#matchRemember");
+            assert.equal(await p.textContent("#matchName"),"Natural oak");
             await tap("#matchNext");
             assert.notEqual(await p.inputValue("#surfaceTarget"),"oak");
             await p.selectOption("#surfaceTarget","oak");
