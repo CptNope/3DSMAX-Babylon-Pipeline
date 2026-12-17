@@ -59,6 +59,8 @@ const presentation=(()=>{
         mode(cam);clearInertia();
         if(cam===orbit){
             orbit.setTarget(vector(v.target));orbit.setPosition(vector(v.eye));
+            if(current.demo&&Number.isFinite(v.portraitScale)&&innerWidth<innerHeight)
+                orbit.radius*=Math.min(2,v.portraitScale,innerHeight/innerWidth);
         }else{
             walk.position.copyFrom(vector(v.eye));walk.setTarget(vector(v.target));
         }

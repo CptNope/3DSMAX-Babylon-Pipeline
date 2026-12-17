@@ -4,6 +4,8 @@
 
 The processor runs on the authoring PC. The browser still needs only a self-contained GLB and the bundled Babylon.js viewer. Each processed export starts from a complete source file. The source geometry in Max is never welded in place.
 
+For persistent furniture replacements and site planting, use the [web asset workflow](web-assets.md). The processor fits the selected GLBs before sky shading, adaptive geometry and texture budgeting.
+
 ## Start with the generated fixture
 
 Run in PowerShell from **MaxLink** with Python 3.11+ and Node.js 22 or 24. Use a new directory for each run. The processor refuses to replace existing outputs.

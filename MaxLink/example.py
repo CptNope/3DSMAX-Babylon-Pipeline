@@ -2,7 +2,7 @@
 import json, math, random, struct
 from pathlib import Path
 
-def make(path,shift=0,earlier=False,bake_table=False,dense=False):
+def make(path,shift=0,earlier=False,bake_table=False,dense=False,garden=False):
     rng=random.Random(34)
     doc={"asset":{"version":"2.0","generator":"MaxLink sample"},"scene":0,"scenes":[{"nodes":[]}],
          "nodes":[],"meshes":[],"materials":[],"accessors":[],"bufferViews":[]}
@@ -99,6 +99,17 @@ def make(path,shift=0,earlier=False,bake_table=False,dense=False):
             a=i*2.4
             radius=r*rng.uniform(.15,1.04)
             block("Crown",rng.choice(["olive","pine","sage"]),x+math.cos(a)*radius,(3.4-radius+rng.uniform(-.5,.47))*r,z+math.sin(a)*radius,1.46*r,1.7*r,1.6*r,True,a)
+    if garden:
+        # The same massing objects are exported twice for the asset review.
+        for name,material,x,z,w,h,d,angle in [
+                ("Chair east","linen",4.88,1.53,.81,.91,.73,-.33),
+                ("Chair west","linen",3.26,1.53,.81,.91,.73,.33),
+                ("Bench poolside","cedar",-3.22,1.59,1.72,.9,.64,0)]:
+            block(name,material,x,.2+h/2,z,w,h,d,angle=angle)
+            doc["nodes"][-1]["name"]=name
+        for i,(x,z,h) in enumerate([(7.1,1.65,4.1),(7.02,.17,3.46),(-7.2,-1.54,4.65)]):
+            block("Tree massing","pine",x,h/2-.02,z,.85,h,.85)
+            doc["nodes"][-1]["name"]="Tree massing "+str(i)
     if earlier:
         for n in doc["nodes"]:
             if n["name"].startswith("Floor path") and n["translation"][2]>4.5:

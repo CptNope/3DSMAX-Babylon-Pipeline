@@ -10,6 +10,8 @@ Review an architectural model in a browser while you keep working in 3ds Max. Ex
 
 *Courtyard House is a generated sample. Select **Play tour** for a five-stop walkthrough, [compare the living room in walnut](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#view=3&material=oak&finish=1), or open **VR & phone** to start beside the pool. No Autodesk software or client files are required.*
 
+[Compare the garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/) to see simple massing boxes become terrace seating and cypress trees. Choose **Compare → Before** and **After** from the same camera. The [web asset guide](MaxLink/docs/web-assets.md) explains how to keep replacement models and planting across Max exports.
+
 ## Run it on Windows
 
 Install Python 3.11+ and Node.js 22 or 24 with npm. Use a WebGL2 browser. From PowerShell with Git installed, run
@@ -57,6 +59,7 @@ Try a [design study](MaxLink/docs/design.md) in the sample. Start [across the po
 | Present to a client | Choose **Present** | Hide authoring controls, display your firm name and share a hosted camera by QR code. |
 | Correct the camera | Open **Camera & branding** | Keep verticals parallel and add automatic fill when the camera moves under cover. |
 | Keep a material palette | Enable **Keep finishes** | [Track material assignments across renames](MaxLink/docs/revisions.md#keep-a-finish-through-a-rename) and restore saved views and lighting per project. |
+| Replace furniture and vegetation | [Web assets…](MaxLink/docs/web-assets.md) | Assign a starter model or a local GLB to selected Max objects. Keep independent planting in the private project folder. |
 | Inspect model cost | [Scene performance](MaxLink/docs/geometry.md#read-the-performance-panel) | Rank objects and repeated shapes, frame a placement and compare active triangle counts. |
 | Publish two device versions | [Create Device Websites.cmd](MaxLink/docs/geometry.md#publish-both-versions) | Export a desktop site and a lighter Quest site from the same preview. |
 | Tune Quest rendering | Choose a profile under **VR & phone** | Request 70%, 85% or 100% of the headset runtime's normal framebuffer dimensions. |

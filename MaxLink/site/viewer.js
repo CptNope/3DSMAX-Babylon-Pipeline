@@ -170,6 +170,21 @@ function paint(data,action){
         budget.append(detail);
         $("notes").append(budget);
     }
+    if(job?.assets){
+        const a=job.assets,list=document.createElement("details"),title=document.createElement("summary");
+        title.textContent="Web assets · "+a.replaced+" replaced, "+a.placed+" placed";
+        list.append(title);
+        const info=document.createElement("p");
+        info.textContent=a.uniqueMeshes+" shared shapes · "+a.removedTriangles.toLocaleString()+
+            " source triangles → "+a.addedTriangles.toLocaleString()+" web triangles before LOD";
+        list.append(info);
+        for(const item of a.items.slice(0,80)){
+            const row=document.createElement("p");
+            row.textContent=item.node+" · "+item.asset+" · "+item.before.toLocaleString()+" → "+item.after.toLocaleString();
+            list.append(row);
+        }
+        $("notes").append(list);
+    }
     if(job?.surfaceBakes?.length){
         const list=document.createElement("details"),title=document.createElement("summary");
         title.textContent="Baked finishes · "+job.surfaceBakes.length;

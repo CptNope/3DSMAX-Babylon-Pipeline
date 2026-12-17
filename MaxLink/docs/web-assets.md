@@ -1,0 +1,71 @@
+# Web assets and planting
+
+[Open the garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/) · [Processing setup](processing.md) · [Sync and revisions](revisions.md)
+
+Use simple massing objects while designing in Max, or replace a detailed source mesh with a lighter web model. MaxLink changes the exported copy. It stores project assignments privately and applies them again during the next export.
+
+## Try it in the browser
+
+Open **Compare** in the garden study. On a phone, open **Options** first. Select **Before** to see the six massing objects, **After** for the finished terrace or **Changes** to locate a replacement. The web model adds eight shrubs. Choose a camera from the tour menu for a closer look. Expand **Export review → Web assets** for triangle counts.
+
+This example replaces boxes with detailed models. It adds triangles. For a performance improvement, use assets with lower triangle counts and smaller maps than the originals. Compare the report, total GLB size and GPU estimate, then test on the target device.
+
+## Assign a replacement in 3ds Max
+
+1. Save the Max file, run **Enable Processing.cmd**, start **Start Preview.cmd** and run the updated [MaxLink.py](../max/MaxLink.py) panel.
+2. Select one or more mesh objects with unique exported names. Choose **Web assets…**. Pick a cypress, shrub, upholstered armchair, slatted bench or **Local GLB…**.
+3. Choose the fit. **Match height** preserves proportions and seats the object at the source base. **Fit inside** preserves proportions within the source box. **Match all dimensions** can stretch the model independently along each axis. **Turn** is the angle around the up axis. **Scale** is an extra multiplier after fitting.
+4. Click **Assign selected** and then **Sync now**. Confirm that the result faces the intended direction, sits on the floor and does not obstruct a walkway. Check the report for any missing matches.
+5. Move or rename the objects and sync again. The panel resolves saved handles against the current export. To go back, select the objects, choose **Web assets… → Restore selected**, and sync. This clears the assignments and keeps the cached asset files.
+
+MaxLink uses the saved Max file path to scope its private library under `state/assets/`. Moving a file or using Save As creates a separate scope. Deleting and recreating an object can change its handle. The panel requires a unique exported mesh match for each present assigned object. A missing or ambiguous match stops that export, leaving the last good preview available. Deleted objects have no effect while absent. Selected-only exports use only the selected assignments and omit extra planting.
+
+The fit uses mesh vertices and the object's world scale, with the local axis closest to world up treated as vertical. It retains the original node, hierarchy, pivot and transform. The replacement covers that mesh only. Child nodes stay in place. Use upright, non-sheared targets with a usable height. A proxy helper without exported geometry needs a mesh stand-in.
+
+## Add planting independent of Max objects
+
+Choose **Web assets… → Planting folder**. Edit `planting.json` and run a full sync. Use a new, unique name per item. Coordinates are glTF world metres in X, Y, Z order with **Y up**, measured at the base centre. A positive yaw rotates around Y in degrees. Use `scale` to adjust the model's authored size.
+
+```json
+{
+  "version": 1,
+  "rules": [
+    {"node":"Tree courtyard","preset":"cypress","at":[5,0,-2],"scale":0.82},
+    {"node":"Bench patio","preset":"bench","at":[2,0,-3],"yaw":90},
+    {"node":"Shrub entrance","preset":"shrub","at":[-1,0,1],"scale":0.7}
+  ]
+}
+```
+
+Remove a row and sync to remove the item. Use an empty rules list to remove all added objects. For an independent local model, replace `"preset":"bench"` with `"file":"seat.glb"` and place the GLB beside the JSON file. Avoid floor and walkable prefixes for decorative objects. These prefixes designate navigation surfaces.
+
+## Process a GLB without Max
+
+Run the following in PowerShell in MaxLink after [installing the processor](processing.md). Use a fresh working directory.
+
+```powershell
+New-Item -ItemType Directory -Path state/garden
+python -B -c "import build_demo,bridge,example,pathlib; p=pathlib.Path('state/garden'); example.make(p/'source.glb',dense=True,garden=True); bridge.put_json(p/'assets.json',build_demo.garden_rules())"
+node process.mjs state/garden/source.glb state/garden/web.glb --assets state/garden/assets.json --sky --lod
+```
+
+CLI rules without `at` replace a uniquely named existing mesh. Use `"strict":true` at the top level to stop on a missing or ambiguous target. Otherwise the processor warns and skips that rule. Accepted fits are `height`, `contain` and `bounds`. The four starter identifiers are `cypress`, `shrub`, `armchair` and `bench`.
+
+```json
+{
+  "version": 1,
+  "strict": true,
+  "rules": [
+    {"node":"Chair east","preset":"armchair","fit":"height"},
+    {"node":"Tree massing 0","file":"tree.glb","fit":"contain","yaw":15}
+  ]
+}
+```
+
+## Delivery and limitations
+
+- Local models must be single-scene, static, self-contained GLBs up to 128 MiB, using supported triangle meshes and embedded textures. Avoid linked files, external URIs, compression, skins, animations and morph targets. Imported mesh groups are flattened. Cameras and light nodes are excluded.
+- A local assignment copies the chosen GLB into the private project folder and verifies its SHA-256 on each use. To update that model, assign the revised file again. Independent planting files are read on each full export.
+- The replacement uses its own materials. Avoid baking the source object if it will be replaced. Complete-map conflicts stop processing. A surface bake on a replaced target is discarded. Sky visibility runs after placement and modulates the new asset's vertex colours. Spatial shading can separate instances. Adaptive detail and texture budgeting run afterward.
+- A replacement can require a complete viewer reload when the scene graph or material list changes. Rebuild snapshots and refresh offline lighting after changing the design.
+- Only use assets you have permission to distribute. Anyone who can open the website can download the delivered geometry and textures. Inspect the final GLB and credits before sharing. Replacing one object does not remove a material, image or mesh still used elsewhere. Never publish the Max source, staging files, private library or raw project folder.

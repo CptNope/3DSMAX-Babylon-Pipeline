@@ -44,7 +44,7 @@ function occluders(nodes){
     return new MeshBVH(geo);
 }
 
-export function skyBake(doc){
+export function skyBake(doc,assets=new Set()){
     const nodes=[];
     doc.getRoot().listScenes()[0].traverse(n=>{if(n.getMesh())nodes.push(n);});
     // A fixed sky bake must not retain shadows from a hidden design alternative.
@@ -61,7 +61,8 @@ export function skyBake(doc){
         const normalMatrix=new Matrix3().getNormalMatrix(world);
         for(const p of localMesh(doc,node).listPrimitives()){
             const a=p.getAttribute('POSITION'),normal=p.getAttribute('NORMAL');
-            if(!normal||!opaque(p)||p.getAttribute("COLOR_0")||p.getMaterial()?.getExtension('KHR_materials_unlit'))continue;
+            const tint=p.getAttribute("COLOR_0");
+            if(!normal||!opaque(p)||(tint&&!assets.has(node.getName()))||p.getMaterial()?.getExtension('KHR_materials_unlit'))continue;
             // Normalized RGBA8 keeps every vertex aligned to four bytes.
             const colors=new Uint8Array(a.getCount()*4);
             for(let i=0;i<a.getCount();i++){
@@ -78,7 +79,11 @@ export function skyBake(doc){
                     if(hit)blocked+=1-hit.distance/3;
                 }
                 const c=Math.round(255*(1-.68*blocked/samples));
-                colors.set([c,c,c,255],4*i);
+                if(tint){
+                    const [r,g,b,alpha=1]=tint.getElement(i,[]);
+                    colors.set([r,g,b].map(k=>Math.round(Math.max(0,Math.min(1,k))*c)),4*i);
+                    colors[4*i+3]=Math.round(Math.max(0,Math.min(1,alpha))*255);
+                }else colors.set([c,c,c,255],4*i);
             }
             const attr=doc.createAccessor().setType('VEC4').setArray(colors).setNormalized(true).setBuffer(a.getBuffer());
             p.setAttribute('COLOR_0',attr);

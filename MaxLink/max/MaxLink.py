@@ -16,6 +16,7 @@ review_tools=runpy.run_path(str(Path(__file__).with_name("material_review.py")))
 production=runpy.run_path(str(Path(__file__).with_name("production.py")))
 surface_tools=runpy.run_path(str(Path(__file__).with_name("surface_bake.py")))
 BakeCache=runpy.run_path(str(Path(__file__).with_name("bake_cache.py")))["BakeCache"]
+AssetLibrary=runpy.run_path(str(Path(__file__).with_name("web_assets.py")))["AssetLibrary"]
 tracking=runpy.run_path(str(ROOT/"revisions.py"))
 
 def diagnostics(selected):
@@ -56,10 +57,19 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
             if surface or cache.stale: convert=True
         if cache.stale:
             issues=[name+" • cached finish changed or unavailable. Plan surface bakes again." for name in cache.stale]+issues
+        assets=None
+        if scene_id():
+            library=AssetLibrary(ROOT,scene_id())
+            if library.items or library.planting.exists():
+                nodes=list(rt.selection if selected else rt.objects)
+                source_doc=review_tools["glb_header"](data)
+                matches=tracking["source_nodes"](nodes,source_doc)
+                meshes={n.get("name") for n in source_doc["nodes"] if "mesh" in n}
+                assets=library.manifest(nodes,{k:v for k,v in matches.items() if k in meshes},stage,selected)
         stats=None
-        if optimize or convert or sky or bakes or surface or quest or lod or cache.stale:
+        if optimize or convert or sky or bakes or surface or quest or lod or cache.stale or assets:
             raw=data
-            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest,lod)
+            data,stats=production["process_export"](rt,ROOT,raw,selected,convert,sky,bakes,recover,transmission,surface,quest,lod,assets)
             if surface or cache.stale: stats["bakeCache"]=cache.report()
             issues=stats["warnings"]+issues
             os.replace(raw,ROOT/"state"/"latest-raw.glb")
@@ -84,6 +94,9 @@ def send(selected=False,prompt=False,optimize=False,convert=False,sky=False,bake
         message+=f"\n{len(meta['objects'])} matched nodes. {meta['exportMs']/1000:.2f} s. {data_size:.1f} MB."
         if stats:
             message+=f"\nPositions {stats['before']['positionRows']} → {stats['after']['positionRows']}. Converted {stats['converted']}. Maps added {stats.get('mapsAdded',0)}. Complete maps {stats['completeMaps']}. Sky vertices {stats['skyVertices']}."
+        if stats and stats.get("assets"):
+            assets=stats["assets"]
+            message+=f"\nWeb assets • {assets['replaced']} replaced, {assets['placed']} placed."
         if stats and stats.get("geometry"):
             geo=stats["geometry"]
             message+=f"\nPlaced triangles {geo['original']:,} → {geo['near']:,} near / {geo['far']:,} far. {geo['levels']} adaptive objects."
@@ -111,6 +124,7 @@ class Panel(W.QDialog):
         self.tools.addSeparator()
         self.tools.addAction("Preview",lambda:os.startfile("http://127.0.0.1:8765/"))
         self.tools.addAction("Incoming",self.open_folder)
+        self.tools.addAction("Web assets…",self.web_assets)
         self.selection=W.QCheckBox("Selected objects only (manual export)")
         self.auto=W.QCheckBox("Sync full scene on save")
         layout.addWidget(self.selection)
@@ -170,6 +184,66 @@ class Panel(W.QDialog):
     def open_folder(self):
         OUT.mkdir(exist_ok=True)
         os.startfile(str(OUT))
+    def web_assets(self):
+        if self.busy:return
+        try:
+            library=AssetLibrary(ROOT,scene_id())
+            selection=list(rt.selection)
+            dialog=W.QDialog(self)
+            dialog.setWindowTitle("Web assets")
+            form=W.QFormLayout(dialog)
+            form.addRow(W.QLabel(f"{len(selection)} selected   •   {len(library.items)} project assignments"))
+            choices=W.QComboBox()
+            for title,code in (("Italian cypress","cypress"),("Garden shrub","shrub"),
+                               ("Upholstered armchair","armchair"),("Slatted bench","bench"),("Local GLB…","file")):
+                choices.addItem(title,code)
+            fit=W.QComboBox()
+            for title,code in (("Match height","height"),("Fit inside","contain"),("Match all dimensions","bounds")):
+                fit.addItem(title,code)
+            yaw=W.QDoubleSpinBox()
+            yaw.setRange(-360,360)
+            yaw.setSuffix("°")
+            scale=W.QDoubleSpinBox()
+            scale.setRange(.01,100)
+            scale.setValue(1)
+            scale.setSuffix(" ×")
+            if len(selection)==1:
+                record=library.items.get(str(int(selection[0].inode.handle)))
+                if record:
+                    idx=choices.findData(record["asset"])
+                    if idx<0:
+                        choices.addItem("Current local GLB",record["asset"])
+                        idx=choices.count()-1
+                    choices.setCurrentIndex(idx)
+                    fit.setCurrentIndex(fit.findData(record["fit"]))
+                    yaw.setValue(record["yaw"])
+                    scale.setValue(record["scale"])
+            form.addRow("Replacement",choices)
+            form.addRow("Fit",fit)
+            form.addRow("Turn",yaw)
+            form.addRow("Scale",scale)
+            form.addRow(W.QLabel("Changes apply to the next sync. The Max scene stays intact."))
+            actions=W.QHBoxLayout()
+            for label,value in (("Assign selected",1),("Restore selected",2),("Planting folder",3),("Cancel",0)):
+                button=W.QPushButton(label)
+                button.setEnabled(bool(selection) or value in (0,3))
+                button.clicked.connect(lambda checked=False,v=value:dialog.done(v))
+                actions.addWidget(button)
+            form.addRow(actions)
+            result=dialog.exec()
+            if result==3:
+                os.startfile(str(library.open_planting().parent))
+                self.note.setPlainText("Edit planting.json for additional site objects, then use Sync now.")
+                return
+            if result not in (1,2):return
+            choice=choices.currentData() if result==1 else None
+            if choice=="file":
+                file,_=W.QFileDialog.getOpenFileName(self,"Choose a static web model","","Binary glTF (*.glb)")
+                if not file:return
+                choice=library.import_file(file)
+            library.assign(selection,choice,fit.currentData(),yaw.value(),scale.value())
+            self.note.setPlainText(f"Updated {len(selection)} web assignments. Use Sync now to preview.")
+        except Exception as e:self.note.setPlainText(str(e))
     def plan_bakes(self):
         if self.busy: return
         if self.auto.isChecked() or self.selection.isChecked():
