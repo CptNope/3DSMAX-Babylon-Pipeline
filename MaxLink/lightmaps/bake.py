@@ -22,6 +22,7 @@ def attr(i):
  return np.ndarray((a['count'],dim),dtype,raw,28+length+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride',dim*dtype.itemsize),dtype.itemsize))
 def geoms():
  for node in g['nodes']:
+  if any(node.get("name","").startswith(x) for x in cfg.get('ignorePrefixes',[])):continue
   if any(k in node for k in ('translation','rotation','scale','matrix','skin','children')):raise ValueError('Use flat world geometry')
   if 'mesh' not in node:continue
   prims=g['meshes'][node['mesh']]['primitives']
@@ -133,6 +134,8 @@ for receive in (True,False):
  log(geo.name,len(geo.data.polygons),'triangles')
 world=bpy.data.worlds.new('Daylight');sc.world=world;world.use_nodes=True
 bg=world.node_tree.nodes.get('Background');bg.inputs['Color'].default_value=(.77,.88,1,1);bg.inputs['Strength'].default_value=1.75
+if cfg.get('evening'):
+ bg.inputs['Color'].default_value=(.24,.39,.78,1);bg.inputs['Strength'].default_value=.30
 for item in cfg.get('lights',[]):
  light=bpy.data.lights.new('Practical','POINT');light.color=item['rgb'];light.energy=item['watts'];light.shadow_soft_size=item.get('size',.2)
  bulb=bpy.data.objects.new('Practical',light);sc.collection.objects.link(bulb);bulb.location=item['xyz']

@@ -60,7 +60,7 @@ const interior=(()=>{
     const sources=[
         [[-4.4,1.98,-1.65],[-4.4,1.98,-3.2],[-3,2.35,-2.1],[3.35,2.35,-1.53],
          [4.38,1.43,-3.7],[-.7,1.6,.27],[.7,1.6,.27],[-1,2.35,-9.9],[3,2.35,-8]],
-        [[-1.36,4.18,-11.58],[1.11,4.18,-11.58],[0,5.38,-9.76],[-4.28,4.18,-3.24],
+        [[-2.07,4.03,-10.83],[-2.07,4.03,-8.62],[0,5.38,-9.76],[-4.28,4.18,-3.24],
          [-1.81,4.18,-3.24],[1.81,4.18,-2.61],[4.28,4.18,-2.61],[0,5.35,-6]]
     ];
     function bounce(owner){
@@ -69,7 +69,7 @@ const interior=(()=>{
             const mat=m.material;
             if(!mat||mat.unlit||mat.alpha<1||m.sourceMesh||m.instances?.length||walls.has(m.name)||
                m.isVerticesDataPresent("color")||!m.getTotalVertices()||
-               !/^(Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
+               !/^(Armchair|Juniper|Paper|Stained|Painted|Joinery|Finish|sofa_|modern_|dining_|potted_|Flax|Indigo|marble_|Millwork|Aged brass|oak_|brick_)/.test(mat.name))continue;
             const world=m.computeWorldMatrix(true),pos=m.getVerticesData("position");
             const rgba=new Float32Array(m.getTotalVertices()*4),p=new V();
             for(let i=0,j=0;i<pos.length;i+=3,j+=4){

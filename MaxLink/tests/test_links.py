@@ -10,7 +10,7 @@ MAX = ROOT / "MaxLink"
 
 
 def documents():
-    for folder in [ROOT, MAX, MAX / "docs", MAX / "lightmaps"]:
+    for folder in [ROOT, MAX, MAX / "docs", MAX / "lightmaps", MAX / "blueprint"]:
         yield from folder.glob("*.md")
 
 

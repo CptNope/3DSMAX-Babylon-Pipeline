@@ -1,4 +1,4 @@
-"""Stage the independently modeled, CC BY-SA portfolio from an explicit file list."""
+"""Stage the independently modeled, CC BY-SA walkthrough from an explicit file list."""
 import gzip
 import hashlib
 import json
@@ -7,20 +7,18 @@ import shutil
 import struct
 
 HERE = Path(__file__).resolve().parent
-PUBLIC = ("index.html", "portfolio.css", "credits.txt", "albert-sans.woff2",
-          "albert-sans-license.txt", "approach.jpg", "porch.webp", "living.webp",
-          "kitchen.webp", "bedroom.webp", "site.webp")
-MODEL = "9424293b5964356b654d49d047306b35a08a670cc24b9bcc48a160c50a1bbe84"
+PUBLIC = ("index.html", "credits.txt")
+MODEL = "5d3699ebd3ba0991308d0330efef395df6fdd81719fbc8a3b1d2af075c0f8266"
 
 
 def source(name):
     file = HERE / name
     if not file.is_file() or file.is_symlink():
-        raise ValueError("Missing or linked portfolio input " + name)
+        raise ValueError("Missing or linked walkthrough input " + name)
     return file
 
 
-def publish_portfolio(root, runtime, vendor):
+def publish_blueprint(root, runtime, vendor):
     output = root / "blueprint"
     tour = output / "tour"
     tour.mkdir(parents=True, exist_ok=False)
@@ -31,7 +29,7 @@ def publish_portfolio(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "landscape.js", "interior.js", "light.png", "evening.webp", "light-uv.bin"):
+    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "light.png", "evening.webp", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
@@ -39,18 +37,24 @@ def publish_portfolio(root, runtime, vendor):
     data["review"].update(contact=True,room=True)
     data["showcase"]="blueprint"
     with gzip.open(source("model.gz"), "rb") as stream:
-        model = stream.read(24 * 1024 * 1024)
+        model = stream.read(40 * 1024 * 1024)
     if (hashlib.sha256(model).hexdigest() != MODEL or data["hash"] != MODEL or
             data["file"] != "scene.glb" or data["info"]["bytes"] != len(model)):
-        raise ValueError("Unexpected portfolio model")
+        raise ValueError("Unexpected walkthrough model")
     size = struct.unpack_from("<I", model, 12)[0]
     doc = json.loads(model[20:20 + size])
+    leaves = {n["name"].split()[1] for n in doc["nodes"] if n.get("name", "").startswith("Swing ")}
+    doors = data["doors"]
+    if (len(doors) != 30 or sum(d["gate"] for d in doors) != 3 or
+            len(leaves) != len(doors) or leaves != {d["id"] for d in doors} or
+            len(data["review"]["views"]) != 13):
+        raise ValueError("Check the Blueprint door schedule and camera stops")
     if any("uri" in item for key in ("buffers", "images") for item in doc.get(key, [])):
-        raise ValueError("Portfolio content must be self-contained")
+        raise ValueError("Walkthrough content must be self-contained")
     (tour / "scene.glb").write_bytes(model)
     lighting = data["bakedLight"]
     evening = source("evening.webp").read_bytes()
-    if hashlib.sha256(evening).hexdigest() != "a02778d03b7763006eccf863314f1f8eba2e9633ba950f488c8eda0f7328883a":
+    if hashlib.sha256(evening).hexdigest() != "698deb5e4b884b77e3b3ee715ceec7dcc08561f8f00aaa387554372e72aa7a89":
         raise ValueError("Mismatched Blueprint evening bake")
     lighting["eveningBytes"] = len(evening)
     (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
@@ -63,15 +67,15 @@ def publish_portfolio(root, runtime, vendor):
         text = path.read_text(encoding="utf8")
         for before, after in changes:
             if before not in text:
-                raise ValueError("Check portfolio integration in " + name + " for " + before)
+                raise ValueError("Check walkthrough integration in " + name + " for " + before)
             text = text.replace(before, after)
         path.write_text(text, encoding="utf8")
 
     customize("index.html", [
-        ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
-        ('<span id="firmLabel">', '<a href="../" id="workLink">Credits</a><span id="firmLabel">'),
-        ('value="1.55" step=".05" id="sun"', 'value="3.2" step=".05" id="sun"'),
-        ('</head>', '<script defer src="landscape.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
+        ("MaxLink / Scene review", "Blueprint House | MaxLink"),
+        ('<span id="firmLabel">', '<a href="../credits.txt" id="workLink">Credits</a><span id="firmLabel">'),
+        ('value="1.55" step=".05" id="sun"', 'value="2.65" step=".05" id="sun"'),
+        ('</head>', '<script defer src="landscape.js"></script><script defer src="openings.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.61"),
@@ -103,4 +107,4 @@ body:not(.presenting) #workLink{display:none}
 body.presenting #view:focus{outline:none}
 @media(max-width:550px){body.presenting #firmLabel{display:none}#workLink{margin-right:auto}}
 """)
-    print("Blueprint House portfolio", MODEL)
+    print("Blueprint House walkthrough", MODEL)

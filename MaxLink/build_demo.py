@@ -1,4 +1,4 @@
-"""Build the procedural sample and the licensed portfolio from public inputs only."""
+"""Build the procedural sample and the licensed walkthrough from public inputs only."""
 import argparse
 import hashlib
 import struct
@@ -121,5 +121,5 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path, help="A new directory for the public site")
     destination = parser.parse_args().destination
     build(destination)
-    from blueprint.publish import publish_portfolio
-    publish_portfolio(destination, ASSETS, VENDOR)
+    from blueprint.publish import publish_blueprint
+    publish_blueprint(destination, ASSETS, VENDOR)

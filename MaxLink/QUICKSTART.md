@@ -29,7 +29,7 @@ Extract the project into a writable directory if you downloaded a ZIP. Double-cl
 
 Keep the console open. On the same PC, enter `http://127.0.0.1:8765/` in your browser. The first run shows **Courtyard House**, **Watching folder**, and a revision number. Later launches can show the last accepted scene instead.
 
-**Projects** lists the local preview and [public walkthroughs](../README.md#open-a-project-online). Public examples open in a new tab from the live preview. They never receive your GLB. The hosted Blueprint House is an independent reconstruction. A fresh clone includes the public edition only.
+**Projects** lists the local preview and [public walkthroughs](../README.md#open-a-project-online). Public examples open in a new tab from the live preview. They never receive your GLB. A fresh clone includes the shareable [Blueprint build](blueprint/README.md).
 
 For manual installation or a different port, open PowerShell in **MaxLink** and use
 

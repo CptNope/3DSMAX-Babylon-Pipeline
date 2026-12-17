@@ -4,9 +4,7 @@ Review a building in a browser, walk through it on a phone or headset, and compa
 
 ## Open a project online
 
-**[Tour Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/)** · [Living room at dusk](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening) · [Portfolio and credits](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/)
-
-[![Blueprint House with a painted porch and a brick path](MaxLink/blueprint/approach.jpg)](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/)
+**[Walk through Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/)** · [Kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3) · [Living room at dusk](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening)
 
 | Try MaxLink | What opens |
 | --- | --- |
@@ -17,9 +15,11 @@ Review a building in a browser, walk through it on a phone or headset, and compa
 
 Choose **Projects** in the top bar to switch examples. Opening a different project loads a new page. Export any layout you want to keep first.
 
-### Which Blueprint House is this?
+### Blueprint House
 
-The public portfolio is a separate web reconstruction of Jay Osborne’s *American Farmhouse*, with visualization direction by Jeremy Anderson. It uses shareable geometry and furnishings. The floor plan, furniture and lighting can differ from the private 3ds Max export. Updating Max does not change this site. The private Studio, Desktop and Quest editions stay on the author’s workstation. [Credits, changes and license](MaxLink/blueprint/credits.txt) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+The web build uses architectural measurements, furniture placements and 13 cameras from the 3ds Max scene. It generates the house and substitutes shareable furniture and materials. Choose **Walk** and approach a door or garden gate to open it. [How the rebuild works](MaxLink/blueprint/README.md)
+
+Adapted from Jay Osborne’s *American Farmhouse*. Visualization direction by Jeremy Anderson. [Credits and changes](MaxLink/blueprint/credits.txt) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## Preview your own model on Windows
 

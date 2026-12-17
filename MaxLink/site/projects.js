@@ -6,7 +6,7 @@
     const loopback=["127.0.0.1","localhost"].includes(location.hostname);
     const root="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/";
     const demos=[
-        ["blueprint","Blueprint House","Public reconstruction · 10 views","blueprint/tour/"],
+        ["blueprint","Blueprint House","Max layout · 13 views","blueprint/tour/"],
         ["courtyard","Courtyard House","Desktop demo · materials and revisions","./"],
         ["quest","Courtyard House · Quest","Lighter geometry for headsets and phones","quest/"],
         ["garden","Garden study","Place furniture, plants and materials","garden/"]
@@ -21,7 +21,7 @@
         const base=Object.hasOwn(bases,id)?new URL(bases[id],location.href):new URL(root);
         const here=local.find(item=>item.id===id);
         if(here?.views)$("title").textContent=here.label;
-        else if(id==="blueprint")$("title").textContent="Blueprint · Portfolio";
+        else if(id==="blueprint")$("title").textContent="Blueprint House";
         const button=el("button","Projects");
         button.id="projectSwitch";button.type="button";button.setAttribute("aria-haspopup","dialog");
         const dialog=el("dialog");dialog.id="projectMenu";dialog.setAttribute("aria-labelledby","projectHeading");

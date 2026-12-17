@@ -1,5 +1,5 @@
 "use strict";
-// Residential scene in metres. Original plan dimensions use feet, north is -Z.
+// Residential scene in metres. north is -Z.
 (()=>{
  const skyMesh=new B.Mesh("Meadow sky",scene),pos=[],uv=[],tri=[],nx=128,ny=48;
  for(let i=0;i<=ny;i++){
@@ -35,7 +35,6 @@
  const terrain=new B.PBRMaterial("Horizon",scene);terrain.unlit=true;terrain.backFaceCulling=false;
  hills.material=terrain;hills.isPickable=false;hills.isVisible=false;
  const garden=landscape.create(mat,terrain);
- let pivots;
  scene.onBeforeRenderObservable.add(()=>{
   if(!current||!active)return;
   const cam=scene.activeCamera;
@@ -43,32 +42,5 @@
   if(skyMesh.isVisible)skyMesh.position.copyFrom(cam.position);
   hills.isVisible=skyMesh.isVisible;
   garden.update(skyMesh.isVisible);
-  if(!pivots){
-   pivots=active.transformNodes.filter(n=>n.name.startsWith("Pivot_")).map(node=>{
-    node.computeWorldMatrix(true);
-    const closed=node.rotationQuaternion?.clone()||Q.FromEulerAngles(node.rotation.x,node.rotation.y,node.rotation.z);
-    const center=V.TransformCoordinates(new V(1.5,5.28,0),node.getWorldMatrix());
-    return {node,closed,center,t:0};
-   });
-  }
-  const walkMode=cam===walk||navigating;
-  if(cam===walk&&!navigating&&!presentation.running()&&!film.running()&&!document.querySelector('dialog[open]')){
-    const x=walk.position.x/.3048,n=-walk.position.z/.3048;
-    if(x> -3.9&&x<-.25&&n>4.25&&n<15.4){
-      const y=5.28+Math.min(10,Math.max(0,(15.1-n)*.952));
-      if(Math.abs(walk.position.y/.3048-y)<1.5)walk.position.y=.3048*y;
-    }
-    if(Math.abs(x)<3&&n< -6.8&&n> -11.4){
-      const y=5.28+Math.min(0,Math.max(-2.5,(n+7)*.625));
-      if(Math.abs(walk.position.y/.3048-y)<1.3)walk.position.y=.3048*y;
-    }
-  }
-  for(const d of pivots){
-   const open=walkMode&&V.Distance(cam.position,d.center)<1.5?1:0;
-   if(Math.abs(open-d.t)<.001)continue;
-   d.t+=(open-d.t)*Math.min(1,engine.getDeltaTime()*.012);
-   d.node.rotationQuaternion=d.closed.multiply(Q.RotationAxis(B.Axis.Y,d.t*1.54));
-   shadows?.getShadowMap().resetRefreshCounter();
-  }
  });
 })();

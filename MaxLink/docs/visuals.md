@@ -30,7 +30,7 @@ Compare the [kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprin
 
 This house has a second 2048 × 2048 Cycles lightmap. The viewer downloads it on first use, reuses the daylight UVs and switches the pixels in one GPU texture. The published model hash and UV layout tie both maps to this house. The lamps, stove glow and approximate bounce on furniture switch with the evening bake. If the map cannot load, the viewer keeps the live sky and sun. Other projects get the Evening preset automatically and need their own fixture lighting.
 
-Blueprint House also includes a custom procedural cloud sky, woodland edge, meadow grasses, flowers, porch pots and surface variation. These additions belong to the portfolio walkthrough. They stay outside the source GLB, camera collision and teleportation geometry. Touch devices use fewer blades and flowers and a smaller sky texture.
+Blueprint House also includes a custom procedural cloud sky, woodland edge, meadow grasses, flowers, porch pots and surface variation. These additions belong to the Blueprint walkthrough. They stay outside the source GLB, camera collision and teleportation geometry. Touch devices use fewer blades and flowers and a smaller sky texture.
 
 ## Set up reflections
 
@@ -42,7 +42,7 @@ The browser never uploads your local HDR. **Copy link** includes the style and d
 
 ### Desktop walkthrough lighting
 
-[Visit the Blueprint House living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2) or [open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3). The portfolio enables both effects by default. Choose **Tools → Environment lighting** to compare. For your own project, select **HDR studio → Walk** and turn on the effects individually.
+[Visit the Blueprint House living room](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2) or [open the kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3). Blueprint House enables both effects by default. Choose **Tools → Environment lighting** to compare. For your own project, select **HDR studio → Walk** and turn on the effects individually.
 
 - **Walk contact shadows** uses nearby depth and surface normals to darken narrow gaps between visible surfaces. Look along the sofa cushions and under the cabinets. The short range avoids shading distant architecture. Off-screen objects cannot cast this effect.
 - **Room reflections** captures a 256-pixel cube face in each of six directions from the walking camera after a short pause. It supplies nearby scenery to enhanced windows and polished metals. The capture excludes the reflective surfaces themselves. Walk at least 3.5 meters and pause to refresh, or switch the option off and on. Each capture costs additional rendering time. A single viewpoint approximates the room and can misalign nearby objects.

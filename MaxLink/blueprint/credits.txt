@@ -11,14 +11,12 @@ Creative Commons Attribution-ShareAlike 4.0 International.
 https://creativecommons.org/licenses/by-sa/4.0/
 Please retain the design credit and license and describe further changes.
 
-This interactive interpretation simplifies the room layout, stair, openings and
-fixtures and adds furniture, landscaping, an orchard, shading and camera views.
-The garden edition adds picket fencing, flowering borders, new cabinetry,
-upholstery and mantel details, and diffuse lighting baked in Blender Cycles.
-The evening study adds a second Cycles bake for the fixtures, a twilight sky,
-local reflections, revised linen finishes and a procedural woven coverlet.
-It is an independent web reconstruction built with assistance from OpenAI Codex
-using Three.js for modeling and Babylon.js for real-time presentation in MaxLink.
+This version rebuilds the house from measurements of the adapted 3ds Max
+design. It changes the door clearances and uses interactive gates and doors,
+reconstructed millwork, replacement furniture, planting, new surface finishes,
+13 camera views and daylight and evening lighting baked in Blender Cycles.
+The public build uses Three.js for geometry and Babylon.js for the MaxLink
+walkthrough. OpenAI Codex assisted with modeling and implementation.
 It is a design visualization only and provides no architectural services or
 construction guidance. Jay Osborne and FreeFarmhouse offer no warranties and
 disclaim liability for use of the drawings. No endorsement is implied.
@@ -43,5 +41,4 @@ flower borders, porch planters and alternate daylight treatments.
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt
-Albert Sans — albert-sans-license.txt
 Project code — https://github.com/CptNope/3DSMAX-Babylon-Pipeline
