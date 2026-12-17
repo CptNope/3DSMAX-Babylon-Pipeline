@@ -43,7 +43,11 @@ const renderTools=(()=>{
     }
     function link(params){
         params.set("render",$("renderQuality").value);
-        if($("bounceLevel")&&$("renderQuality").value==="cinematic")params.set("bounce",$("bounceLevel").value);
+        if($("bounceLevel")&&$("renderQuality").value==="cinematic"){
+            params.set("bounce",$("bounceLevel").value);
+            params.set("samples",$("refine").value);
+            params.set("transmit",+$("paneLight").checked);
+        }
         if($("renderQuality").value!=="review"){
             params.set("beams",+$("directSun").checked);
             if($("directSun").checked)params.set("cast",+$("shade").checked);
@@ -56,7 +60,9 @@ const renderTools=(()=>{
         const high=choice==="cinematic"&&highEnd();
         $("renderQuality").value=high?"cinematic":choice==="studio"||(!choice&&current?.showcase==="blueprint"&&supported())?"studio":"review";
         if($("bounceLevel")){
-            const v=params.get("bounce");
+            const v=params.get("bounce"),n=params.get("samples");
+            $("refine").value=["0","8","16","32"].includes(n)?n:"16";
+            $("paneLight").checked=params.get("transmit")!=="0";
             $("bounceLevel").value=v&&Number.isInteger(+v)&&+v>=0&&+v<=180?v:"100";
         }
         for(const k of ["bearing","elevation"]){
@@ -142,11 +148,13 @@ const renderTools=(()=>{
                 const observer=scene.onAfterRenderObservable.add(()=>{
                     if(active!==owner||film.running()||navigating||busy){finish();reject(Error("Interrupted"));return;}
                     if(typeof indirect!=="undefined"&&!indirect.settled()){stable=0;return;}
+                    if(typeof optics!=="undefined"&&!optics.settled()){stable=0;return;}
                     if(!scene.isReady()||$("bakedLight")?.disabled&&$("bakedLight").textContent.startsWith("Loading")){stable=0;return;}
                     if(++stable<5)return;
                     finish();canvas.toBlob(resolve,"image/png");
                 });
-                const timeout=setTimeout(()=>{finish();reject(Error("Timeout"));},25000);
+                const limitMs=cinema&&$("refine")?25000+2000*Number($("refine").value):25000;
+                const timeout=setTimeout(()=>{finish();reject(Error("Timeout"));},limitMs);
             });
             if(!blob)throw Error("No pixels");
             const a=document.createElement("a");

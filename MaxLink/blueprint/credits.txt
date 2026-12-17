@@ -102,6 +102,9 @@ Live indirect light estimates two diffuse bounces from the public geometry,
 reconstructed fixture positions and material colors. The window, brick,
 plaster and foliage response is tuned for the browser.
 
+Cinematic now captures changing reflections, estimates transmission through
+window and shower glass, and accumulates subpixel samples in still views.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

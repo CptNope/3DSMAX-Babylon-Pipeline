@@ -9,7 +9,7 @@ const workspace=(()=>{
     const controls=["look","lightPreset","sun","shade","envLevel","envAngle","glass","contact","room","wire",
         "adaptive","verticals","adapt","ev","firm","clientStart","includeLayers","time","units","quality","travel","filmSize","filmFormat"];
     const renderDefaults={renderQuality:"review",directSun:false,bearing:"70",elevation:"24"};
-    if($("bounceLevel"))renderDefaults.bounceLevel="100";
+    if($("bounceLevel"))Object.assign(renderDefaults,{bounceLevel:"100",refine:"16",paneLight:true});
     controls.push(...Object.keys(renderDefaults));
     const value=el=>el.type==="checkbox"?el.checked:el.value;
     const prefix=()=>"maxlink:workspace:1:"+current.hash+":";

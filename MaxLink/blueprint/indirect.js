@@ -3,7 +3,7 @@
 // keeps the visibility links between changes of light direction or power.
 const indirect=(()=>{
  const B=BABYLON;
- let worker,map,context,image,fixtures,failed=false,loading=false;
+ let generation=0,worker,map,context,image,fixtures,failed=false,loading=false;
  let activeKey="",pending=null,inFlight=false,version=0,readyKey="",applied=false;
  let lastCheck=-Infinity,layout=null,sentLayout=null,changeAt=0,watch=[],revision=0;
  const status=text=>{if($("bounceStatus").textContent!==text)$("bounceStatus").textContent=text;};
@@ -91,7 +91,7 @@ const indirect=(()=>{
       map.gammaSpace=false;map.anisotropicFilteringLevel=1;map.wrapU=map.wrapV=0;
       context=map.getContext();image=context.createImageData(96,1632);
      }
-     image.data.set(data.pixels);context.putImageData(image,0,0);map.update(false);
+     image.data.set(data.pixels);context.putImageData(image,0,0);map.update(false);generation++;
      applied=true;readyKey=data.id===version?activeKey:"";
      if(readyKey)status("Live · two diffuse bounces");
     }
@@ -139,6 +139,6 @@ const indirect=(()=>{
   scene.onBeforeRenderObservable.add(()=>{try{update();}catch(e){fallback(e);}});
   scene.onDisposeObservable.addOnce(()=>worker?.terminate());
  }
- return {install,refresh:()=>{lastCheck=-Infinity;},texture:()=>map,level:()=>applied&&renderTools.cinematic()&&!navigating?Number($("bounceLevel").value)/100:0,
+ return {install,generation:()=>generation,refresh:()=>{lastCheck=-Infinity;},texture:()=>map,level:()=>applied&&renderTools.cinematic()&&!navigating?Number($("bounceLevel").value)/100:0,
     settled:()=>failed||!renderTools.cinematic()||!Number($("bounceLevel").value)||!!activeKey&&readyKey===activeKey};
 })();

@@ -15,7 +15,7 @@ const sharp=require("sharp");
    await page.goto(process.argv[2]+"#view=3&render=cinematic&bearing=70&elevation=24&room=0");
    async function ready(){
     await page.waitForFunction(()=>typeof current!=="undefined"&&current?.objects&&!busy&&scene.isReady());
-    await page.waitForFunction(()=>indirect.settled());
+    await page.waitForFunction(()=>indirect.settled()&&optics.settled());
     await page.evaluate(()=>new Promise(done=>{
      let frames=0;
      const obs=scene.onAfterRenderObservable.add(()=>{
@@ -26,7 +26,7 @@ const sharp=require("sharp");
    await ready();
    if(touch){
     assert.equal(jobs.length,0);
-    assert(await page.evaluate(()=>$("bouncePanel").hidden&&!indirect.level()));
+    assert(await page.evaluate(()=>$("bouncePanel").hidden&&!indirect.level()&&!optics.state().captures&&!optics.state().frames));
     assert(await page.evaluate(()=>!renderTools.cinematic()&&!renderTools.liveSun()&&
      $("renderQuality").value==="review"&&$("beamPanel").hidden&&!scene.geometryBufferRenderer));
    }else{

@@ -5,6 +5,8 @@ export { RotationGizmo } from "@babylonjs/core/Gizmos/rotationGizmo.js";
 export { ScaleGizmo } from "@babylonjs/core/Gizmos/scaleGizmo.js";
 export { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 export { Engine } from "@babylonjs/core/Engines/engine.js";
+export { TAARenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/taaRenderingPipeline.js";
+export { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 export { MirrorTexture } from "@babylonjs/core/Materials/Textures/mirrorTexture.js";
 export { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 export { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";

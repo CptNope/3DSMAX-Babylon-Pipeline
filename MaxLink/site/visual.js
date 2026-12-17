@@ -116,13 +116,15 @@ const visual=(()=>{
         const on=can&&!moving&&style()==="hdr"&&!!environment&&!!active&&!busy&&
             !scene.clipPlane&&(scene.activeCamera===walk||scene.activeCamera===orbit);
         const inside=on&&scene.activeCamera===walk;
-        const wants=inside&&$("room").checked;
+        const live=on&&renderTools.cinematic()&&typeof optics!=="undefined";
+        const wants=inside&&$("room").checked&&!live;
         let status="";
         try{
             contacts(on&&(inside||renderTools.cinematic())&&$("contact").checked);
             if(!wants){
                 if(probe||anchor)invalidate();
                 if(!can)status="Desktop effects paused on this device.";
+                else if(live&&$("room").checked)status=optics.roomStatus();
                 else if(on&&!inside&&$("room").checked)status="Use Walk for room reflections.";
             }else{
                 const eye=walk.position,now=performance.now();

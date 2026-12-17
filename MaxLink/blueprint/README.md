@@ -34,6 +34,16 @@ Select a named stop, then **Match Max camera** to recall the measured viewpoint 
 
 The original lightmaps supply the base. The new layer includes artistic compensation for bright windows, pale plaster, brick and foliage. It approximates reflectance from material factors and typical texture colors. The 25 cm grid can miss thin trim, and fixed fixture positions do not follow edited lamp meshes. Large changes to the architecture still require new bakes. The worker runs on supported desktops in Cinematic only. This is specific to Blueprint's dimensions and materials.
 
+### Reflections, glass and progressive stills
+
+[Compare the view through the sink window](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=7&render=cinematic&room=1&transmit=1&samples=16). Choose **Match Max camera**, then change one control at a time.
+
+- **Room reflections** in HDR studio enables a 512-pixel cube per face for glass, selected metals and polished finishes. After a pause, changes to the sun, exposure, bounce field, door leaves, material factors and object transforms refresh the capture. Moving more than 60 cm also relocates it. A separate reflected camera covers one visible horizontal plane, preferring the nearby maple dining table or quartz counter over the wood floor. It complements the existing bay highlights. The camera excludes the receiving finish to avoid recursive reflections.
+- **Glass transmission** uses a separate opaque scene capture, capped at 2,048 pixels on its long edge. [The material shader](radiance.js) computes a ray offset through a parallel sheet, tint absorption and angle-dependent reflection using the material IOR. The assumed optical thicknesses are 6 mm for glazing and 10 mm for the shower. While moving, the regular transparent material stays visible. Thin sheets, layered transparency and objects outside the capture remain approximations.
+- **Refine still view** combines 8, 16 or 32 subpixel samples in a half-float history buffer. [The controller](optics.js) sets the projection just before drawing, varies polished reflection samples and weights frame N by 1/N. It discards history when the view, resolution, lighting or tracked surfaces change. The default is 16. Choose Off to avoid the history buffers. The interactive editor suspends accumulation, and **Save PNG** waits for convergence at export resolution.
+
+This is temporal supersampling of a rasterized image. It smooths thin edges and highlights but cannot resolve missing geometry, recursive reflections or caustics. Tour and video playback use the moving view. The additional captures and accumulation are disabled in XR.
+
 The public model uses a generated atlas of broad leaves, narrow leaves, pine needles and dogwood sprays. Tapered roots and forks share the trunk mesh. Studio adds bark variation, backlit leaves and varied lawn color. The desktop border includes fine grass and seed heads. These details leave the gates, floor geometry and teleport targets alone.
 
 The soft contact pass follows the low vertices of open furniture frames. It clusters points within 25 mm of each mesh base, places a small contact under each foot and keeps a wider, lighter shadow beneath the whole piece. These are approximate floor contacts. The layer does not solve occlusion against arbitrary shelves or sloped surfaces.
