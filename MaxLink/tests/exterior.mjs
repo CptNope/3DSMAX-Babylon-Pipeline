@@ -54,3 +54,61 @@ for(const [x,y,sign] of [[207.44,34.273,1],[207.44,101.7,-1]]){
  assert.ok(Math.max(...out)-Math.min(...out)<.3,'Glass boxed across the bay');
 }
 console.log('PASS · counter clearance, bay glass, brick walk, grass, concrete and lighting coverage');
+
+// Replacement shrubs must remain individually selectable under Landscape.
+// Confirm the centres of both paths remain clear at walking height.
+const props=nodes.filter(n=>n.getName()==='Prop');
+const shrubs=data.objects.filter(o=>/^Yard (Boxwood|Hydrangea|French|Plectranthus)/.test(o.label));
+assert.equal(shrubs.length,44);
+const types=new Set();
+for(const o of shrubs){
+ assert.equal(o.props.length,1);
+ const n=props[o.props[0]],m=n.getMesh();
+ types.add(m);
+ const material=m.listPrimitives()[0].getMaterial();
+ assert.equal(material.getAlphaMode(),'MASK');
+ assert.ok(material.getBaseColorTexture(),o.label+' cutout');
+ assert.ok(data.audit.layers.Landscape.includes(nodes.indexOf(n)),o.label);
+ const [x,y,z]=n.getTranslation().map(a=>a/inch);
+ assert.ok(Math.abs(y+29.6)<.01);
+ const radius=Math.max(...n.getScale())*.53/inch;
+ if(z>80&&z<150)assert.ok(Math.abs(x)-radius>20,'Entry clearance '+o.label);
+ if(x>250&&z<120)assert.ok(342-x>radius,'Side path '+o.label);
+}
+assert.equal(types.size,6);
+const canopy=mesh('Canopy'),leafPos=canopy.getAttribute('POSITION').getArray(),cards=canopy.getIndices().getArray();
+for(let i=0;i<cards.length;i+=6){
+ const j=3*cards[i],k=3*cards[i+2],mid=c=>(leafPos[j+c]+leafPos[k+c])*.5;
+ assert.ok(mid(1)>.68||mid(0)<-6||mid(0)>7.5||mid(2)<1.8||mid(2)>3.6,'Duplicate porch foliage');
+}
+const lights=data.objects.filter(o=>o.label.startsWith('Outdoor lamp'));
+assert.equal(lights.length,8);
+const cladding=nodes.filter(n=>/^(Shell|Joinery) siding$/.test(n.getName()));
+function distance(ray,list){
+ let nearest=Infinity;
+ for(const n of list){
+  const p=n.getMesh().listPrimitives()[0],a=p.getAttribute('POSITION').getArray(),idx=p.getIndices().getArray();
+  const pt=i=>new V().fromArray(a,idx[i]*3);
+  for(let i=0;i<idx.length;i+=3){
+   const hit=ray.intersectTriangle(pt(i),pt(i+1),pt(i+2),false,new V());
+   if(hit)nearest=Math.min(nearest,hit.distanceTo(ray.origin));
+  }
+ }
+ return nearest;
+}
+for(const o of lights){
+ const n=props[o.props[0]],p=n.getMesh().listPrimitives()[0],a=p.getAttribute('POSITION');
+ const matrix=n.getWorldMatrix(),back=new V(-matrix[8],-matrix[9],-matrix[10]).normalize();
+ const mid=new V(...a.getMin([])).lerp(new V(...a.getMax([])),.5);
+ const height=(a.getMax([])[1]-a.getMin([])[1])*matrix[5];
+ const origin=new V(...n.getTranslation());
+ origin.y+=mid.y*matrix[5];
+ const contact=distance(new Ray(origin,back),cladding);
+ const rear=-a.getMin([])[2]*Math.hypot(matrix[8],matrix[10]);
+ assert.ok(contact<=rear+.002&&contact>rear-.015,'Mounting plate '+o.label);
+ assert.ok(p.getMaterial().getEmissiveTexture(),'Diffuser mask '+o.label);
+ const roof=distance(new Ray(origin.clone().addScaledVector(back,-.075),new V(0,1,0)),
+    nodes.filter(node=>node.getName()==='Shell roof'));
+ assert.ok(roof>height/2+inch,'Roof clips fixture '+o.label);
+}
+console.log('PASS · planting, paths and exterior light mounts');

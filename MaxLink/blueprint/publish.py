@@ -35,7 +35,7 @@ def review_layers(doc):
         elif name.startswith(("Trunks", "Canopy", "Floor • Lawn", "Furniture leaf",
                               "Furniture bloom", "Furniture sage", "Joinery mulch")):
             layer = "Landscape"
-        elif name=="Prop" and doc["meshes"][node["mesh"]].get("name","").startswith(("Orchard ", "Azure SUV", "Asphalt", "Broom finish")):
+        elif name=="Prop" and doc["meshes"][node["mesh"]].get("name","").startswith(("Orchard ", "Border ", "Azure SUV", "Asphalt", "Broom finish")):
             layer = "Landscape"
         elif name.startswith(("Prop", "Furniture ")):
             layer = "Furniture and decor"
@@ -146,7 +146,7 @@ def publish_blueprint(root, runtime, vendor):
          'm.checkCollisions=!/^(Steps |Stairs |Swing )/.test(m.name);m.receiveShadows=true;'),
         # Frame inspections around the house, excluding the much larger background.
         ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
-         'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name)||/^(Orchard |Asphalt|Broom finish|Azure SUV)/.test(m.material?.name))continue;'),
+         'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name)||/^(Orchard |Border |Asphalt|Broom finish|Azure SUV)/.test(m.material?.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.535"),
         ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),

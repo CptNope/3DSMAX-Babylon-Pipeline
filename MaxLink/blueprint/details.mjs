@@ -1,5 +1,6 @@
 // Original geometry for the Blueprint interiors. Dimensions are in inches.
 // Model each part in Y-up coordinates with +Z facing the viewer.
+import {leafAtlas} from './planting.mjs';
 import {grounds} from './grounds.mjs';
 import fs from 'node:fs';
 import * as T from 'three';
@@ -17,7 +18,7 @@ function rod(a,b,r,s=r){
 const curve=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>V(...p))),32,r,10);
 const half=Math.PI/2;
 
-export function detail(doc,objects,placed){
+export async function detail(doc,objects,placed){
  const root=doc.getRoot(),scene=root.listScenes()[0],buffer=root.listBuffers()[0];
  const props=root.listNodes().filter(n=>n.getName()==='Prop');
  const finish=(name,rgb,rough=.68,metal=0)=>doc.createMaterial(name)
@@ -62,6 +63,7 @@ export function detail(doc,objects,placed){
    node.setMesh(m).setTranslation([inch*x,inch*base,-inch*north]).setScale([1,1,1])
     .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)]);
   });
+  return props[item.props[0]];
  }
  // Hard, flat faces show small reconstruction errors in a reflection.
  // Preserve the generated cooker grates, oven, door glass and appliance
@@ -137,6 +139,16 @@ export function detail(doc,objects,placed){
  // Use opaque linen for the two sides of the downstairs shower.
  place('Downstairs bath Curtain A',61.6,468.85,3,half,...curtain(16.5,77.6,linen,.47));
  place('Downstairs bath Curtain B',76.7,447.6,3,0,...curtain(29,77.6,linen,.47));
+ // Recess the fan spindle inside the diffuser. The bottom faces of
+ // the original two cylinders were exactly coplanar.
+ const spindle=root.listNodes().find(n=>n.getName()==='Furniture iron').getMesh()
+   .listPrimitives()[0].getAttribute('POSITION').getArray();
+ for(const row of objects.values())if(row.label.startsWith('Ceiling fan')){
+  const [,a,b]=row.parts.find(([name])=>name==='iron');
+  let low=Infinity;
+  for(let i=a;i<b;i++)low=Math.min(low,spindle[3*i+1]);
+  for(let i=a;i<b;i++)if(spindle[3*i+1]===low)spindle[3*i+1]+=.28*inch;
+ }
  // Close the strip of visible sky between the fascia and porch ceiling.
  // These returns follow the measured front, east and west overhangs.
  scene.addChild(doc.createNode('Joinery soffit').setMesh(mesh(mat('Painted casings'),
@@ -177,9 +189,6 @@ export function detail(doc,objects,placed){
   return g.rotateX(-.28).rotateZ(-.32*s).rotateY(-.45*s);
  };
  const throws=mesh(cushion,pillow(1).translate(25,23.8,0));
- const drawers=[];
- for(let j=0;j<4;j++)for(const x of [-17,17])drawers.push(box(33.75,7.45,1.6,x,5.85+7.6*j,9.3,.16));
- place('Family Cabinet',-44,210,0,Math.PI,mesh(oak,box(68,31,18,0,17.5,-.8,.4)),mesh(nut,...drawers));
  // The primary bed faces east. The padded headboard spans the north-south wall.
  const head=mesh(wool,box(63,12,86,0,8,0,1.8),
    ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
@@ -304,11 +313,6 @@ export function detail(doc,objects,placed){
   rod([4,73,-16],[4,73,-7],.48),round(4,4,.65,4,72.4,-7));
  add('Main bath Shower',43,212.9,120.3,half,mesh(steel,...rails),mesh(glass,
   box(35.2,80,.18,0,41,17.7),box(.18,80,35,-17.6,41,0)));
- const lantern=[round(.8,5.4,3,0,13,0,6),round(4.4,2.8,1.9,0,2.1,0,6),
-  round(.6,1,2,0,15,0),box(4.2,7,.75,0,8,-5.35,.34),rod([0,10,-5],[0,13,0],.45)];
- for(let i=0;i<6;i++)lantern.push(round(.22,.23,9,4.45*Math.cos(i*Math.PI/3),7,4.45*Math.sin(i*Math.PI/3),6));
- const cage=mesh(iron,...lantern),opal=mesh(finish('Veranda opal',0xf8dfb2).setEmissiveFactor([.43,.27,.12]),round(2.3,2,6.7,0,7,0));
- for(const x of [-28,28])place(x<0?'Outdoor lamp':'Outdoor lamp 2',x,-5.75,62.8,0,cage,opal);
  // Bath schedule. Loop the same washstand profile and diverter kit through
  // the measured bathrooms with the fittings facing into each room.
  const china=mesh(basin,new T.LatheGeometry([[.01,0],[.56,.24],[.8,1],[.92,2.4],[1,3.4],
@@ -340,7 +344,7 @@ export function detail(doc,objects,placed){
  const grout=finish('Pearl grout',0xbeb7aa,.94);
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
- grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat});
+ grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),finish,rod,box,removeBox,mat});
  return {throws,appliance};
 
 }

@@ -96,11 +96,12 @@ const interior=(()=>{
             const source=props[ids[0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
             if(!source||label==="Yard Drive and lane"||label==="Yard Garage apron")continue;
             const box=source.getBoundingInfo().boundingBox;
+            const shrub=source.material?.name.startsWith("Border ");
             const lift=car?.009:tree?.004:label.includes("Main Bed")||label.includes("Sofa")?-.04:.003;
-            const x=tree?.96:box.extendSize.x*(car?1.65:1.55);
-            const z=tree?.98:box.extendSize.z*(car?1.32:1.6);
+            const x=shrub?.78:tree?.96:box.extendSize.x*(car?1.65:1.55);
+            const z=shrub?.78:tree?.98:box.extendSize.z*(car?1.32:1.6);
             const y=tree?0:box.minimum.y;
-            footprints.push({source,box,x,y,z,lift,tree,car,label});
+            footprints.push({source,box,x,y,z,lift,tree,shrub,car,label});
         }
         if(!footprints.length)return;
         const shadow=new B.Mesh("Soft floor contact",scene);
@@ -122,7 +123,7 @@ const interior=(()=>{
             shadow.isVisible=owner===active&&renderTools.studio()&&!scene.clipPlane;
             if(!shadow.isVisible)return;
             let i=0,dirty=false;
-            for(const {source,box,x,y,z,lift,tree,car,label} of footprints){
+            for(const {source,box,x,y,z,lift,tree,shrub,car,label} of footprints){
                 const on=source.isEnabled()&&source.isVisible;
                 const matrix=source.getWorldMatrix();
                 for(let k=0;k<4;k++){
@@ -130,6 +131,8 @@ const interior=(()=>{
                     V.TransformCoordinatesFromFloatsToRef(box.center.x+u*x,y,box.center.z+v*z,matrix,point);
                     if(!on)point.set(0,0,0);
                     else if(tree)point.y=-.761;
+                    // Mulch is 29.4 inches below the ground-floor datum.
+                    else if(shrub)point.y=-.744;
                     else if(label.startsWith('Porch ')&&point.y<0)point.y=-.022;
                     else if(!car&&point.y<.20)point.y=label.includes("Living Table")?.025:.006;
                     else if(!car&&point.y>3&&point.y<3.23)point.y=3.062;
@@ -151,6 +154,7 @@ const interior=(()=>{
             if(mat.name==="Ivory canvas")mat.albedoColor.set(2.53,1.53,.83);
             if(mat.name==="Linen cushions")mat.albedoColor.set(1.35,.93,.57);
 
+            if(mat.name==="Earth")mat.albedoColor.scaleInPlace(.33);
             if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
             if(mat.name==="Persian wool"){
                 mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
@@ -182,7 +186,12 @@ const interior=(()=>{
             if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.05,.69,.42);
             if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
             if(mat.name==="Natural linen")mat.albedoColor.set(1.04,.98,.91);
-            if(mat.name==="Citrus bowl 1")mat.albedoColor.set(.92,.87,.78);
+            if(mat.name==="Citrus centerpiece")mat.albedoColor.set(.86,.78,.69);
+            if(mat.name==="Oak dresser")mat.albedoColor.set(.88,.78,.67);
+            if(["Carriage lantern","Bell sconce","Front load washer"].includes(mat.name)){
+                mat.environmentIntensity=1.36;
+                mat.roughness=.82;
+            }
             if(mat.name==="Cast iron stove")mat.environmentIntensity=.58;
         }
         const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
@@ -191,7 +200,7 @@ const interior=(()=>{
         const cladding=owner.materials.find(m=>m.name==="Clapboard");
         // Preserve highlight detail on white siding lit by the exterior atlas.
         const siding=cladding.albedoColor.scale(.72);
-        const porch=owner.materials.find(m=>m.name==="Veranda opal");
+        const exterior=owner.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name));
         const pendant=owner.materials.find(m=>m.name==="Pleated pendant");
         const off=bulbs.clone(),coal=fire.clone();
         let pieces;
@@ -199,7 +208,7 @@ const interior=(()=>{
             const lit=e.detail==="evening";
             cladding.albedoColor.copyFrom(siding);
             if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
-            porch.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.43,.27,.12]));
+            for(const fixture of exterior)fixture.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.32,.23,.13]));
             pendant.emissiveColor.set(...(lit?[1.46,.87,.36]:[.28,.19,.105]));
             for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){

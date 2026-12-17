@@ -1,12 +1,13 @@
 // Site survey in inches. Share branch structures and one leaf texture
 // across independently editable trees. Orient every crown deterministically.
 import fs from 'node:fs';
+import {planting} from './planting.mjs';
 import * as T from 'three';
 const inch=.0254;
 export const grade=-13.2/(371-154.8);
 export const surface=x=>-16.2+(x-154.8)*grade;
 
-export function grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat}){
+export function grounds(doc,objects,{mesh,add,place,atlas,finish,rod,box,removeBox,mat}){
  const root=doc.getRoot(),buffer=root.listBuffers()[0];
  const rows=JSON.parse(fs.readFileSync(new URL('orchard.json',import.meta.url)));
  let state=93521;
@@ -61,6 +62,7 @@ export function grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat}){
   add(label,x,n,-30,rng()*Math.PI*2,...parts);
   for(const node of root.listNodes().slice(-2))node.setScale([width/100,height/100,width/100]);
  }
+ planting(doc,place,finish,atlas);
  // Replace the two boxed slabs with a continuous graded apron, court and lane.
  removeBox('stone',[154.8,520,-34,371,756,-16.2]);
  removeBox('stone',[371,520,-32,606,756,-29.4]);

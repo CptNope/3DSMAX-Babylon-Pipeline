@@ -54,6 +54,21 @@ export async function translateHouse(doc,data){
   const raw={width:info.width,height:info.height,channels:3};
   map.setImage(await sharp(data,{raw}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer());
  }
+ // Glass is pale on both reviewed atlases. Separate it from the metal
+ // housing before switching on the lights, including in standalone GLBs.
+ for(const name of ['Bell sconce','Carriage lantern']){
+  const mat=materials.find(m=>m.getName()===name);
+  const {data,info}=await sharp(mat.getBaseColorTexture().getImage()).removeAlpha().raw()
+    .toBuffer({resolveWithObject:true});
+  for(let i=0;i<data.length;i+=3){
+   const glass=clamp((Math.min(data[i],data[i+1],data[i+2])-104)/94);
+   data[i]=data[i+1]=data[i+2]=Math.round(255*glass*glass);
+  }
+  const raw={width:info.width,height:info.height,channels:3};
+  const mask=doc.createTexture(name+' diffuser').setMimeType('image/png')
+   .setImage(await sharp(data,{raw}).resize(256,256).png().toBuffer());
+  mat.setEmissiveTexture(mask).setEmissiveFactor([.32,.23,.13]).setNormalScale(.45);
+ }
  await paint(doc,car,profiles.find(p=>p.name==='Azure SUV'));
  // The clapboard map is a generated siding profile, not a color map.
  const siding=materials.find(m=>m.getName()==='Clapboard');

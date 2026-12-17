@@ -34,7 +34,7 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
 });
 const placed=new Set();
 const assemblies=new Map();
-const {throws,appliance}=detail(doc,objects,placed);
+const {throws,appliance}=await detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
@@ -42,7 +42,7 @@ data.objects=[...objects.values()];
 const props=root.listNodes().filter(n=>n.getName()==='Prop');
 for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  if(!/^[a-z0-9]+$/.test(id))throw Error('Invalid prop key');
- const stock=['bowl','books','vase'].includes(id);
+ const stock=['books','vase'].includes(id);
  const path=stock?file('vendor/'+id+'.glb'):fileURLToPath(new URL('props/'+id+'.glb',import.meta.url));
  const bytes=fs.readFileSync(path);
  if(hash(bytes)!==sha256||fs.lstatSync(path).isSymbolicLink())throw Error('Unapproved prop '+id);
@@ -163,7 +163,7 @@ await surfaces(doc);
 await collection(doc,io,folder,catalog,assemblies);
 await probes(doc,folder);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
-if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));
+if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.filter(m=>m.severity===0).slice(0,4)));
 const checked=await io.readBinary(bytes);
 if(JSON.stringify(receivers(checked))!==before)throw Error('Baked geometry changed');
 const atlas=JSON.parse(fs.readFileSync(new URL('atlas.json',import.meta.url)));

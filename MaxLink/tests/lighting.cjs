@@ -35,6 +35,10 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
      await p.evaluate(v=>{$('lightPreset').value=v;$('lightPreset').dispatchEvent(new Event('change'))},value);
      await p.waitForFunction(v=>$('bakedLight').textContent===(v==='day'?'Baked light':'Evening light'),value);
      await ready();
+     const exterior=await p.evaluate(()=>active.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name))
+       .map(m=>[!!m.emissiveTexture,m.emissiveColor.r]));
+     assert.equal(exterior.length,2);
+     assert(exterior.every(([mask,red])=>mask&&(value==="evening"?red>4:red<.5)));
     }
     await p.evaluate(()=>{$('renderQuality').value='review';$('renderQuality').dispatchEvent(new Event('change'))});
     await p.waitForFunction(()=>!renderTools.studio());

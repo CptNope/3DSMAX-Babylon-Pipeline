@@ -11,15 +11,18 @@ const assert=require("node:assert/strict"),fs=require("node:fs");
   const library=new URL("../library/",process.argv[2]).href;
   const ready=()=>p.waitForFunction(()=>typeof current!=="undefined"&&current&&!busy&&scene.isReady()&&renderTools.studio());
   await p.goto(library);await p.waitForSelector("article");
-  assert.equal(await p.locator("article").count(),64);
+  assert.equal(await p.locator("article").count(),69);
   await p.evaluate(()=>Promise.all([...document.images].map(i=>{i.loading="eager";return i.decode()})));
   await shot("library-wall");
   await p.fill("#query","appliances");
-  assert.equal(await p.locator("article:visible").count(),2);
-  for(const id of ["fridge","range"]){
+  assert.equal(await p.locator("article:visible").count(),3);
+  for(const id of ["fridge","washer","range"]){
    const item=p.locator('article:visible').filter({has:p.locator('a[href$="bp-'+id+'.glb"]')});
    assert.equal(await item.locator("a:last-child").getAttribute("href"),"../tour/#assets=1&view=3&stock=bp-"+id);
   }
+  await p.fill("#query","exterior bronze");
+  assert.equal(await p.locator("article:visible").count(),1);
+  assert.match(await p.getAttribute("article:visible a:last-child","href"),/view=1&stock=bp-lantern$/);
   await p.fill("#query","wicker");
   assert.equal(await p.locator("article:visible").count(),1);
   assert.match(await p.getAttribute("article:visible a[download]","href"),/bp-wicker\.glb$/);
@@ -31,7 +34,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs");
   await p.click('[aria-label="Place in scene · Blue SUV"]');await ready();
   await p.waitForFunction(()=>$("stockSearch").value==="Blue SUV");
   await p.waitForFunction(()=>$("stock").querySelector('[data-preset="bp-suv"]').getAttribute("aria-pressed")==="true");
-  assert.equal(await p.locator("#stock button").count(),38);
+  assert.equal(await p.locator("#stock button").count(),43);
   await shot("suv-shelf");await p.click("#assetDone");
   await p.locator("#renderPanel summary").click();
   await p.click("#matchLens");await p.waitForTimeout(750);

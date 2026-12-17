@@ -7,6 +7,11 @@ import {Matrix4} from 'three';
 import validator from 'gltf-validator';
 
 const labels={
+ lantern:['Carriage lantern','Lighting','exterior porch outdoor lamp bronze wall'],
+ porchlight:['Bell sconce','Lighting','outdoor garage wall porch lamp'],
+ washer:['Front load washer','Appliances','washing machine laundry'],
+ dresser:['Oak dresser','Furniture','sideboard credenza cabinet drawers'],
+ citrus:['Citrus centerpiece','Decor','fruit bowl oranges dining kitchen'],
  range:['Steel gas range','Appliances','kitchen stove cooktop oven'],
  fridge:['Brushed steel refrigerator','Appliances','kitchen fridge freezer'],
  pendant:['Pleated pendant','Lighting','kitchen dining ribbed paper lantern'],
