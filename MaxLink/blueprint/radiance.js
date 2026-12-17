@@ -19,6 +19,7 @@ const radiance=(()=>{
     const definitions=`
 ${varying}
 uniform sampler2D mlVolume;
+uniform sampler2D mlDiffuse;
 float mlHash(vec2 cell){
     vec3 p=fract(cell.xyx*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -160,6 +161,7 @@ if(mlBounce.x>0.5){
         }
         #endif
         finalColor.rgb+=vec3(2.56,2.34,2.07)*haze;
+        if(mlIndirect>0.)finalColor.rgb+=vec3(5.2,4.2,3.1)*haze*min(mlIndirect,1.);
         finalColor.a=mix(finalColor.a,.22,haze);
         finalColor.a+=fresnel*(1.-finalColor.a)*.72;
         // The main bath window lies opposite the shower. The screen
@@ -171,6 +173,18 @@ if(mlBounce.x>0.5){
         }
     }
     finalColor.rgb*=mix(outside,gain,room)+vec3(4.6,3.4,2.2)*spot;
+    if(mlIndirect>0. && mlBounce.z<.5){
+        // Expose for the room. Use the broad sky term to lift white
+        // reveals in deep baked shade, while preserving specular highlights.
+        float fill=min(1.,mlIndirect)*room*(1.-.83*night);
+        float pale=smoothstep(.21,.71,dot(surfaceAlbedo,vec3(.3,.6,.1)));
+        vec3 soft=vec3(1.,.78,.55)*(.24+.22*kitchen+.34*sky);
+        soft*=mix(vec3(1.),vec3(.70,.45,.26),lounge);
+        finalColor.rgb*=1.+fill*vec3(.085,.008,-.065)*lounge;
+        finalColor.rgb+=surfaceAlbedo*soft*fill*pale/(1.+finalColor.rgb*1.6);
+        finalColor.rgb+=vec3(.98,.74,.49)*spot*fill;
+        finalColor.rgb*=1.+indoors*exterior*min(1.,mlIndirect)*(1.-night)*.58;
+    }
     // Recover the directional component attenuated by the diffuse bake.
     // All other lights here are unshadowed. Babylon averages visibility
     // over active lights, so undo the average to isolate the sun's PCF.
@@ -219,6 +233,38 @@ if(mlBounce.x>0.5){
     }
 
 }
+// The dynamic field is additive and independent of the baked-light switch.
+// Reconstruct an irradiance lobe from RGB energy and its first directional
+// moment. A small normal offset keeps samples on the room side of walls.
+if(mlIndirect>0. && mlBounce.z<.5 && mlPlant<.5){
+    vec3 at=vPositionW+normalW*.14;
+    float inner=smoothstep(-.05,.28,-at.z)*(1.-smoothstep(12.,12.4,-at.z))*
+        smoothstep(-5.1,-4.65,at.x)*(1.-smoothstep(5.52,5.95,at.x))*
+        smoothstep(-.14,.06,at.y)*(1.-smoothstep(5.8,6.,at.y));
+    if(inner>0.){
+        vec3 coord=clamp(vec3(at.x+6.,at.y,3.-at.z)*4.-.5,vec3(0.),vec3(47.,23.,67.));
+        float base=min(22.,floor(coord.y));
+        vec2 here=vec2((coord.x+.5)/96.,(coord.z+.5+base*68.)/1632.);
+        vec2 up=vec2(0.,1./24.);
+        vec3 flux=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
+        here.x+=.5;
+        vec3 moment=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base)*2.-1.;
+        float oriented=clamp(1.+1.24*dot(normalW,moment),.25,2.1);
+        vec3 diffuseGI=2.*flux*flux*oriented;
+        // Compress the brightest probes around window reveals. Use a
+        // wider diffuse response on textured brick and translucent leaves.
+        vec3 energy=diffuseGI*3.8/(1.+diffuseGI*2.2);
+        vec3 albedo=surfaceAlbedo;
+        if(mlFinish>1.5){
+            albedo=sqrt(max(albedo,vec3(0.)))*vec3(1.02,1.01,.72);
+            energy+=vec3(.14,.13,.09)*mix(1.,.28,mlBounce.y);
+        }else if(mlFinish>.5){
+            albedo=sqrt(max(albedo,vec3(0.)))*vec3(1.42,1.18,1.04);
+            energy+=vec3(.078,.063,.047)*(1.-mlBounce.y);
+        }
+        finalColor.rgb+=albedo*energy*mlIndirect*inner;
+    }
+}
 #endif`;
     class HouseLight extends B.MaterialPluginBase{
         constructor(m){
@@ -228,10 +274,10 @@ if(mlBounce.x>0.5){
         getClassName(){return "HouseLight";}
         getUniforms(){
             return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"},
-                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\n#endif\n"};
+                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"},{name:"mlIndirect",size:1,type:"float"},{name:"mlFinish",size:1,type:"float"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\nuniform float mlFinish;\nuniform float mlIndirect;\n#endif\n"};
         }
-        getSamplers(samplers){samplers.push("mlVolume");}
+        getSamplers(samplers){samplers.push("mlVolume","mlDiffuse");}
         bindForSubMesh(buffer){
             const on=pass!=="off"&&map?.isReady()&&renderTools.studio()&&!navigating;
             const name=this._material.name;
@@ -247,7 +293,13 @@ if(mlBounce.x>0.5){
             const polish=name==="Maple boards" ? .155 : name==="wooden_floor_02" ? .25 :
                 name==="Warm quartz"||name==="marble_01" ? .32 : 0;
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
-            if(map)buffer.setTexture("mlVolume",map);
+            buffer.updateFloat("mlIndirect",indirect.level());
+            buffer.updateFloat("mlFinish",name==="Fiddle leaf fig"?2:
+                name==="Hearth brick"||name==="brick_wall_001"?1:0);
+            if(map){
+                buffer.setTexture("mlVolume",map);
+                buffer.setTexture("mlDiffuse",indirect.texture()||map);
+            }
         }
         getCustomCode(kind){
             if(kind==="vertex")return {CUSTOM_VERTEX_DEFINITIONS:varying,
@@ -280,6 +332,7 @@ if(mlBounce.x>0.5){
     });
     function install(){
         if(!supported||engine.webGLVersion<2)return;
+        indirect.install();
         map=new B.Texture("bounce.png?field=2",scene,true,false,B.Texture.BILINEAR_SAMPLINGMODE);
         map.anisotropicFilteringLevel=1;map.wrapU=map.wrapV=0;map.gammaSpace=false;
         document.addEventListener("bakechange",e=>{pass=e.detail;});

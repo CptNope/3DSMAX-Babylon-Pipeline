@@ -10,6 +10,10 @@ const renderTools=(()=>{
     function controls(){
         const high=$("renderQuality").value==="cinematic";
         $("qualityHint").textContent=high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":"";
+        if($("bouncePanel")){
+            $("bouncePanel").hidden=!high||!highEnd();
+            $("bounceValue").textContent=$("bounceLevel").value+"%";
+        }
         $("beamPanel").hidden=$("renderQuality").value==="review"||!supported();
         $("sunAngles").hidden=!$("directSun").checked;
         for(const k of ["bearing","elevation"])$(k+"Value").textContent=$(k).value+"°";
@@ -39,6 +43,7 @@ const renderTools=(()=>{
     }
     function link(params){
         params.set("render",$("renderQuality").value);
+        if($("bounceLevel")&&$("renderQuality").value==="cinematic")params.set("bounce",$("bounceLevel").value);
         if($("renderQuality").value!=="review"){
             params.set("beams",+$("directSun").checked);
             if($("directSun").checked)params.set("cast",+$("shade").checked);
@@ -50,6 +55,10 @@ const renderTools=(()=>{
         const choice=params.get("render");
         const high=choice==="cinematic"&&highEnd();
         $("renderQuality").value=high?"cinematic":choice==="studio"||(!choice&&current?.showcase==="blueprint"&&supported())?"studio":"review";
+        if($("bounceLevel")){
+            const v=params.get("bounce");
+            $("bounceLevel").value=v&&Number.isInteger(+v)&&+v>=0&&+v<=180?v:"100";
+        }
         for(const k of ["bearing","elevation"]){
             const v=params.get(k),el=$(k);
             if(v&&Number.isInteger(+v)&&+v>=+el.min&&+v<=+el.max)el.value=v;
@@ -123,6 +132,7 @@ const renderTools=(()=>{
         capturing=button.disabled=true;
         feedback("Rendering "+width+" × "+height+"…");
         try{
+            if(typeof indirect!=="undefined")indirect.refresh();
             engine.setSize(width,height,true);
             if(engine.getRenderWidth()!==width||engine.getRenderHeight()!==height)throw Error("Unsupported size");
             if(shadows)shadows.getShadowMap().resetRefreshCounter();
@@ -131,6 +141,7 @@ const renderTools=(()=>{
                 const finish=()=>{scene.onAfterRenderObservable.remove(observer);clearTimeout(timeout);};
                 const observer=scene.onAfterRenderObservable.add(()=>{
                     if(active!==owner||film.running()||navigating||busy){finish();reject(Error("Interrupted"));return;}
+                    if(typeof indirect!=="undefined"&&!indirect.settled()){stable=0;return;}
                     if(!scene.isReady()||$("bakedLight")?.disabled&&$("bakedLight").textContent.startsWith("Loading")){stable=0;return;}
                     if(++stable<5)return;
                     finish();canvas.toBlob(resolve,"image/png");
@@ -159,6 +170,7 @@ const renderTools=(()=>{
             }
             restore();feedback("");
         };
+        if($("bounceLevel"))$("bounceLevel").oninput=controls;
         $("directSun").onchange=()=>{
             if($("directSun").checked&&!$("shade").checked){$("shade").checked=true;lighting();}
             updateSun();

@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {prepare, solve} from "../blueprint/transport.js";
+
+// Floor on the lower boundary and a movable black partition. The wall cuts
+// both solar and fixture visibility but contributes no reflected light.
+const plane=(vertices,color,dx=0)=>({
+ vertices,indices:[0,1,2,0,2,3],color,
+ matrix:[1,0,0,0,0,1,0,0,0,0,1,0,dx,0,0,1]
+});
+const oak=plane([-6,0,-14,6,0,-14,6,0,3,-6,0,3],[.8,.36,.12]);
+const wall=dx=>plane([0,0,-14,0,6,-14,0,6,3,0,0,3],[0,0,0],dx);
+const lights=[[[.6,5,1],19]];
+const cache=prepare([oak,wall(0)],lights);
+const render=(params,scene=cache)=>solve(scene,{
+ sun:[.8,.6,0],power:0,tint:[1,1,1],fixture:0,ambient:0,...params
+});
+function sample(pixels,x,y=.4,z=-5){
+ const k=4*(Math.floor(4*(6+x))+96*(Math.floor(4*(3-z))+68*Math.floor(4*y)));
+ return [...pixels.slice(k,k+4),...pixels.slice(k+192,k+196)];
+}
+test("floor at zero reflects colored sunlight upwards into the room",()=>{
+ const noon=render({power:1,sun:[0,1,0]});
+ assert.equal(noon.length,96*1632*4);
+ const [r,g,b,a,,dy,,alpha]=sample(noon,1);
+ assert.ok(r>g&&g>b&&b>20);
+ assert.equal(a,255);assert.equal(alpha,255);
+ assert.ok(dy<100,"light should arrive from below");
+ assert.deepEqual(sample(render({}),1).slice(0,3),[0,0,0]);
+ assert.deepEqual(sample(render({power:1,sun:[0,-1,0]}),1).slice(0,3),[0,0,0]);
+});
+test("turning the sun reverses the shadow, moving the wall changes it again",()=>{
+ const east=render({power:1}),west=render({power:1,sun:[-.8,.6,0]});
+ assert.ok(sample(east,1)[0]>sample(east,-1)[0]+50);
+ assert.ok(sample(west,-1)[0]>sample(west,1)[0]+50);
+ const moved=render({power:1},prepare([oak,wall(-2)],lights));
+ assert.ok(sample(moved,-1)[0]>sample(east,-1)[0]+50);
+});
+test("fixture occlusion, sky transfer and surface absorption are independent",()=>{
+ const lamp=render({fixture:1}),sky=render({ambient:1});
+ assert.ok(sample(lamp,.5)[0]>10);
+ assert.equal(sample(lamp,-.5)[0],0);
+ assert.ok(sample(sky,-.5)[0]>0);
+ const black=prepare([{...oak,color:[0,0,0]}],lights);
+ assert.equal(sample(render({power:2,ambient:2,fixture:2},black),.5)[0],0);
+});
