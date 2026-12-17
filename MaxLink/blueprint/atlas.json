@@ -1,0 +1,107 @@
+{
+  "receivers": [
+    {
+      "name": "Shell plaster",
+      "start": 0,
+      "count": 2908,
+      "positions": "db9cd3b7107f4388684d0d052f3c238cc4a63a4fda96691c7ad2c554a3e10155",
+      "topology": "bac07c8519f08d812dd019bad0f54122b00798b31a762105ff61283523dbcfde"
+    },
+    {
+      "name": "Shell siding",
+      "start": 2908,
+      "count": 2286,
+      "positions": "293d63203e415ceb418954d0d31f52c3b9618955ad82731f930a26f10289b603",
+      "topology": "e6eab4c274d8f3c5350b66ee70bb973511ccebaf6df9cf072f827bc043a6d8bd"
+    },
+    {
+      "name": "Joinery plaster",
+      "start": 5194,
+      "count": 2664,
+      "positions": "f566ef1f4600ce9f9c651d32b2437571a62da4ad3ec2ad066f28d0c3d6b7506a",
+      "topology": "f22020b51ba64bcbd4a1ba7d5df6c3afd2ff7fa25130bcbf93682441790ec817"
+    },
+    {
+      "name": "Joinery siding",
+      "start": 7858,
+      "count": 1440,
+      "positions": "967a2476d4186ec7bceab99201f3bdadb282e5a23de938af0383c6fce68bce95",
+      "topology": "cb53ac3f08bb7d9b4954366b97a3108e9c5f4428f68c7de836672b057379a271"
+    },
+    {
+      "name": "Shell roof",
+      "start": 9298,
+      "count": 286,
+      "positions": "ea84d374bfc83755b10f828e8639532db8ea5308fbb85b66b594a59758b8faa6",
+      "topology": "b135f63ba39d1a147201ebe89332763da9eea55629a4aa94e906cc9b6e57b1da"
+    },
+    {
+      "name": "Floor • Veranda floor",
+      "start": 9584,
+      "count": 96,
+      "positions": "4d8a1634de5bcd28f47bc45ec06cad3b1189547f3c37c8ecf34fbb7a0c2d1af7",
+      "topology": "aebc71304c82a1a365f60fa74b9bff81dfc6c168cd209804c9c3efc8d0e69a6b"
+    },
+    {
+      "name": "Joinery brick",
+      "start": 9680,
+      "count": 660,
+      "positions": "2db0184cd74cc2ad5c156196f1b1ec7850adeeaa24db7e8d6896cc2a3158c7ad",
+      "topology": "b0fede617d95fe14eec0a20bde9502c078ff9db4be7b3f0253f34b2e59b2cb9b"
+    },
+    {
+      "name": "Shell ceiling",
+      "start": 10340,
+      "count": 802,
+      "positions": "0dc1d29bc533e504f3717191bdb1c89d7bdb2795337508c8eaf089a139ddb489",
+      "topology": "19a1cfc879243a4d8f3f3965861b0f19032def6b4a899eeab0d495ef9de58bb5"
+    },
+    {
+      "name": "Steps floor",
+      "start": 11142,
+      "count": 168,
+      "positions": "3263528fb5b45c17441bf759d75da44b4ae199ba84d62db771753136f82d4103",
+      "topology": "99fe3b2fc536a5a3a48c91b19f9b0e52444d32b4b806aaa51d261d6265c2aa37"
+    },
+    {
+      "name": "Walkable_Start • Ground floor",
+      "start": 11310,
+      "count": 204,
+      "positions": "7eec380d03879c1fdb7cf3eedb12e39aafab679f575742a7dbcb166647ce208c",
+      "topology": "1f22c2f658c3d6c905a587b2762dd0b7e46778115f8f56b031262c869c93c1f5"
+    },
+    {
+      "name": "Floor • Garage stone",
+      "start": 11514,
+      "count": 24,
+      "positions": "99e6c33f782f4004d674e320124e1b661e201a184013e858d7b811f434589cb8",
+      "topology": "4d3b1ea9826e62e6af0195fc6626bba8ddac0c6a0469c3b817c8c730e6156c1e"
+    },
+    {
+      "name": "Floor • Second floor",
+      "start": 11538,
+      "count": 148,
+      "positions": "3687609171b2afe7596913d17182376aecc87658ad887293e9fa2daea44a0f05",
+      "topology": "8a2f809569749ef0f1de54faeadbc537fec7af5cfadcebe8e021d2d87a638a62"
+    },
+    {
+      "name": "Steps brick",
+      "start": 11686,
+      "count": 24,
+      "positions": "1e8d49d1c4d6c6b037f88a917022c21e6a4d5f7c60d09c236aee04ea37101014",
+      "topology": "4d3b1ea9826e62e6af0195fc6626bba8ddac0c6a0469c3b817c8c730e6156c1e"
+    },
+    {
+      "name": "Floor • Veranda brick",
+      "start": 11710,
+      "count": 96,
+      "positions": "5da5b63691ab9622c7b2a123a0be220d28355b582a0770cf72a3378c7d938dfc",
+      "topology": "2c058e43d3d0368de6372a32123924287ccc53065bfcdf6c0769c608ed76716a"
+    }
+  ],
+  "files": {
+    "light.png": "a22ecac30ad35d3a4f85ba8a6dc208447d5819800291c6748ba4c14b500cddf5",
+    "evening.webp": "ddc95a016fc5a26aea364438eba4a3f68bdcf09625c1a511078f96a70e73ef08",
+    "light-uv.bin": "d8dfb610aa1ef97c4ed3679af1e68f6e5f42f94950f4efba9f0add6be0b03c5a"
+  }
+}

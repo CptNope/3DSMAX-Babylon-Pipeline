@@ -307,8 +307,7 @@ for(const [name,b] of schedule){
  }else if(/_Vases|_Bowl/.test(name))rod('tile',x,y,z,w*.37,h,w*.24);
 }
 item=null;
-// Connect the south gate to the entrance, retaining the measured east path.
-emit(box(-2,-196,-29.62,43,142,.66),'stone','Floor • Walk');
+// Retain the measured brick walk and the grass between it and the south gate.
 for(const side of [1.67,3.2]){
 
  const x=-4.47/unit,y=side/unit;

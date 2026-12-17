@@ -65,6 +65,10 @@ export function grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat}){
  removeBox('stone',[154.8,520,-34,371,756,-16.2]);
  removeBox('stone',[371,520,-32,606,756,-29.4]);
  const asphalt=finish('Asphalt',0x64656a,.95),cement=finish('Broom finish concrete',0xb8b1a6,.94);
+ for(const node of root.listNodes()){
+  if(['Floor • Veranda stone','Steps stone','Joinery stone'].includes(node.getName()))
+   node.getMesh().listPrimitives()[0].setMaterial(cement);
+ }
  const apron=box(216.2,4,236,262.9,-2,-638);
  const pos=apron.attributes.position;
  for(let j=0;j<pos.count;j++)pos.setY(j,pos.getY(j)+surface(pos.getX(j)));

@@ -28,3 +28,10 @@ for(let y=size-4;y<size;y++)image.fill(51,(y*size+size-8)*3,(y+1)*size*3);
 await attach(file('day'),folder);
 await sharp(image,{raw}).webp({quality:94,smartSubsample:true}).toFile(file('evening.webp'));
 for(const name of ['scene.glb','evening.webp'])console.log(name,createHash('sha256').update(read(name)).digest('hex'));
+
+// Public metadata describes only the static surfaces in the furnished file.
+// Validate their positions and indices again when publishing a new variant.
+const atlas={receivers:day.receivers,files:{}};
+for(const name of ['light.png','evening.webp','light-uv.bin'])
+ atlas.files[name]=createHash('sha256').update(read(name)).digest('hex');
+fs.writeFileSync(file('atlas.json'),JSON.stringify(atlas,null,2)+'\n');

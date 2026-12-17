@@ -110,17 +110,16 @@ def publish_blueprint(root, runtime, vendor):
         raise ValueError("Walkthrough content must be self-contained")
     (tour / "scene.glb").write_bytes(model)
     lighting = data["bakedLight"]
-    evening = source("evening.webp").read_bytes()
-    if hashlib.sha256(evening).hexdigest() != "4251a4b828e81a9ef8b7a2fc12ab6fc66e11abe24876863a9d9319076e269d37":
-        raise ValueError("Mismatched Blueprint evening bake")
-    if hashlib.sha256(source("light.png").read_bytes()).hexdigest() != "b647138804cfe112cedd2b92b54e2fb97c884feb0b1dab40d31b71b443e10f4b":
-        raise ValueError("Mismatched Blueprint daylight bake")
-    lighting["eveningBytes"] = len(evening)
-    (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
-    if (lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size
-            or lighting["bytes"] != source("light.png").stat().st_size):
+    atlas = json.loads(source("atlas.json").read_text(encoding="utf8"))
+    for name in ("light.png", "evening.webp", "light-uv.bin"):
+        if hashlib.sha256(source(name).read_bytes()).hexdigest() != atlas["files"][name]:
+            raise ValueError("Mismatched Blueprint lighting file " + name)
+    lighting["eveningBytes"] = source("evening.webp").stat().st_size
+    lighting["bytes"] = source("light.png").stat().st_size
+    lighting["vertices"] = sum(r["count"] for r in atlas["receivers"])
+    if lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size:
         raise ValueError("Mismatched Blueprint lightmap")
-
+    (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     def customize(name, changes):
         path = tour / name
         text = path.read_text(encoding="utf8")
@@ -136,7 +135,7 @@ def publish_blueprint(root, runtime, vendor):
         ('<a href="vendor/collection.txt"', '<a href="../library/" target="_blank" rel="noopener">Downloads</a><a href="vendor/collection.txt"'),
         ('<span id="firmLabel">', '<a href="../credits.txt" id="workLink">Credits</a><span id="firmLabel">'),
         ('</aside>', '<a href="../credits.txt" id="panelCredits">Blueprint credits and license</a></aside>'),
-        ('value="1.55" step=".05" id="sun"', 'value="2.65" step=".05" id="sun"'),
+        ('value="1.55" step=".05" id="sun"', 'value="2.25" step=".05" id="sun"'),
         ('</head>', '<script defer src="landscape.js"></script><script defer src="openings.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
         # Audit records the initial collision flags and restores them on layer changes.
@@ -146,13 +145,13 @@ def publish_blueprint(root, runtime, vendor):
         ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
          'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name)||/^(Orchard |Asphalt|Broom finish|Azure SUV)/.test(m.material?.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
-        ("sky.intensity=1.04", "sky.intensity=.68"),
+        ("sky.intensity=1.04", "sky.intensity=.535"),
         ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),
         ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
         ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),
         ("data.info.triangles<80000 && data.info.meshes<250", "true"),
         ("shadows.bias=.00035;shadows.normalBias=.012;",
-         "shadows.bias=.00034;shadows.normalBias=.01;shadows.getShadowMap().refreshRate=0;"),
+         "sun.shadowFrustumSize=36;shadows.bias=.00034;shadows.normalBias=.01;shadows.getShadowMap().refreshRate=0;"),
         ("walk.ellipsoid=new V(.19,.66,.19);walk.ellipsoidOffset=new V(0,-.61,0);",
          "walk.ellipsoid=new V(.17,.59,.17);walk.ellipsoidOffset=new V(0,-.22,0);"),
         ("if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() &&",

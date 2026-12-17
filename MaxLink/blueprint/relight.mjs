@@ -6,6 +6,8 @@ const [input,folder]=process.argv.slice(2);
 for(const pass of ['day','evening']){
  const cfg=JSON.parse(fs.readFileSync(join(input,pass+'.json')));
  cfg.samples=40;
+ cfg.receivers.push('Joinery siding','Joinery plaster','Floor • Veranda floor',
+  'Steps floor','Floor • Veranda brick','Steps brick','Joinery brick');
  cfg.ignorePrefixes.push('Furniture ');
  cfg.colors={'Lime plaster':[.68,.61,.52],'wooden_floor_02':[.33,.18,.09],
   Millwork:[.79,.75,.7],'Stained fir':[.22,.105,.064],'brick_wall_001':[.2,.075,.036]};

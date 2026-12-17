@@ -130,6 +130,7 @@ const interior=(()=>{
                     V.TransformCoordinatesFromFloatsToRef(box.center.x+u*x,y,box.center.z+v*z,matrix,point);
                     if(!on)point.set(0,0,0);
                     else if(tree)point.y=-.761;
+                    else if(label.startsWith('Porch ')&&point.y<0)point.y=-.022;
                     else if(!car&&point.y<.20)point.y=label.includes("Living Table")?.025:.006;
                     else if(!car&&point.y>3&&point.y<3.23)point.y=3.062;
                     else point.y+=lift;
@@ -162,7 +163,8 @@ const interior=(()=>{
         const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
         const shades=owner.materials.filter(m=>["Schoolhouse opal","Bronze sconce"].includes(m.name));
         const cladding=owner.materials.find(m=>m.name==="Clapboard");
-        const siding=cladding.albedoColor.clone();
+        // Preserve highlight detail on white siding lit by the exterior atlas.
+        const siding=cladding.albedoColor.scale(.72);
         const porch=owner.materials.find(m=>m.name==="Veranda opal");
         const off=bulbs.clone(),coal=fire.clone();
         let pieces;

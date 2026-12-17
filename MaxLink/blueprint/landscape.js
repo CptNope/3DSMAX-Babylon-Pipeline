@@ -124,7 +124,7 @@ const landscape=(()=>{
         return m;
     }
     // Batches of folded grass blades, arching leaves and flower spikes.
-    // The center walk is 1.68 m wide. Leave its edges clear all the way to the steps.
+    // Keep the grass approach and the measured paths clear.
     function border(compact){
         const rng=random(7724),pos=[],normal=[],colors=[],tri=[];
         function vertex(x,y,z,nx,ny,nz,c,k){
@@ -168,7 +168,7 @@ const landscape=(()=>{
         }
         // Drifts follow the outside of the white pickets and turn the corner.
         for(const side of [-1,1]){
-            const corner=side<0?7.48:8.63;
+            const corner=side<0?7.48:10.35;
             for(let i=0;i<(corner+3.5)*7;i++){
                 const d=1.12+i/7,turn=d>corner;
                 const offset=.22+.23*rng()+.10*Math.cos(2*d);
@@ -188,32 +188,18 @@ const landscape=(()=>{
             }
             for(let i=0;i<44;i++){
                 const z=3.66+rng()*1.6,x=side*(1.3+rng()*(corner-2.1));
-                tuft(x,z,.16+.18*rng(),.2,1);
+                // The front walk runs east from the steps. Leave room for bent blades.
+                if(x<-.99||z>4.48)tuft(x,z,.16+.18*rng(),.2,1);
             }
         }
         // Sparse verge growth and taller seed heads under the orchard.
-        for(const [x,z] of [[-8,-1],[11,3],[-17,2],[10,-5],[17,17],[-17,13],[-10,-12]]){
+        for(const [x,z] of [[-8,-1],[10.5,2.2],[-17,2],[10,-5],[17,17],[-17,13],[-10,-12]]){
             for(let i=0;i<(compact?12:27);i++){
                 const a=rng()*tau,r=.25+1.15*rng();
-                tuft(x+Math.cos(a)*r,z+Math.sin(a)*r,.24+.56*rng(),.34,i%5===0?2:i%2);
+                const east=x+Math.cos(a)*r,north=z+Math.sin(a)*r;
+                if(east>7.72&&(east<9.68||east>11.24||north> -3.98&&north< -1.88))continue;
+                tuft(east,north,.24+.56*rng(),.34,i%5===0?2:i%2);
             }
-        }
-        // Two tapered stoneware planters on the porch, flanking the entry.
-        for(const x of [-1.78,1.78]){
-            const z=1.83,sides=24;
-            for(const [ring,[radius,y]] of [[.15,-.007],[.16,.045],[.215,.38],[.232,.39],[.232,.45],[.204,.455],[.20,.423],[0,.42]].entries()){
-                for(let j=0;j<=sides;j++){
-                    const a=tau*j/sides,u=Math.cos(a),v=Math.sin(a),i=pos.length/3;
-                    vertex(x+radius*u,y,z+radius*v,ring>=5?0:u,ring>=5?1:0,ring>=5?0:v,
-                        ring>=6?[.05,.027,.014]:[.18,.225,.22],ring<=1?.55:.92+.12*rng());
-                    if(ring&&j)tri.push(i-sides-2,i-1,i,i-sides-2,i,i-sides-1);
-                }
-            }
-            for(let i=0;i<75;i++){
-                const a=tau*rng(),r=.12*rng();
-                blade(x+Math.cos(a)*r,z+Math.sin(a)*r,a,.17+.36*rng(),.12+.28*rng(),.031,i%3?sage:deep,.43);
-            }
-            for(let i=0;i<20;i++)flower(x+.28*(rng()-.5),z+.28*(rng()-.5),.34+.24*rng(),i%3,.435);
         }
         const mesh=new B.Mesh("Meadow planting",scene);
         mesh.setVerticesData("position",pos);mesh.setVerticesData("normal",normal);

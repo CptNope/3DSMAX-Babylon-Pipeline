@@ -11,6 +11,7 @@ import {Quaternion,Vector3} from 'three';
 import {grade} from './grounds.mjs';
 import {collection} from './collection.mjs';
 import {translateHouse} from './translation.mjs';
+import {exterior,paving} from './exterior.mjs';
 import {detail} from './details.mjs';
 import validator from 'gltf-validator';
 
@@ -32,6 +33,8 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
 const before=JSON.stringify(receivers(doc));
 const placed=new Set();
 detail(doc,objects,placed);
+exterior(doc);
+await paving(doc);
 data.objects=[...objects.values()];
 let index=root.listNodes().filter(n=>n.getName()==='Prop').length;
 for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
@@ -110,9 +113,23 @@ await translateHouse(doc,data);
 await collection(doc,io,folder,catalog);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
 if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));
-if(JSON.stringify(receivers(await io.readBinary(bytes)))!==before)throw Error('Baked geometry changed');
+const checked=await io.readBinary(bytes);
+if(JSON.stringify(receivers(checked))!==before)throw Error('Baked geometry changed');
+const atlas=JSON.parse(fs.readFileSync(new URL('atlas.json',import.meta.url)));
+let cursor=0;
+data.bakedLight.receivers=atlas.receivers.map(({name,start,count,positions,topology})=>{
+ const nodes=checked.getRoot().listNodes().filter(n=>n.getName()===name);
+ const node=nodes[0],parts=node?.getMesh()?.listPrimitives(),p=parts?.[0],a=p?.getAttribute('POSITION');
+ if(nodes.length!==1||parts?.length!==1||a?.getCount()!==count||cursor!==start||
+    node.getWorldMatrix().some((v,i)=>v!==(i%5===0?1:0))||
+    hash(a.getArray())!==positions||hash(Uint32Array.from(p.getIndices().getArray()))!==topology)
+  throw Error('Baked surface changed. Recompute the Blueprint lightmaps for '+name);
+ cursor+=count;
+ return {name,start,count};
+});
 data.revision++;
 data.review.client.ev=-.1;
+data.review.intensity=.225;
 // The hosted viewer uses a smaller contact radius for the corrected projection.
 data.review.contact=true;
 data.review.client.verticals=true;

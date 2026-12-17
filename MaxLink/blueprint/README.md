@@ -38,6 +38,14 @@ The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky 
 
 [grounds.mjs](grounds.mjs) uses the 32 measured planting positions and shared procedural meshes. The blue SUV follows the graded drive. [details.mjs](details.mjs) also generates two vanity fittings, two shower sets and two towels. These use the measured layout with new geometry. The web edition exposes 209 editable entries, including extra groups for custom joinery.
 
+## Exterior checks
+
+After building the site, run `node tests/exterior.mjs ../pages-output/blueprint/tour`. This checks the actual GLB for the slanted kitchen wall, thin bay glazing, continuous brick paths, grass at the south gate, concrete behind the garage and the extended lightmap. Inspect the outside of the sink nook, both sides of the dining bay, steps and gates in daylight and evening. Walk the route after a change in elevation.
+
+[windows.py](windows.py) measures the individual widths, depths and bearings of 209 parts across eleven windows. Run `python -B blueprint/windows.py "$capture" "$work/windows.json"` on the matching local capture. Compare that schedule against [windows.json](windows.json) before updating the frozen base. The kitchen windows have their own [corner schedule](corner.json).
+
+The generated walkway uses an original 8 by 4 inch clay paving pattern. The garage walk and stoop use the concrete finish. The grass south of the brick walk follows the saved project. The porch soffit closes the exposed strip between the ceiling and fascia.
+
 ## Navigate
 
 Blueprint House opens in review mode. Use **Plan**, **Section**, **Explode** and **Measure** above the model. Open **Assets** for furniture and finishes. On narrow screens, choose **Options** for layers, sun studies, notes and lighting.
@@ -77,4 +85,6 @@ foreach ($pass in "day","evening") {
 node blueprint/lighting.mjs "$work"
 ```
 
-[measure.py](measure.py) expects the local node inventory, mesh index and binary capture. It skips all furniture geometry. [rebuild.mjs](rebuild.mjs) takes the first 13 named Studio views in the original order and maps them to web stops. Confirm the schedule, replacements, attribution and source permissions before each release. Check both bakes against the regenerated geometry. After visual inspection, replace only `model.gz`, `model.json`, `objects.json`, `light.png`, `light-uv.bin` and `evening.webp` in this folder and update the expected SHA-256 values in [publish.py](publish.py). Never copy the capture or working folder to Pages.
+[measure.py](measure.py) expects the local node inventory, mesh index and binary capture. It skips all furniture geometry. [rebuild.mjs](rebuild.mjs) takes the first 13 named Studio views in the original order and maps them to web stops. Confirm the schedule, replacements, attribution and source permissions before each release. Treat the result above as the base. Check its geometry, `model.gz`, `model.json`, `objects.json` and SHA-256 in [publish.py](publish.py) together.
+
+The published lightmaps use a second pass on the furnished geometry with both the siding infills and porch in place. To refresh lighting, use a private copy of the built tour in a fresh directory. Run `node blueprint/relight.mjs "$work" "$tourCopy"` using the base day and evening configurations, then repeat the Blender loop and `lighting.mjs` above with the copy as the working directory. After review, update `light.png`, `light-uv.bin`, `evening.webp` and `atlas.json` together. The publisher checks each file digest, then checks the positions, indices and vertex order of every receiving surface in the finished GLB. An old atlas cannot be reused on changed receivers. Never copy the capture or working folder to Pages.

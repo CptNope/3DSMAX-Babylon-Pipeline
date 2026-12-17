@@ -63,6 +63,11 @@ export function detail(doc,objects,placed){
     .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)]);
   });
  }
+ // Close the strip of visible sky between the fascia and porch ceiling.
+ // These returns follow the measured front, east and west overhangs.
+ scene.addChild(doc.createNode('Joinery soffit').setMesh(mesh(mat('Painted casings'),
+    box(475,1.5,9,45.5,110,84.5),box(9,1.5,368,278.5,110,-104),
+    box(12,1.5,80,-186,110,40))));
  // Steam-bent open backs and pale drop-in seats.
  const rail=new T.Shape();
  rail.absarc(0,0,10.25,.14,Math.PI-.14,false);
@@ -145,11 +150,16 @@ export function detail(doc,objects,placed){
  // The corner faces southwest. Convert bounding boxes to the two measured
  // spans along and across the diagonal without changing the baked shell.
  const sizes=JSON.parse(fs.readFileSync(new URL('corner.json',import.meta.url)));
+ // The kitchen faces -45 degrees. The other bays and the west gallery
+ // have individual bearings, including small departures from square.
+ const bays=JSON.parse(fs.readFileSync(new URL('windows.json',import.meta.url)));
+ for(const [key,rows] of Object.entries(bays))sizes[key].push(...rows);
  for(const [key,boxes] of Object.entries(sizes)){
   const node=root.listNodes().find(n=>n.getName()==='Joinery '+key);
   const p=node.getMesh().listPrimitives()[0],pos=p.getAttribute('POSITION').getArray();
-  const normals=p.getAttribute('NORMAL').getArray(),s=Math.SQRT1_2;
-  for(const [x0,y0,z0,x1,y1,z1,w,d] of boxes){
+  const normals=p.getAttribute('NORMAL').getArray();
+  for(const [x0,y0,z0,x1,y1,z1,w,d,angle=-45] of boxes){
+   const c=Math.cos(angle*Math.PI/180),s=Math.sin(angle*Math.PI/180);
    const idx=p.getIndices().getArray(),corners=new Set();
    for(let i=0;i<pos.length;i+=3){
     const x=pos[i]/inch,y=-pos[i+2]/inch,z=pos[i+1]/inch;
@@ -166,16 +176,18 @@ export function detail(doc,objects,placed){
    for(const j of hits){
     const i=j*3,x=pos[i]/inch,y=-pos[i+2]/inch;
     const u=(x>(x0+x1)/2?.5:-.5)*w,v=(y>(y0+y1)/2?.5:-.5)*d;
-    pos[i]=inch*((x0+x1)/2+s*(u+v));
-    pos[i+2]=inch*(-(y0+y1)/2+s*(u-v));
+    pos[i]=inch*((x0+x1)/2+c*u-s*v);
+    pos[i+2]=-inch*((y0+y1)/2+s*u+c*v);
     const a=normals[i],b=normals[i+2];
-    normals[i]=s*(a-b);normals[i+2]=s*(a+b);
+    normals[i]=c*a+s*b;normals[i+2]=-s*a+c*b;
    }
    if(found!==24)throw Error('Check angled joinery '+key+' '+found+' '+[x0,y0,z0]);
   }
  }
- const polygon=[[96.8,269.8],[171.8,269.8],[171.8,194.7],[153.8,194.7],
-  [153.8,208],[109.2,252.6],[96.8,252.6]];
+ // Follow the diagonal window wall. A square outside corner sticks
+ // through both sashes and forms a visible triangle above the porch.
+ const polygon=[[96.8,269.8],[126.2,269.8],[171.8,224.2],[171.8,194.7],
+  [155.63,194.7],[155.63,206.44],[108.61,253.46],[96.8,253.46]];
  const shape=new T.Shape(polygon.map(p=>new T.Vector2(...p)));
  const opening=[];
  for(const i of [0,1,2,3])for(let j=0;j<=6;j++){
