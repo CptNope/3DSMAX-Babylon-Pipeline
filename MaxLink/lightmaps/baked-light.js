@@ -54,7 +54,8 @@
         toggle.title="Toggle baked daylight and light from fixtures";
         toggle.style.cssText="font-weight:600;font-size:13px;border:1px solid #cad5d4;border-radius:6px;white-space:nowrap";
         $("present").before(toggle);
-        let enabled=new URLSearchParams(location.hash.slice(1)).get("baked")!=="0",applied;
+        let enabled=workspace.baked(),applied;
+        document.addEventListener("workspacebake",()=>{enabled=workspace.baked();render();});
         // Both bakes share UVs and one GPU texture. A late response must never
         // replace daylight after the visitor has changed presets.
         let requested=false,failed=false,evening=null,displayed="day";
@@ -111,6 +112,7 @@
             if(failed&&visual.preset()==="evening"){
                 failed=requested=false;enabled=true;
             }else enabled=!enabled;
+            workspace.baked(enabled);
             render();
         };
         render();scene.onBeforeRenderObservable.add(render);

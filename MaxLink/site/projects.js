@@ -42,6 +42,10 @@
             home.append(...brand.childNodes);
             brand.append(home);
         }
+        const files=el("button","Save / load project");
+        files.id="menuFiles";
+        files.onclick=()=>{dialog.close();workspace.open();};
+        dialog.append(files);
         const links=[];
         function row(key,label,note,url,views){
             const a=el("a");

@@ -332,5 +332,10 @@ const visual=(()=>{
             contact:$("contact").checked,room:$("room").checked,
             rotation:Number($("envAngle").value),glass:$("glass").checked});
     }
-    return {init,set,loaded,restore,edges,write,studio,invalidate,preset,illuminate,chooseLight};
+    function restoreSettings(){
+        if(local){restore();environment?.dispose();environment=null;local=null;}
+        sun.intensity=Number($("sun").value);
+        set(style());remember();
+    }
+    return {init,set,loaded,restore,edges,write,restoreSettings,studio,invalidate,preset,illuminate,chooseLight};
 })();

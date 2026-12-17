@@ -491,7 +491,18 @@ const presentation=(()=>{
         if(!materials.has(selected)||(!materials.get(selected).uv&&id>=colors.length))return;
         shade=id;comparing=false;finish(true);
     }
-    return {init,load,tick,stop,visit,currentPose,apply,valid,views,appendRoute,viewURL,running:()=>!!animation,
+    function snapshot(){
+        return {views:personal,index,pose:currentPose("Workspace"),material:selected,
+            shade:comparing?-1:shade,finishes:$("retain").checked?visibleChoices():null};
+    }
+    function restore(data){
+        personal=data.views.slice();index=data.index;
+        rebuild();persist();
+        readKept(data.finishes?.map(([name,id])=>[finishId(name),id])??null);
+        for(const [name,mat] of materials)paintFinish(mat,choiceFor(name)??-1);
+        selectMaterial(data.material,data.shade);retain();apply(data.pose);
+    }
+    return {snapshot,restore,fixedCount:()=>fixed.length,init,load,tick,stop,visit,currentPose,apply,valid,views,appendRoute,viewURL,running:()=>!!animation,
         selectMaterial,preview,remember,scaleInfo,finishChoice:()=>comparing?-1:shade,matchFinishes,suggestions:()=>suggestions,
         materialName:ref=>materials.get(ref?.name)?.ref===ref&&ref?ref.name:null,
         addWalkViews:select=>views().forEach((v,i)=>{if(v.mode==="walk")select.add(new Option(v.name,"view-"+i));})};

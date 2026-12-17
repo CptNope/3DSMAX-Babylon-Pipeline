@@ -132,5 +132,5 @@ const study=(()=>{
             $("time").value=(Number($("time").value)+10)%1440;render();
         });
     }
-    return {init,bind,select,close,visible,render,collapse};
+    return {init,bind,select,close,visible,render,collapse,site:()=>({...site}),restore:value=>{site={...value};}};
 })();

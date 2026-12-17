@@ -7,6 +7,7 @@
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="workspace.js"></script>
 <script defer src="projects.js"></script>
 </head>
 <body>
@@ -88,6 +89,7 @@
 <label><input id="clientStart" type="checkbox"> Present on website open</label>
 <small>Export tour settings to use this branding on a new website.</small>
 </details>
+<button id="projectFile">Save / load project</button>
 <button id="saveView">+ Save current view</button>
 <button id="removeView" hidden>Remove saved view</button>
 <button id="editFilm">Edit camera sequence</button>
@@ -110,9 +112,22 @@
 <p>For sync on save, run max/MaxLink.py in Max and enable the save option.</p></details>
 </aside>
 <section id="library" aria-label="Asset library" hidden>
-<div class="shelfHead"><h2>Asset library</h2><button id="assetDone">Done</button></div>
+<div class="shelfHead"><h2>Asset library</h2><button id="assetProject">Save / load</button><button id="assetDone">Done</button></div>
 <div id="assetModes"><button id="placeMode" aria-pressed="true">Place</button><button id="objectMode" aria-pressed="false">Edit</button><button id="replaceMode" aria-pressed="false">Replace</button><button id="materialMode" aria-pressed="false">Materials</button></div>
 <div id="objectFields" hidden>
+<details id="hierarchy" open>
+<summary>Scene hierarchy <span id="treeCount"></span></summary>
+<div class="assetLine"><input id="treeSearch" type="search" autocomplete="off" placeholder="Find an object or room" aria-label="Search hierarchy"><button id="treeAll">All</button></div>
+<div id="tree" aria-label="Scene objects"></div>
+<div class="assetLine"><input id="setName" placeholder="Selection name" aria-label="Selection name" maxlength="40"><button id="saveSet">Save set</button></div>
+</details>
+<div id="selectionBar" class="assetLine"><button id="multiPick" aria-pressed="false">Multi-select</button><span id="selectionCount"></span><button id="clearPick">Clear</button></div>
+<details id="snaps"><summary>Snapping <span id="snapSummary">Off</span></summary>
+<div class="snapSettings">
+<label>Grid<select id="snapGrid"><option value="0">Off</option><option value=".01">1 cm</option><option value=".05">5 cm</option><option value=".1">10 cm</option><option value=".25">25 cm</option><option value=".5">50 cm</option><option value="1">1 m</option></select></label>
+<label>Angle<select id="snapAngle"><option value="0">Off</option><option value="5">5°</option><option value="15">15°</option><option value="30">30°</option><option value="45">45°</option><option value="90">90°</option></select></label>
+<label>Scale<select id="snapScale"><option value="0">Off</option><option value=".05">5%</option><option value=".1">10%</option><option value=".25">25%</option></select></label>
+</div></details>
 <p id="objectHint" role="status"></p>
 <div class="assetLine"><select id="objectList" aria-label="Scene object"></select></div>
 <div id="objectControls" hidden>
@@ -208,7 +223,7 @@
 <canvas id="cutLines" hidden aria-hidden="true"></canvas>
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
-<div id="markers"></div><output id="objectMarker" hidden></output>
+<div id="markers"></div><div id="groupMarkers" hidden aria-hidden="true"></div><output id="objectMarker" hidden></output>
 <button id="stopLive" hidden>Stop recording</button>
 <div id="filming" hidden><span id="filmTime"></span><button id="filmCancel">Cancel</button></div>
 <button id="pinHint" hidden>Tap a surface to add a note · Cancel</button>
@@ -248,6 +263,19 @@
 <canvas id="qrImage" aria-label="QR code for the current view"></canvas>
 <p id="qrHelp"></p>
 <a id="qrSave" download="MaxLink-view.png">Save QR image</a>
+</dialog>
+<dialog id="workspaceDialog" aria-labelledby="workspaceTitle">
+<div class="dialogTitle"><h2 id="workspaceTitle">Save / load project</h2><button id="workspaceClose">Close</button></div>
+<p id="workspaceModel"></p>
+<label for="workspaceName">Configuration name</label>
+<input id="workspaceName" maxlength="70" autocomplete="off">
+<label><input type="checkbox" id="workspaceNotes"> Include private review notes</label>
+<div class="inline"><button class="primary" id="workspaceDownload">Download JSON</button><button id="workspaceSave">Save in browser</button></div>
+<p>Includes the layout, objects, selection sets, finishes, lighting, cameras and timeline. Use the same model revision to reopen it. Model files, video and local HDR images stay separate.</p>
+<div class="workspaceLoad"><select id="workspaceList" aria-label="Saved configurations"></select><button id="workspaceLoad">Load</button><button id="workspaceRemove">Delete</button></div>
+<div class="inline"><button id="workspaceImport">Open JSON file</button><button id="workspaceRevert" disabled>Undo load</button></div>
+<input hidden type="file" accept=".json,application/json" id="workspaceInput">
+<div id="workspaceFeedback" role="status"></div>
 </dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">
 <div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>

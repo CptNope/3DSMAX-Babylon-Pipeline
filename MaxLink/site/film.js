@@ -433,5 +433,9 @@ const film=(()=>{
         document.addEventListener("visibilitychange",()=>{if(document.hidden){stopLive();finish(true);}});
     }
     function write(data){sync();if(custom&&usable(shots))data.sequence=shots;}
-    return {init,load,tick,write,running:()=>!!timeline||!!run||!!live,fixed:()=>!!run?.height};
+    function restore(sequence){
+        refs=views();custom=!!sequence;shots=custom?sequence.map(s=>({...s})):refs.map((_,i)=>make(i));
+        update();
+    }
+    return {init,load,tick,write,restore,running:()=>!!timeline||!!run||!!live,fixed:()=>!!run?.height};
 })();

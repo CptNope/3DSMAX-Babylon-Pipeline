@@ -132,5 +132,5 @@ const pins=(()=>{
             }catch(err){message(err instanceof SyntaxError?"Choose a MaxLink notes file.":err.message);}
         };
     }
-    return {init,load,cancel,refresh};
+    return {init,load,cancel,refresh,clean,read:()=>rows,restore:list=>{rows=list.map(clean);persist();}};
 })();

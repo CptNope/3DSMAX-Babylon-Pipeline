@@ -8,8 +8,126 @@ const sceneObjects=(()=>{
     let tool="translate",anchor,drag=null,preview,slot="all",serial=0;
     const activeTab=()=>!$("library").hidden&&!$("objectFields").hidden;
     const say=text=>$("objectHint").textContent=text;
-    const entry=row=>edits.get(row.name)??{at:row.base.asArray(),yaw:0,scale:1};
+    const entry=row=>row.placement??edits.get(row.name)??{at:row.base.asArray(),yaw:0,scale:1};
     const round=v=>Number(v.toFixed(3));
+    const picks=new Set(),snapIds=["Grid","Angle","Scale"];
+    let sets=new Map(),layers=new Map(),multi=false,visibleRows=[],movingGroup=null,groupMarkers=[],previewPlan=null;
+    const allRows=()=>rows.concat(library.placements());
+    const members=()=>allRows().filter(r=>picks.has(r.name));
+    function reselect(){
+        const available=new Map(allRows().map(r=>[r.name,r]));
+        for(const name of picks)if(!available.has(name))picks.delete(name);
+        selected=available.get(picks.has(selected?.name)?selected.name:[...picks].at(-1));
+    }
+    function choose(names,add=false,frame=false){
+        detach();move=false;slot="all";
+        if(!add)picks.clear();
+        const remove=add&&names.every(n=>picks.has(n));
+        for(const name of names)remove?picks.delete(name):picks.add(name);
+        selected=null;reselect();update();
+        if(frame&&selected)focus();
+    }
+    function snap(type,value){
+        const step=Number($("snap"+type).value);
+        const n=step?round(Math.sign(value)*Math.round(Math.abs(value)/step+1e-9)*step):value;
+        return type==="Scale"?Math.min(5,Math.max(.1,n)):n;
+    }
+    const snapPoint=at=>at.map((v,i)=>i===1?v:snap("Grid",v));
+    const preferences=()=>({sets:[...sets],snap:snapIds.map(t=>$("snap"+t).value)});
+    function savePreferences(){
+        const labels=preferences().snap.map((v,i)=>Number(v)?[round(v*100)+" cm",v+"°",round(v*100)+"%"][i]:"").filter(Boolean);
+        $("snapSummary").textContent=labels.join(" · ")||"Off";
+        try{localStorage.setItem(key+":tools",JSON.stringify(preferences()));}catch{}
+    }
+    function restorePreferences(data){
+        sets=new Map(data.sets);
+        snapIds.forEach((t,i)=>$("snap"+t).value=data.snap[i]);
+        savePreferences();
+    }
+    function folder(row){
+        if(row.placement)return "Placed assets";
+        if(row.copyOf)return "Copies";
+        const m=row.pieces[0].source;
+        if(current.showcase==="blueprint"){
+            const room=row.name.split(" ")[0];
+            return ({Living:"Living room",Family:"Family room",Main:"Main suite",Yard:"Garden",Dining:"Dining room",
+                Bedroom:row.name.split(" ").slice(0,2).join(" "),Guest:"Guest room",Light:"Lighting"})[room]||room;
+        }
+        const parent=m.parent?.name;
+        return layers.get(m)||(parent&&parent!=="__root__"?parent:"Scene");
+    }
+    function tree(){
+        if(!activeTab())return;
+        const host=$("tree"),scroll=host.scrollTop;
+        const expanded=new Set([...host.querySelectorAll("details[open]")].map(el=>el.dataset.key));
+        const query=$("treeSearch").value.toLowerCase().trim();
+        const groups=new Map(),all=allRows(),lookup=new Map(all.map(r=>[r.name,r]));
+        visibleRows=[];
+        for(const r of all){
+            const group=folder(r);
+            if(![group,r.label||r.name].join(" ").toLowerCase().includes(query))continue;
+            visibleRows.push(r);
+            if(!groups.has(group))groups.set(group,[]);
+            groups.get(group).push(r);
+        }
+        host.replaceChildren();
+        const tag=(name,text)=>{const el=document.createElement(name);if(text)el.textContent=text;return el;};
+        function branch(title,list,saved=false){
+            if(!list.length&&!saved)return;
+            const names=list.map(r=>r.name),chosen=names.filter(n=>picks.has(n)).length;
+            const node=tag("details"),head=tag("summary"),box=tag("input");
+            node.dataset.key=(saved?"set/":"folder/")+title;
+            node.open=expanded.has(node.dataset.key)||!!query;
+            box.type="checkbox";box.checked=!!list.length&&chosen===list.length;
+            box.indeterminate=chosen>0&&!box.checked;box.disabled=!list.length;
+            box.setAttribute("aria-label","Select "+title);
+            box.onchange=()=>choose(names,true);
+            head.append(box,tag("b",title),tag("span",String(list.length)));
+            if(saved){
+                const del=tag("button","×");
+                del.setAttribute("aria-label","Forget set "+title);
+                del.onclick=e=>{e.preventDefault();sets.delete(title);savePreferences();tree();};
+                head.append(del);
+            }
+            node.append(head);host.append(node);
+            function expand(){
+                if(!node.open||node.children.length>1)return;
+                for(const row of list){
+                    const line=tag("div"),check=tag("input"),name=row.label||row.name;
+                    const button=tag("button",name);
+                    line.className="treeRow";check.type="checkbox";check.checked=picks.has(row.name);
+                    check.setAttribute("aria-label","Select "+name);check.onchange=()=>choose([row.name],true);
+                    button.title=name;button.onclick=e=>choose([row.name],multi||e.shiftKey||e.ctrlKey||e.metaKey,true);
+                    line.append(check,button);node.append(line);
+                }
+            }
+            node.ontoggle=expand;expand();
+        }
+        if(!query)for(const [name,ids] of sets)branch(name,ids.map(id=>lookup.get(id)).filter(Boolean),true);
+        for(const [label,list] of [...groups].sort(([a],[b])=>a.localeCompare(b)))branch(label,list);
+        if(!host.children.length)host.append(tag("p","No matching objects."));
+        host.scrollTop=scroll;
+        $("treeCount").textContent=visibleRows.length+" objects";
+        $("treeAll").disabled=!visibleRows.length;
+        $("selectionCount").textContent=picks.size+" selected";
+        $("clearPick").disabled=!picks.size;
+        $("saveSet").disabled=!picks.size||!$("setName").value.trim();
+    }
+    function initTree(){
+        $("treeSearch").oninput=$("setName").oninput=tree;
+        $("treeAll").onclick=()=>choose(visibleRows.map(r=>r.name));
+        $("clearPick").onclick=()=>choose([]);
+        $("multiPick").onclick=()=>{
+            multi=!multi;$("multiPick").setAttribute("aria-pressed",String(multi));
+        };
+        $("saveSet").onclick=()=>{
+            const label=$("setName").value.trim();
+            if(!sets.has(label)&&sets.size>=50)return say("Remove a saved set before adding another.");
+            sets.set(label,[...picks]);$("setName").value=$("treeSearch").value="";
+            savePreferences();tree();
+        };
+        for(const t of snapIds)$("snap"+t).onchange=savePreferences;
+    }
     function register(name,nodes,parts=[]){
         let low=new V(Infinity,Infinity,Infinity),high=low.negate();
         const include=p=>{low=V.Minimize(low,p);high=V.Maximize(high,p);};
@@ -50,6 +168,12 @@ const sceneObjects=(()=>{
         rows.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
         key="maxlink:objects:1:"+projectKey(data)+":"+data.hash;
         originals=rows.slice();
+        picks.clear();layers=audit.layerMap();multi=false;
+        $("multiPick").setAttribute("aria-pressed","false");
+        $("treeSearch").value=$("setName").value="";
+        const defaults={sets:[],snap:["0","0","0"]};
+        try{restorePreferences(JSON.parse(localStorage.getItem(key+":tools"))||defaults);}
+        catch{restorePreferences(defaults);}
         const saved=readDraft();
         for(const [name,e] of saved){
             if(typeof name!=="string"||name.length>300||!e||!Array.isArray(e.at)||e.at.length!==3||
@@ -190,7 +314,8 @@ const sceneObjects=(()=>{
     function release(){
         detach();clearExtras();
     }
-    function apply(row,e,overlaysOnly=false){
+    function apply(row,e,overlaysOnly=false,buffers){
+        if(row.placement){library.position(row.root,e||row.placement);return;}
         const pos=V.FromArray(e?.at??row.base.asArray()),k=e?.scale??1;
         const turn=B.Matrix.Compose(V.One(),rotation(e),V.Zero());
         const transform=B.Matrix.Translation(...row.base.negate().asArray()).multiply(B.Matrix.Scaling(k,k,k))
@@ -208,7 +333,8 @@ const sceneObjects=(()=>{
         for(const [mesh,start,end] of row.parts){
             const data=sources.get(mesh);
             // Always start from the original span, preserving neighbouring objects.
-            const p=mesh.getVerticesData("position",false,true),n=mesh.getVerticesData("normal",false,true);
+            if(!buffers.has(mesh))buffers.set(mesh,[mesh.getVerticesData("position",false,true),mesh.getVerticesData("normal",false,true)]);
+            const [p,n]=buffers.get(mesh);
             const v=V.Zero();
             for(let j=3*start;j<3*end;j+=3){
                 V.TransformCoordinatesFromFloatsToRef(data.positions[j],data.positions[j+1],data.positions[j+2],transform,v);
@@ -216,6 +342,14 @@ const sceneObjects=(()=>{
                 V.TransformNormalFromFloatsToRef(data.normals[j],data.normals[j+1],data.normals[j+2],turn,v);
                 v.toArray(n,j);
             }
+        }
+    }
+    // Blueprint batches geometry by material. Upload each affected buffer once
+    // per gesture update even when dozens of selected objects share it.
+    function applyGroup(group,state){
+        const buffers=new Map();
+        for(const row of group)apply(row,state(row),false,buffers);
+        for(const [mesh,[p,n]] of buffers){
             mesh.setVerticesData("position",p,false,3);mesh.setVerticesData("normal",n,false,3);
             mesh.refreshBoundingInfo();mesh.computeWorldMatrix(true);
             for(const sub of mesh.subMeshes)sub._lastColliderWorldVertices=null;
@@ -224,7 +358,7 @@ const sceneObjects=(()=>{
     }
     function suspend(on){
         if(on)release();
-        for(const row of originals)if(edits.has(row.name))apply(row,on?null:edits.get(row.name));
+        applyGroup(originals.filter(r=>edits.has(r.name)),r=>on?null:edits.get(r.name));
         if(!on)rebuildExtras();
     }
     function syncFields(e){
@@ -246,9 +380,11 @@ const sceneObjects=(()=>{
         $("objectPart").replaceChildren(new Option("Entire object","all"),...names.map((n,i)=>new Option(n,i)));
         if(!names[slot])slot="all";
         $("objectPart").value=slot;
+        const group=members();
+        $("objectPart").disabled=group.length>1;
         const targets=surfaces();
-        const uv=targets.every(i=>parts[i].source.isVerticesDataPresent("uv"));
-        const values=new Set(targets.map(i=>e.finishes?.[i]??-1));
+        const uv=group.length>1?group.every(r=>r.pieces.every(p=>p.source.isVerticesDataPresent("uv"))):targets.every(i=>parts[i].source.isVerticesDataPresent("uv"));
+        const values=new Set(group.flatMap(r=>(group.length>1?r.pieces.map((_,i)=>i):targets).map(i=>entry(r).finishes?.[i]??-1)));
         const id=values.size===1?[...values][0]:-2;
         const select=$("objectFinish");
         select.replaceChildren(new Option("Use scene finish","-1"));
@@ -261,27 +397,33 @@ const sceneObjects=(()=>{
         $("objectChip").hidden=id<0;
     }
     function update(){
-        $("objectList").value=selected?String(rows.indexOf(selected)):"";
+        reselect();tree();
+        const group=members(),placed=group.filter(r=>r.placement).length;
+        groupMarkers=group.filter(r=>r.name!==selected?.name).map(row=>({row,el:document.createElement("span")}));
+        $("groupMarkers").replaceChildren(...groupMarkers.map(item=>item.el));
+        $("objectList").value=selected&&!selected.placement?String(rows.indexOf(selected)):"";
         $("objectControls").hidden=!selected;
         $("objectUndo").disabled=!history.length;
         $("objectClear").disabled=!edits.size;
         $("objectMove").setAttribute("aria-pressed",String(move));
         $("objectMove").textContent=move?"Cancel":"Place on";
-        $("objectDelete").hidden=!selected?.copyOf;
-        $("objectReset").hidden=!!selected?.copyOf;
-        $("objectCopy").disabled=rows.length-originals.length>=100;
+        $("objectDelete").hidden=!group.length||!group.every(r=>r.copyOf);
+        $("objectReset").hidden=!!placed||group.some(r=>r.copyOf);
+        $("pieceFinish").hidden=!!placed;
+        $("objectPitch").disabled=$("objectRoll").disabled=!!placed;
+        $("objectCopy").disabled=rows.length-originals.length+group.length-placed>100||library.placements().length+placed>500;
         for(const t of ["translate","rotate","scale"])$(t+"Handle").setAttribute("aria-pressed",String(tool===t&&!move));
         attach();
-        if(!selected)return say(rows.length?"Tap an object or choose one below.":"No separate editable objects in this export.");
-        $("objectReset").disabled=!edits.has(selected.name);
-        syncFields(entry(selected));finishFields();
-        say(move?"Tap a level surface to place the base.":document.body.classList.contains("concept")?
+        if(!selected)return say(rows.length||library.placements().length?"Tap an object or choose one below.":"No separate editable objects in this export.");
+        $("objectReset").disabled=!group.some(r=>edits.has(r.name));
+        syncFields(entry(selected));if(!placed)finishFields();
+        say(move?"Tap a level surface to place the base.":group.length>1?"Pivot · "+(selected.label||selected.name):document.body.classList.contains("concept")?
             "Switch to Materials or HDR to see finishes.":tool==="rotate"?"Drag a ring to rotate around the base.":
             tool==="scale"?"Drag any handle to resize proportionally.":"Drag an arrow or plane to move.");
     }
-    function change(next,undo=false){
+    function change(next,undo=false,layout){
         if(!undo){
-            history.push(edits);
+            history.push({edits,layout:layout?library.snapshot():null,after:layout?JSON.stringify(layout):null});
             if(history.length>30)history.shift();
         }
         visual.invalidate();
@@ -291,33 +433,104 @@ const sceneObjects=(()=>{
             if(value.copyOf!==other?.copyOf||value.finishes!==other?.finishes)rebuild=true;
         }
         for(const [name,value] of next)if(!edits.has(name)&&(value.copyOf||value.finishes))rebuild=true;
-        for(const r of rows)if(edits.get(r.name)!==next.get(r.name))apply(r,next.get(r.name));
+        applyGroup(rows.filter(r=>edits.get(r.name)!==next.get(r.name)),r=>next.get(r.name));
         edits=next;move=false;
+        if(layout){library.restore(layout);lighting();}
         if(rebuild){list();rebuildExtras();inspection.loaded();}
         try{if(edits.size)localStorage.setItem(key,JSON.stringify([...edits]));else localStorage.removeItem(key);}
         catch{$("objectStore").textContent="Storage unavailable. Changes last until reload.";}
         update();
     }
-    function edit(fields){
+    function groupPose(fields,surface=false){
+        const current=entry(selected),goal={...current,...fields};
+        if(fields.at)goal.at=fields.at.map((v,i)=>Math.abs(v-current.at[i])<.00051?current.at[i]:surface&&i===1?v:snap("Grid",v));
+        for(const axis of ["yaw","pitch","roll"])if(axis in fields)
+            goal[axis]=snap("Angle",fields[axis]);
+        if("scale" in fields)goal.scale=snap("Scale",fields.scale);
+        const group=movingGroup||members();
+        const delta=rotation(goal).multiply(rotation(current).conjugate());
+        const turn=B.Matrix.Compose(V.One(),delta,V.Zero()),pivot=V.FromArray(current.at);
+        const scale=goal.scale/current.scale;
+        const plans=new Map();
+        for(const row of group){
+            const source=entry(row);
+            if(row.name===selected.name){plans.set(row.name,goal);continue;}
+            const out={...source};
+            const offset=V.FromArray(source.at).subtract(pivot).scale(scale);
+            out.at=V.TransformNormal(offset,turn).add(V.FromArray(goal.at)).asArray();
+            out.scale=source.scale*scale;
+            if(out.scale<.099999||out.scale>5.000001)return null;
+            out.scale=Math.min(5,Math.max(.1,out.scale));
+            if(["yaw","pitch","roll"].some(k=>k in fields)){
+                const angles=delta.multiply(rotation(source)).toEulerAngles();
+                const degrees=n=>round(n*180/Math.PI);
+                out.pitch=degrees(angles.x);out.yaw=degrees(angles.y);out.roll=degrees(angles.z);
+                if(row.placement)out.yaw=((source.yaw+goal.yaw-current.yaw+540)%360+360)%360-180;
+            }
+            plans.set(row.name,out);
+        }
+        return plans;
+    }
+    function transform(fields,surface=false){
+        const plan=groupPose(fields,surface);
+        if(!plan){update();say("Scale would take an object outside 0.1× to 5×.");return;}
         const next=new Map(edits);
-        if(fields)next.set(selected.name,{...entry(selected),...fields});
-        else next.delete(selected.name);
-        change(next);
+        let layout;
+        for(const row of members()){
+            const e=plan.get(row.name);
+            if(row.placement){
+                layout??=library.snapshot();
+                Object.assign(layout.rules.find(r=>r.node===row.label),{at:e.at,yaw:e.yaw,scale:e.scale});
+            }else next.set(row.name,e);
+        }
+        change(next,false,layout);
     }
     function duplicate(){
-        const e=entry(selected),copyOf=selected.copyOf||selected.name;
-        let name;
-        do{name=copyOf+" · Copy "+(++serial);}while(rows.some(r=>r.name===name));
-        const at=e.at.slice();
-        at[0]+=Math.max(.25,selected.size.x*e.scale+.12);
+        const group=members(),next=new Map(edits),names=[];
+        const span=group.map(r=>({x:entry(r).at[0],radius:r.size.x*entry(r).scale/2}));
+        const dx=Math.max(.25,Math.max(...span.map(s=>s.x+s.radius))-Math.min(...span.map(s=>s.x-s.radius))+.12);
+        let layout;
+        for(const row of group){
+            const e=entry(row),at=e.at.slice();at[0]+=dx;
+            if(row.placement){
+                layout??=library.snapshot();
+                let node;
+                do node=row.label.slice(0,100)+" · Copy "+(++serial);
+                while(layout.rules.some(r=>r.node===node)||active.meshes.some(m=>m.name===node));
+                layout.rules.push({...row.placement,node,at});names.push("@place/"+node);
+            }else{
+                const copyOf=row.copyOf||row.name;
+                let name;
+                do name=copyOf+" · Copy "+(++serial);while(rows.some(r=>r.name===name));
+                next.set(name,{...e,at,copyOf});names.push(name);
+            }
+        }
+        change(next,false,layout);choose(names,false,true);
+    }
+    function applyFinish(id){
         const next=new Map(edits);
-        next.set(name,{...e,at,copyOf});
-        change(next);selected=rows.find(r=>r.name===name);update();focus();
+        for(const r of members()){
+            const e=entry(r),finishes={...e.finishes};
+            for(const i of r.pieces.keys())if(slot==="all"||i===Number(slot)){
+                if(id<0)delete finishes[i];else finishes[i]=id;
+            }
+            next.set(r.name,{...e,finishes});
+        }
+        change(next);
+    }
+    function undo(){
+        const prior=history.pop();
+        if(prior.after&&JSON.stringify(library.snapshot())!==prior.after){
+            history.push(prior);
+            return say("The placement layout changed. Undo its changes in Place first.");
+        }
+        change(prior.edits,true,prior.layout);
     }
     // The proxy sits at the shared floor pivot. Babylon handles ray/plane
     // intersections while each gesture commits a single reversible draft edit.
     function detach(){
-        if(drag){apply(selected,entry(selected));drag=preview=null;}
+        previewPlan=null;
+        if(drag){applyGroup(movingGroup,entry);movingGroup=drag=preview=null;}
         for(const g of Object.values(handles))if(g.attachedMesh)g.attachedMesh=null;
     }
     function attach(){
@@ -340,7 +553,7 @@ const sceneObjects=(()=>{
             g.scaleRatio=(tool==="rotate"?1.32:.94)*factor;
             if(tool==="translate")g.planarGizmoEnabled=true;
             if(tool==="scale")for(const axis of [g.xGizmo,g.yGizmo,g.zGizmo])axis.uniformScaling=true;
-            g.onDragStartObservable.add(()=>{tap=null;drag=selected;preview=null;});
+            g.onDragStartObservable.add(()=>{tap=null;drag=selected;movingGroup=members();preview=null;});
             g.onDragObservable.add(()=>{
                 if(!drag)return;
                 const degrees=n=>Math.round(n*180/Math.PI);
@@ -348,42 +561,51 @@ const sceneObjects=(()=>{
                 const patch=tool==="translate"?{at:anchor.position.asArray().map(round)}:
                     tool==="scale"?{scale:Math.min(5,Math.max(.1,round(anchor.scaling.x)))}:
                     {pitch:degrees(angles.x),yaw:degrees(angles.y),roll:degrees(angles.z)};
-                preview={...entry(drag),...patch};
-                apply(drag,preview);syncFields(preview);
+                if(tool==="rotate"&&movingGroup.some(r=>r.placement)){delete patch.pitch;delete patch.roll;}
+                const plan=groupPose(patch);
+                if(!plan)return;
+                preview=patch;previewPlan=plan;
+                applyGroup(movingGroup,r=>plan.get(r.name));
+                syncFields(plan.get(drag.name));
             });
             g.onDragEndObservable.add(()=>{
                 if(!drag)return;
-                drag=null;
+                drag=movingGroup=previewPlan=null;
                 const result=preview;preview=null;
-                if(result)edit(result);
+                if(result)transform(result);else update();
             });
+        }
+        if(tool==="rotate"){
+            const full=!members().some(r=>r.placement);
+            handles[tool].xGizmo.isEnabled=handles[tool].zGizmo.isEnabled=full;
         }
         handles[tool].attachedMesh=anchor;
     }
-    function pick(x,y){
+    function pick(x,y,add){
         const box=canvas.getBoundingClientRect();
         const hit=scene.pick(x-box.left,y-box.top,m=>m.isEnabled()&&m.isVisible&&m.isPickable&&
             !(move&&(selected.whole.some(p=>p.mesh===m)||extras.get(m)?.row===selected)));
         const mesh=hit?.pickedMesh;
         if(!mesh)return say("Tap a visible object or surface.");
         const vertex=mesh.getIndices()?.[hit.faceId*3]??hit.faceId*3;
-        const row=extras.get(mesh)?.row||rows.find(r=>r.whole.some(p=>p.mesh===mesh)||
+        const row=extras.get(mesh)?.row||library.placements().find(r=>r.pieces.some(p=>p.source===mesh))||rows.find(r=>r.whole.some(p=>p.mesh===mesh)||
             r.parts.some(([m,a,b])=>mesh===m&&vertex>=a&&vertex<b));
         if(move){
-            if(row===selected||!(hit.getNormal(true)?.y>.72))return say("Choose a flat surface beside the object.");
-            edit({at:hit.pickedPoint.asArray()});return;
+            if(picks.has(row?.name)||!(hit.getNormal(true)?.y>.72))return say("Choose a flat surface beside the object.");
+            transform({at:hit.pickedPoint.asArray()},true);return;
         }
-        selected=row;slot="all";update();
+        if(row||!add)choose(row?[row.name]:[],add);
         if(!row)say("This surface is fixed or grouped. Try Materials, or use Place for added assets.");
     }
     function focus(){
-        const e=entry(selected),p=V.FromArray(e.at);
-        p.y+=selected.size.y*e.scale/2;
+        const group=members();
+        const center=r=>V.FromArray(entry(r).at).add(new V(0,r.size.y*entry(r).scale/2,0));
+        const p=group.reduce((sum,r)=>sum.addInPlace(center(r)),V.Zero()).scaleInPlace(1/group.length);
         mode(orbit);
-        const extent=selected.size.length()*e.scale;
+        const extent=Math.max(...group.map(r=>r.size.length()*entry(r).scale+V.Distance(center(r),p)*2));
         const radius=Math.max(.55,extent*1.35);
         const from=orbit.position.subtract(p),angle=Math.atan2(from.z,from.x);
-        const ignore=new Set([...selected.pieces.map(a=>a.source),...selected.overlays]);
+        const ignore=new Set(group.flatMap(r=>[...r.pieces.map(a=>a.source),...r.overlays]));
         // Prefer the side we are already viewing. If that puts a wall between
         // the object and the camera, try the adjacent angles around the pivot.
         let best=0,eye;
@@ -403,55 +625,61 @@ const sceneObjects=(()=>{
     }
     function mark(){
         const label=$("objectMarker");
-        if(!activeTab()||!selected||!selected.overlays?.some(m=>m.isVisible)&&!selected.whole.some(p=>p.mesh.isVisible&&p.mesh.isEnabled())&&
+        $("groupMarkers").hidden=!activeTab()||!groupMarkers.length;
+        if(!activeTab()||!selected||!selected.placement&&!selected.overlays?.some(m=>m.isVisible)&&!selected.whole.some(p=>p.mesh.isVisible&&p.mesh.isEnabled())&&
             !selected.parts.some(([m])=>m.isVisible&&m.isEnabled())){
-            label.hidden=true;return;
+            label.hidden=$("groupMarkers").hidden=true;return;
         }
-        const e=preview||entry(selected),p=V.FromArray(e.at);
+        const e=previewPlan?.get(selected.name)||entry(selected),p=V.FromArray(e.at);
         p.y+=selected.size.y*e.scale/2;
         const w=canvas.clientWidth,h=canvas.clientHeight;
-        const point=V.Project(p,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),new B.Viewport(0,0,w,h));
+        const viewport=new B.Viewport(0,0,w,h);
+        const project=v=>V.Project(v,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport);
+        for(const {row,el} of groupMarkers){
+            const state=previewPlan?.get(row.name)||entry(row),v=V.FromArray(state.at);
+            v.y+=row.size.y*state.scale/2;
+            const pt=project(v);
+            el.hidden=pt.z<0||pt.z>1||pt.x<0||pt.x>w||pt.y<0||pt.y>h;
+            if(!el.hidden)el.style.transform="translate("+pt.x+"px,"+pt.y+"px)";
+        }
+        const point=project(p);
         label.hidden=point.z<0||point.z>1||point.x<0||point.x>w||point.y<0||point.y>h;
         if(label.hidden)return;
-        if(label.textContent!==selected.name)label.textContent=selected.name;
+        const title=(selected.label||selected.name)+(picks.size>1?" + "+(picks.size-1):"");
+        if(label.textContent!==title)label.textContent=title;
         label.style.left=Math.min(w-64,Math.max(64,point.x))+"px";
         label.style.top=Math.max(48,point.y)+"px";
     }
     function init(){
-        scene.onAfterRenderObservable.add(mark);
+        initTree();scene.onAfterRenderObservable.add(mark);
         scene.onBeforeRenderObservable.add(syncExtras);
         $("objectPart").onchange=e=>{slot=e.target.value;finishFields();};
-        $("objectFinish").onchange=e=>{
-            const id=Number(e.target.value),finishes={...entry(selected).finishes};
-            for(const i of surfaces()){
-                if(id<0)delete finishes[i];else finishes[i]=id;
-            }
-            edit({finishes});
-        };
+        $("objectFinish").onchange=e=>applyFinish(Number(e.target.value));
         $("objectCopy").onclick=duplicate;
-        $("objectDelete").onclick=()=>edit(null);
+        $("objectDelete").onclick=$("objectReset").onclick=()=>{
+            const next=new Map(edits);for(const name of picks)next.delete(name);change(next);
+        };
         for(const t of ["translate","rotate","scale"])$(t+"Handle").onclick=()=>{
             tool=t;move=false;update();
         };
         for(const field of ["Pitch","Roll"])$("object"+field).onchange=e=>{
             const v=e.target.valueAsNumber;
             if(!Number.isFinite(v)||Math.abs(v)>180){update();return;}
-            edit({[field.toLowerCase()]:v});
+            transform({[field.toLowerCase()]:v});
         };
-        $("objectList").onchange=e=>{selected=rows[e.target.value];slot="all";move=false;update();if(selected)focus();};
+        $("objectList").onchange=e=>{const row=rows[e.target.value];choose(row?[row.name]:[],multi&&!!row,true);};
         $("objectMove").onclick=()=>{move=!move;update();};
         $("objectFocus").onclick=focus;
-        $("objectReset").onclick=()=>edit(null);
-        $("objectUndo").onclick=()=>change(history.pop(),true);
+        $("objectUndo").onclick=undo;
         $("objectClear").onclick=()=>change(new Map());
         for(const [id,field,out,unit] of [["objectYaw","yaw","objectDegrees","°"],["objectScale","scale","objectFactor","×"]]){
             $(id).oninput=()=>{$(out).textContent=$(id).value+unit;};
-            $(id).onchange=()=>edit({[field]:Number($(id).value)});
+            $(id).onchange=()=>transform({[field]:Number($(id).value)});
         }
         for(const [i,axis] of [..."XYZ"].entries())$("object"+axis).onchange=e=>{
             const v=e.target.valueAsNumber;
             if(!Number.isFinite(v)||Math.abs(v)>=1e6){update();return;}
-            const at=entry(selected).at.slice();at[i]=v;edit({at});
+            const at=entry(selected).at.slice();at[i]=v;transform({at});
         };
         canvas.addEventListener("pointerdown",e=>{
             if(activeTab()&&e.isPrimary&&e.button===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};
@@ -459,10 +687,49 @@ const sceneObjects=(()=>{
         canvas.addEventListener("pointerup",e=>{
             if(!tap||tap.id!==e.pointerId)return;
             const {x,y}=tap;tap=null;
-            if(activeTab()&&!busy&&Math.hypot(e.clientX-x,e.clientY-y)<5)pick(x,y);
+            if(activeTab()&&!busy&&Math.hypot(e.clientX-x,e.clientY-y)<5)pick(x,y,multi||e.shiftKey||e.ctrlKey||e.metaKey);
         },true);
         canvas.addEventListener("pointercancel",()=>{tap=null;});
     }
-    return {init,bind,suspend,release,cast,showLayers,extras:()=>[...extras.keys()],dragging:()=>!!drag,
+    function snapshot(){
+        const available=new Set([...rows.map(r=>r.name),...library.snapshot().rules.map(r=>"@place/"+r.node)]);
+        const clean=ids=>ids.filter(id=>available.has(id));
+        return {...preferences(),sets:[...sets].map(([name,ids])=>[name,clean(ids)]),edits:[...edits],selection:clean([...picks]),tool,multi};
+    }
+    function validate(data,layout){
+        const base=new Map(originals.map(row=>[row.name,row]));
+        const names=new Set([...base.keys(),...layout.rules.map(row=>"@place/"+row.node)]);
+        const fail=()=>{throw Error("Check object names, transforms, finishes and selection sets.");};
+        if(!Array.isArray(data?.edits)||data.edits.length>base.size+100||
+            !Array.isArray(data.snap)||data.snap.length!==3||!snapIds.every((t,i)=>
+                Array.from($("snap"+t).options).some(o=>o.value===data.snap[i]))||
+            !["rotate","scale","translate"].includes(data.tool)||typeof data.multi!=="boolean")fail();
+        const seen=new Set();
+        let copies=0;
+        for(const [name,e] of data.edits){
+            const source=base.get(e.copyOf??name);
+            if(!source||!name||typeof name!=="string"||name.length>300||seen.has(name)||
+               (e.copyOf!==undefined&&(!e.copyOf||names.has(name)||++copies>100))||
+               !Array.isArray(e.at)||e.at.length!==3||!e.at.every(n=>Number.isFinite(n)&&Math.abs(n)<1e6)||
+               ![e.yaw,e.pitch??0,e.roll??0].every(d=>Number.isFinite(d)&&Math.abs(d)<=180)||
+               !Number.isFinite(e.scale)||e.scale<.1||e.scale>5)fail();
+            for(const [i,id] of Object.entries(e.finishes??{})){
+                if(!/^(0|[1-9][0-9]*)$/.test(i)||!source.pieces[i]||!Number.isInteger(id)||!textures.catalog[id])fail();
+            }
+            names.add(name);seen.add(name);
+        }
+        const selection=ids=>Array.isArray(ids)&&ids.length<=names.size&&ids.every(id=>names.has(id));
+        if(!selection(data.selection)||!Array.isArray(data.sets)||data.sets.length>50||
+            !data.sets.every(([label,ids])=>typeof label==="string"&&label.trim()&&label.length<=40&&selection(ids)))fail();
+    }
+    function restore(data){
+        detach();picks.clear();selected=null;slot="all";tool=data.tool;multi=data.multi;
+        $("multiPick").setAttribute("aria-pressed",String(multi));
+        $("treeSearch").value="";
+        restorePreferences(data);
+        change(new Map(data.edits),true);history=[];
+        choose(data.selection);
+    }
+    return {snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,extras:()=>[...extras.keys()],dragging:()=>!!drag,
         refresh:()=>{if(activeTab())update();else detach();},cancel:()=>{tap=null;move=false;detach();}};
 })();

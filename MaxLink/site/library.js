@@ -376,7 +376,7 @@ const library=(()=>{
         if(!ground)return [...placed].find(([,m])=>m===result?.pickedMesh||m===result?.pickedMesh?.parent)?.[0];
         const normal=result?.getNormal(true);
         if(!result?.pickedPoint||!normal||normal.y<.72)return null;
-        return result.pickedPoint.asArray().map(round);
+        return sceneObjects.snapPoint(result.pickedPoint.asArray().map(round));
     }
     function drop(x,y){
         const at=hit(x,y,true);
@@ -485,7 +485,9 @@ const library=(()=>{
             $(id).oninput=()=>{
                 if(!selected)return;
                 if(!prior)prior=stored();
-                selected.yaw=Number($("assetYaw").value);selected.scale=Number($("assetScale").value);
+                selected.yaw=sceneObjects.snap("Angle",Number($("assetYaw").value));
+                selected.scale=sceneObjects.snap("Scale",Number($("assetScale").value));
+                $("assetYaw").value=selected.yaw;$("assetScale").value=selected.scale;
                 if(placed.has(selected))position(placed.get(selected),selected);
                 else for(const entry of replaced.values())if(entry.row===selected){
                     entry.mesh.scaling.setAll(selected.scale*entry.fit);
@@ -599,5 +601,23 @@ const library=(()=>{
         for(const mesh of placed.values())generator.addShadowCaster(mesh,true);
         for(const {mesh} of replaced.values())generator.addShadowCaster(mesh,true);
     }
-    return {init,load,close,cast,suspend,render,refreshMatches,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
+    async function prepare(data){
+        const result=validate(data);
+        const ids=new Set([...result.rules,...result.substitutions].map(row=>row.preset));
+        if(ids.size){await ensure();await Promise.all([...ids].map(fetchModel));}
+        return result;
+    }
+    function restore(data){
+        layout=structuredClone(data);history.length=0;
+        selected=null;armed=moving=false;preset="";prior=null;
+        render();save();
+    }
+    // Placement meshes can be rebuilt by the shelf. Resolve them by their layout
+    // name on each edit, without retaining stale Babylon objects in undo history.
+    function placements(){
+        return [...placed].map(([row,mesh])=>({name:"@place/"+row.node,label:row.node,
+            placement:row,root:mesh,pieces:[mesh,...mesh.getChildMeshes()].map(source=>({source})),
+            overlays:[],whole:[],parts:[],size:mesh.getBoundingInfo().boundingBox.extendSize.scale(2)}));
+    }
+    return {init,load,close,cast,suspend,render,prepare,restore,placements,position,snapshot:()=>JSON.parse(stored()),refreshMatches,clear:()=>{stopDrag(true);clear();},dragging:()=>!!drag};
 })();

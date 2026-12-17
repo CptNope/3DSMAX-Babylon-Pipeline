@@ -200,5 +200,12 @@ const audit=(()=>{
         },true);
         for(const el of ["scheme","look","shots"])$(el).addEventListener("change",close,true);
     }
-    return {init,load,close,running};
+    function restoreLayers(names){
+        hidden.clear();
+        for(const name of names)hidden.add(name);
+        for(const el of $("layerRows").querySelectorAll("input"))el.checked=!hidden.has(el.getAttribute("aria-label"));
+        updateLayers();
+    }
+    return {init,load,close,running,restoreLayers,hidden:()=>[...hidden],
+        layerMap:()=>new Map(currentMap.entries.map(row=>[row.mesh,row.layer]))};
 })();

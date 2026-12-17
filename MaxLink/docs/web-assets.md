@@ -26,6 +26,24 @@ Blueprint identifies 161 pieces of furniture, decor, fixtures and planting. A sm
 
 Object changes persist locally per revision. They appear in recordings. Max files, baked shadows, published models, copied links and planting JSON stay unchanged.
 
+## Work with groups and snapping
+
+Open [Garden study in Edit mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=edit). In **Scene hierarchy**, search for `Chair` and press **All** to select the matches. Expand a layer or room and check individual objects, or check the folder to toggle its members. The tree lists editable objects, copies and placements. Use **Layers** in the review panel to hide fixed architecture.
+
+- **Multi-select** lets you tap additional objects in the scene. Shift, Ctrl or Command while clicking works too. The last selected object is the pivot. Move, rotate, scale or duplicate the selection together. Other selected objects have small teal markers.
+- Name a selection and choose **Save set** to recall it from the tree. Clear the search to see your sets. Check a set to add or remove its members from the selection. **Clear** deselects everything. The × removes only the set.
+- **Snapping** has separate grid, angle and scale settings. The pivot snaps and the other members follow it. **Place on** and shelf placement preserve the height of the picked surface. Turn a setting off to make fine adjustments.
+- Use **Undo** for the entire group edit. A group containing a library placement supports movement, yaw, proportional scale and duplication. Use **Place** to remove a placement. For a group of original objects or their copies, a finish applies to the entire group. Select a single object to edit individual surfaces.
+
+## Save and load an editable project
+
+1. Choose **Projects → Save / load project**, or **Save / load** in the asset library. In a standalone viewer, use the Presentation controls.
+2. Name the configuration. **Save in browser** creates a separate local snapshot. **Download JSON** creates a portable `.maxlink.json` file. Review notes are excluded unless you select **Include private review notes**. The file contains object and layer names, branding and sun study coordinates, so review it before sharing.
+3. On the same model revision, choose a browser save and **Load**, or choose **Open JSON file**. The viewer validates the model hash and settings and prepares required library assets before applying the configuration. A file with notes replaces the current notes. A file without notes leaves them alone.
+4. **Undo load** restores the state immediately before the load in the current session. You can continue editing and save another version. Reopen your named save to restore all settings after a refresh.
+
+The file includes placements and replacement rules, object transforms, copies and finishes, selection sets, snapping, hidden layers, design alternative, camera pose, saved viewpoints, video timing, lighting, sun study settings and presentation options. The base model, external HDR images, recorded videos, undo history and cross-project material matching preferences stay separate. Opening a configuration uses the site's own model and catalog. This does not write to Max or publish the configuration.
+
 ## Arrange a layout in the browser
 
 [Open the Garden study with Assets selected](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1). In another project, exit presentation mode and select **Assets**. Search by name or a keyword such as `seating`, `terracotta` or `garden`. Filter by type and scroll the thumbnails horizontally on a phone. The four lightweight models load together. Each detailed model downloads on selection or when a saved layout needs it.

@@ -37,6 +37,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
      asset-rules.js
      geometry.js
      projects.js
+     workspace.js
      client.js
      audit.js
      immersive.js

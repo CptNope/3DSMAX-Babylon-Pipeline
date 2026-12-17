@@ -646,3 +646,70 @@ body.editingFilm #stage{height:100%;width:100%}
 #timelineEdit :disabled{opacity:.5}
 #objectMarker{width:max-content;max-width:min(165px,46vw)}
 @media(max-height:490px){#timelineTrack .hold:before,#timelineTrack .move:before{line-height:21px}}
+
+/* Scene tree and configuration files */
+#library .shelfHead #assetProject{margin-left:auto;color:var(--teal);padding:0 4px}
+#library #hierarchy,#library #snaps{margin:6px 0;border-bottom:1px solid var(--line);padding:0 0 6px}
+#hierarchy>summary,#snaps>summary{font-weight:600;font-size:14px;line-height:32px}
+#treeCount,#snapSummary{float:right;font-size:12px;font-weight:400;color:var(--secondary)}
+#hierarchy .assetLine{margin:3px 0 6px}
+#library #hierarchy input[type=search],#library #setName{font-size:14px}
+#library #tree{background:white;border:1px solid var(--line);border-radius:6px;max-height:clamp(135px,23dvh,270px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#tree details{margin:0}
+#tree summary,.treeRow{display:flex;align-items:center;gap:6px;min-height:32px;font-size:13px;border-bottom:1px solid #edf0f1;padding:0 8px}
+#tree summary{color:var(--ink)}
+#tree summary:before{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;width:6px;height:6px;transform:rotate(-45deg);margin-right:3px}
+#tree details[open] summary:before{transform:rotate(45deg)}
+#tree summary b{font-weight:600;flex:1}
+#tree summary span{color:var(--secondary);font-size:12px}
+#tree b,#library #tree button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#library #tree input{flex:none;width:15px;height:15px;min-height:0;padding:0;cursor:pointer}
+#library #tree button{display:block;margin:0;min-height:28px;height:auto;padding:4px;text-align:left;font-weight:400}
+#library #tree .treeRow button{flex:1;color:var(--ink)}
+#library .treeRow{padding-left:23px}
+.treeRow:has(:checked){background:#dbedee}
+#tree p{padding:0 10px}
+#selectionBar{justify-content:space-between}
+#selectionCount{font-size:12px;color:var(--secondary)}
+#library #selectionBar button{padding-inline:4px}
+#selectionBar button[aria-pressed=true]{color:var(--teal)}
+.snapSettings{display:grid;grid-template-columns:1.18fr 1fr 1fr;gap:5px}
+#library .snapSettings label{display:grid;gap:2px;min-width:0;font-size:13px}
+#library .snapSettings select{width:100%;font-size:13px}
+#workspaceDialog{width:min(480px,96vw);padding:20px}
+#workspaceDialog p,#workspaceFeedback{line-height:1.45;font-size:14px;color:var(--secondary)}
+#workspaceDialog label{font-size:14px}
+#workspaceName,#workspaceList{width:100%;min-width:0;font:inherit;background:white;color:var(--ink);border:1px solid #b6c6c9;border-radius:5px;padding:8px}
+#workspaceDialog .inline{flex-wrap:wrap;margin:8px 0}
+#workspaceDialog #workspaceDownload{background:var(--teal);color:white}
+#workspaceDialog button{font-size:14px;font-weight:600;min-height:38px}
+#menuFiles,#workspaceImport,#workspaceLoad,#workspaceSave{color:var(--teal);border:1px solid var(--line)}
+#menuFiles{margin-top:12px;width:100%;font-weight:600}
+.workspaceLoad{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;border-top:1px solid var(--line);padding-top:16px}
+#workspaceRemove{color:#903f35}
+#workspaceFeedback{color:#104e5c;overflow-wrap:anywhere}
+#workspaceDialog[aria-busy=true] button{pointer-events:none;opacity:.55}
+@media(max-width:950px){
+ #library #tree button,#tree summary,.treeRow{min-height:40px}
+ #library #tree input{width:18px;height:18px}
+ #library #tree button{font-size:14px}
+ #workspaceDialog{padding:14px}
+ #workspaceDialog button{min-height:44px;padding:0 8px}
+ #library #assetProject{white-space:nowrap}
+ #library h2{font-size:16px}
+}
+@media(max-width:680px) and (max-height:480px){
+ #library .shelfHead h2{display:none}
+ #library .shelfHead #assetProject{margin-left:0}
+}
+#objectFields #hierarchy button,#objectFields #selectionBar button{flex:none}
+#library #hierarchy .assetLine{margin-top:6px}
+#library #hierarchy input::placeholder{font-size:13px}
+#library #tree .treeRow button{flex:1}
+#library #tree summary button{min-width:25px}
+#library #tree summary b{min-width:0}
+#library #tree summary{min-width:0}
+#objectFields #selectionBar{gap:4px}
+#groupMarkers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#groupMarkers span{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border:2px solid white;border-radius:50%;background:#104e5c;box-shadow:0 0 0 1px #104e5c}
+body:not(.arranging) #groupMarkers{display:none}
