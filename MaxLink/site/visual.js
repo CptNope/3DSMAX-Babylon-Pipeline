@@ -86,7 +86,7 @@ const visual=(()=>{
             }else list.push(m);
         }
         if(!receivers.size||!list.length){receivers.clear();return false;}
-        const room=probe=new B.ReflectionProbe("MaxLink room",256,scene,true,false,false);
+        const room=probe=new B.ReflectionProbe("MaxLink room",renderTools.studio()?512:256,scene,true,false,false);
         room.position.copyFrom(eye);room.refreshRate=0;room.renderList=list;
         const cube=room.cubeTexture;
         cube.level=preset()==="evening"?1.25:.78;

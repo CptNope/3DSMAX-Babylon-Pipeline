@@ -14,6 +14,8 @@ const assetRules=(()=>{
         hedge:["Tall shrub","Plants","garden outdoor landscape"],
         bush:["Low shrub","Plants","garden outdoor landscape"]
     };
+    // Only a hosted edition that supplies the delivery copies opts in.
+    if(typeof blueprintModels!=="undefined")Object.assign(detailed,blueprintModels);
     const catalog={...detailed,
         armchair:["Armchair","Furniture","starter seating"],
         bench:["Bench","Furniture","starter slatted garden"],

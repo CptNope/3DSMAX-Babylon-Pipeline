@@ -85,7 +85,65 @@ const interior=(()=>{
         }
         return pieces;
     }
+    // Soft grounding in the outdoor camera and under large furnishings.
+    // One batched mesh, no light per object. Project into each source mesh's
+    // floor plane so that a moved, scaled or deleted object keeps its shadow.
+    function contactPass(owner){
+        const props=owner.meshes.filter(m=>m.name==="Prop"&&m.getTotalVertices());
+        const footprints=[];
+        for(const {label,props:ids} of current.objects){
+            if(!ids.length||!/(armchair|Sofa|Table|Dining Chair|Rocker|Main Bed|ClawTub|Woodstove|GasStove|Log basket|Blue SUV|Family Cabinet|^Yard )/.test(label))continue;
+            const source=props[ids[0]],tree=source?.material?.name==="Orchard bark",car=label==="Yard Blue SUV";
+            if(!source||label==="Yard Drive and lane"||label==="Yard Garage apron")continue;
+            const box=source.getBoundingInfo().boundingBox;
+            const lift=car?.009:tree?.004:label.includes("Main Bed")||label.includes("Sofa")?-.04:.003;
+            const x=tree?.96:box.extendSize.x*(car?1.65:1.55);
+            const z=tree?.98:box.extendSize.z*(car?1.32:1.6);
+            const y=tree?0:box.minimum.y;
+            footprints.push({source,box,x,y,z,lift,tree,car,label});
+        }
+        if(!footprints.length)return;
+        const shadow=new B.Mesh("Soft floor contact",scene);
+        const tex=new B.DynamicTexture("Penumbra",128,scene,true),ctx=tex.getContext();
+        const g=ctx.createRadialGradient(64,64,0,64,64,64);
+        for(const [t,a] of [[0,.68],[.39,.53],[.62,.23],[.82,.064],[1,0]])g.addColorStop(t,"rgba(0,0,0,"+a+")");
+        ctx.fillStyle=g;ctx.fillRect(0,0,128,128);tex.hasAlpha=true;tex.update(false);
+        const m=shadow.material=new B.StandardMaterial("Ground contact",scene);
+        m.disableLighting=true;m.diffuseTexture=tex;m.useAlphaFromDiffuseTexture=true;
+        m.disableDepthWrite=true;m.backFaceCulling=false;m.alpha=.8;
+        shadow.isPickable=false;shadow.alwaysSelectAsActiveMesh=true;
+        const pos=new Float32Array(footprints.length*12),uv=[],tri=[];
+        for(let i=0;i<footprints.length*4;i+=4){
+            uv.push(0,0,1,0,1,1,0,1);tri.push(i,i+1,i+2,i,i+2,i+3);
+        }
+        shadow.setVerticesData("uv",uv);shadow.setVerticesData("position",pos,true);shadow.setIndices(tri);
+        const point=new V();
+        scene.onBeforeRenderObservable.add(()=>{
+            shadow.isVisible=owner===active&&renderTools.studio()&&!scene.clipPlane;
+            if(!shadow.isVisible)return;
+            let i=0,dirty=false;
+            for(const {source,box,x,y,z,lift,tree,car,label} of footprints){
+                const on=source.isEnabled()&&source.isVisible;
+                const matrix=source.getWorldMatrix();
+                for(let k=0;k<4;k++){
+                    const u=(k===0||k===3)?-1:1,v=k<2?-1:1;
+                    V.TransformCoordinatesFromFloatsToRef(box.center.x+u*x,y,box.center.z+v*z,matrix,point);
+                    if(!on)point.set(0,0,0);
+                    else if(tree)point.y=-.761;
+                    else if(!car&&point.y<.20)point.y=label.includes("Living Table")?.025:.006;
+                    else if(!car&&point.y>3&&point.y<3.23)point.y=3.062;
+                    else point.y+=lift;
+                    for(const value of [point.x,point.y,point.z]){
+                        if(pos[i]!==Math.fround(value))dirty=true;
+                        pos[i++]=value;
+                    }
+                }
+            }
+            if(dirty)shadow.updateVerticesData("position",pos);
+        });
+    }
     function install(owner){
+        contactPass(owner);
         for(const mat of owner.materials){
             textile(mat);
             if(["Ivory canvas","Linen cushions"].includes(mat.name))mat.albedoColor.set(2.53,1.53,.83);
@@ -97,21 +155,21 @@ const interior=(()=>{
                 mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
                 mat.albedoColor.set(.36,.24,.14);
             }
-            if(mat.name==="Lime plaster")mat.albedoColor.set(.66,.572,.47);
             if(mat.name.startsWith("Dome lamp")&&mat.albedoColor.r>mat.albedoColor.b*2)mat.albedoColor.set(.85,.76,.59);
             if(mat.name==="Zinc roof")mat.albedoColor.set(.075,.082,.10);
-            if(mat.name==="Clapboard")mat.albedoColor.set(.41,.40,.42);
         }
         const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
         const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
         const shades=owner.materials.filter(m=>["Schoolhouse opal","Bronze sconce"].includes(m.name));
         const cladding=owner.materials.find(m=>m.name==="Clapboard");
+        const siding=cladding.albedoColor.clone();
         const porch=owner.materials.find(m=>m.name==="Veranda opal");
         const off=bulbs.clone(),coal=fire.clone();
         let pieces;
         document.addEventListener("bakechange",e=>{
             const lit=e.detail==="evening";
-            cladding.albedoColor.set(...(lit?[.55,.4,.36]:[.41,.40,.42]));
+            cladding.albedoColor.copyFrom(siding);
+            if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1,.86,.83));
             porch.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.43,.27,.12]));
             for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){

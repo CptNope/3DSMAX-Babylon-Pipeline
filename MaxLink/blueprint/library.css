@@ -1,0 +1,29 @@
+@font-face{font-family:Plex;src:url(../../vendor/ibm-plex-sans-latin-400-normal.woff2)}
+@font-face{font-family:Plex;src:url(../../vendor/ibm-plex-sans-latin-600-normal.woff2);font-weight:600}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9f9;color:#142b31;font:17px/1.48 Plex,sans-serif}
+header,nav,form,.links{display:flex;align-items:center;gap:clamp(12px,2vw,26px);flex-wrap:wrap}
+header{padding:21px 5vw;justify-content:space-between;color:white;background:#142b31}
+header a{color:white;text-decoration:none}
+.brand{font-size:24px;font-weight:600;letter-spacing:-1px}
+a{color:#115e6f;text-underline-offset:4px}a:hover{text-decoration:underline}
+main{margin:0 auto;max-width:1740px;padding:clamp(40px,5vw,96px) 5vw}
+h1,h2{margin:0;font-size:clamp(44px,6vw,104px);letter-spacing:-.055em;line-height:1.05}
+p{max-width:65ch}
+form{margin-top:38px;gap:10px}
+input,select,button{min-height:46px;font:inherit;border:1px solid #9eb1b4;background:white;color:inherit;padding:9px 15px;border-radius:3px}
+input{flex:1 1 290px;min-width:0}
+button{background:#155d6d;color:white;border:0;cursor:pointer}
+:focus-visible{outline:3px solid #ba7024;outline-offset:3px}
+#status{padding:22px 0 16px;font-size:15px}
+#results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(256px,100%),1fr));gap:30px 18px}
+article{display:flex;flex-direction:column;max-width:440px;border-bottom:1px solid #becfd1;padding-bottom:18px}
+img,.finish{display:block;aspect-ratio:4/3;width:100%;height:auto;object-fit:cover;background-size:cover;background-position:center;background-blend-mode:multiply;background-color:#e6ecea}
+small{margin:16px 0 4px;color:#416269;font-size:14px}
+h3{margin:0 0 5px;font-size:23px;font-weight:600;letter-spacing:-.04em}
+.meta{font-size:15px;color:#506970}
+.links{margin-top:auto;padding-top:17px;gap:16px;font-size:15px;font-weight:600}
+footer{margin-top:84px;padding:45px 0;border-top:1px solid #91a7ac}
+h2{font-size:38px}
+@media(max-width:600px){header{font-size:15px}form>*{width:100%}article{max-width:none}#results{gap:32px}}
+[hidden]{display:none!important}

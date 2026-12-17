@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset library · MaxLink</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="library.css">
+<script defer src="../tour/vendor/blueprint.js"></script>
+<script defer src="../tour/asset-rules.js"></script>
+<script defer src="../tour/textures.js"></script>
+<script defer src="library.js"></script>
+</head>
+<body>
+<header><a class="brand" href="../../overview/">MaxLink</a><nav><a href="../tour/">Blueprint House</a><a href="#rights">Credits &amp; use</a></nav></header>
+<main>
+<h1>Asset library</h1>
+<p>Download a model or try a finish in Blueprint House. Each GLB includes its textures and uses meters, with its origin at the base.</p>
+<form role="search" onsubmit="return false">
+<input type="search" aria-label="Search assets" id="query" placeholder="Search by name, room or finish" maxlength="90">
+<select id="kind" aria-label="Asset type"><option value="">All assets</option><option>Models</option><option>Finishes</option></select>
+<select id="source" aria-label="Collection"><option value="">All collections</option><option>Blueprint</option><option>CC0</option><option>Viewer presets</option></select>
+<button type="reset">Reset</button>
+</form>
+<div id="status" role="status"></div><section id="results" aria-label="Library results"></section>
+<footer id="rights">
+<h2>Credits &amp; use</h2>
+<p><strong>Blueprint</strong> includes original models generated for Jeremy Anderson’s study using ComfyUI and TRELLIS.2, optimized for the browser. Retain attribution, describe changes and share adaptations under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a download href="../credits.txt">Download the credit file</a>.</p>
+<p><strong>CC0</strong> identifies the <a href="../tour/vendor/collection.txt">MaxLink collection and sources</a>. Color and normal downloads contain the untinted source maps. The editor applies each swatch’s tint, scale and roughness. Viewer presets are generated inside MaxLink.</p>
+<p>Blueprint placements use the extended catalog on this site. For another project, import the downloaded GLB into the authoring scene and check its license before delivery.</p>
+</footer>
+</main>
+</body></html>

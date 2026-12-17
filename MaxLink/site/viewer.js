@@ -396,7 +396,7 @@ async function poll(){
     }catch(e){$("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
     finally{polling=false;}
 }
-function resizeViewer(){if(!film.fixed()&&(!navigating||document.body.classList.contains('phone')))engine.resize();}
+function resizeViewer(){if(!renderTools.saving()&&!film.fixed()&&(!navigating||document.body.classList.contains('phone')))engine.resize();}
 window.addEventListener("resize",resizeViewer);
 new ResizeObserver(resizeViewer).observe(canvas);
 engine.runRenderLoop(()=>{presentation.tick();film.tick();window.updateImmersive?.();scene.render();});
@@ -408,6 +408,7 @@ pins.init();
 visual.init();
 film.init();
 client.init();
+renderTools.init();
 audit.init();
 geometryReview.init();
 editor.init();

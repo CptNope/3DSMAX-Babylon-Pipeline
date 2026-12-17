@@ -35,6 +35,8 @@ def review_layers(doc):
         elif name.startswith(("Trunks", "Canopy", "Floor • Lawn", "Furniture leaf",
                               "Furniture bloom", "Furniture sage", "Joinery mulch")):
             layer = "Landscape"
+        elif name=="Prop" and doc["meshes"][node["mesh"]].get("name","").startswith(("Orchard ", "Azure SUV", "Asphalt", "Broom finish")):
+            layer = "Landscape"
         elif name.startswith(("Prop", "Furniture ")):
             layer = "Furniture and decor"
         elif name.startswith(("Floor ", "Walkable_", "Steps ", "Stairs ")):
@@ -109,8 +111,10 @@ def publish_blueprint(root, runtime, vendor):
     (tour / "scene.glb").write_bytes(model)
     lighting = data["bakedLight"]
     evening = source("evening.webp").read_bytes()
-    if hashlib.sha256(evening).hexdigest() != "698deb5e4b884b77e3b3ee715ceec7dcc08561f8f00aaa387554372e72aa7a89":
+    if hashlib.sha256(evening).hexdigest() != "4251a4b828e81a9ef8b7a2fc12ab6fc66e11abe24876863a9d9319076e269d37":
         raise ValueError("Mismatched Blueprint evening bake")
+    if hashlib.sha256(source("light.png").read_bytes()).hexdigest() != "b647138804cfe112cedd2b92b54e2fb97c884feb0b1dab40d31b71b443e10f4b":
+        raise ValueError("Mismatched Blueprint daylight bake")
     lighting["eveningBytes"] = len(evening)
     (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     if (lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size
@@ -128,6 +132,8 @@ def publish_blueprint(root, runtime, vendor):
 
     customize("index.html", [
         ("MaxLink / Scene review", "Blueprint House | MaxLink"),
+        ('<script defer src="asset-rules.js">', '<script defer src="vendor/blueprint.js"></script><script defer src="asset-rules.js">'),
+        ('<a href="vendor/collection.txt"', '<a href="../library/" target="_blank" rel="noopener">Downloads</a><a href="vendor/collection.txt"'),
         ('<span id="firmLabel">', '<a href="../credits.txt" id="workLink">Credits</a><span id="firmLabel">'),
         ('</aside>', '<a href="../credits.txt" id="panelCredits">Blueprint credits and license</a></aside>'),
         ('value="1.55" step=".05" id="sun"', 'value="2.65" step=".05" id="sun"'),
@@ -138,7 +144,7 @@ def publish_blueprint(root, runtime, vendor):
          'm.checkCollisions=!/^(Steps |Stairs |Swing )/.test(m.name);m.receiveShadows=true;'),
         # Frame inspections around the house, excluding the much larger background.
         ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
-         'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name))continue;'),
+         'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name)||/^(Orchard |Asphalt|Broom finish|Azure SUV)/.test(m.material?.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.68"),
         ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),
@@ -200,4 +206,11 @@ body.presenting #view:focus{outline:none}
         raise ValueError("Invalid furnished model")
     enriched["audit"] = {"layers": review_layers(doc)}
     (tour / "model.json").write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf8")
+    library = output / "library"
+    library.mkdir()
+    for ext in ("html", "css", "js"):
+        shutil.copyfile(source("library." + ext), library / ("index.html" if ext == "html" else "library." + ext))
+    for asset in (tour / "vendor").glob("bp-*.glb"):
+        preview = asset.with_suffix(".webp")
+        shutil.copyfile(source("thumbs/" + preview.name), preview)
     print("Blueprint House walkthrough", enriched["hash"])

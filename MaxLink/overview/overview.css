@@ -40,17 +40,24 @@ h1{font-size:clamp(54px,7.4vw,145px);line-height:1.05;letter-spacing:-.062em}
 .action{background:var(--white);color:var(--ink);min-height:54px;padding:14px 24px;gap:24px}
 .action:hover{background:var(--sky)}
 .action:focus-visible{outline-color:var(--white)}
-nav{display:grid;grid-template-rows:repeat(6,1fr)}
+nav{display:grid;grid-template-rows:repeat(7,1fr)}
 nav a{display:flex;align-items:flex-start;justify-content:space-between;background:var(--mist);padding:clamp(18px,1.6vw,36px);text-decoration:none;letter-spacing:-.02em;font-weight:600;font-size:var(--lead)}
 nav a:nth-child(2){background:var(--sky)}
 nav a:nth-child(3){background:var(--coast)}
 nav a:nth-child(4){background:#366c77;color:var(--white)}
 nav a:nth-child(5){background:var(--teal);color:var(--white)}
+nav a:nth-child(6){background:#184855;color:var(--white)}
 nav a:last-child{background:var(--ink);color:var(--white)}
 nav a::after{content:"↓";font:400 1.2em Arial,sans-serif;transition:transform .22s}
 nav a:hover::after{transform:translateY(8px)}
 nav a:focus-visible{outline-offset:-6px}
 nav a:hover{text-decoration:underline}
+.sharing{display:grid;grid-template-columns:39% 53%;gap:8%;background:var(--ink);color:var(--white)}
+.sharing h2{max-width:12ch}
+.sharing p{margin-top:20px}
+.sharing h3:not(:first-child){margin-top:48px}
+main .sharing a.out,.sharing a{color:var(--sky)}
+main .sharing a.out:hover{color:var(--white)}
 .flow{background:var(--mist)}
 .flow ol{padding:0;list-style:none;display:grid;gap:clamp(42px,4vw,72px);margin-top:clamp(52px,5.4vw,102px)}
 .flow li{width:52%}
@@ -132,6 +139,7 @@ footer.wrap{padding-bottom:36px}
  h1{font-size:clamp(36px,10.8vw,74px)}
  .action{min-height:48px;padding:12px 18px;gap:16px}
  nav a{align-items:center;padding:12px 21px;min-height:54px;font-size:17px}
+ .sharing{display:flex;flex-direction:column;gap:42px}
  .flow li{width:87%}
  .flow li:nth-child(2){margin-left:6%}
  .flow li:nth-child(3){margin-left:13%}

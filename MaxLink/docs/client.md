@@ -4,6 +4,15 @@
 
 Select **Present** in the top bar. The model fills the workspace and the audience can walk, orbit, switch views, play the guided tour or open **VR & phone**. **Exit** restores the editing tools. On a phone, open **Options** in the editor to reach the settings below.
 
+## Check sharing rights
+
+Choose the deliverable with the client before exporting. An interactive site includes downloadable assets. Screen sharing, stills and video are useful when the agreement covers those formats. Confirm the permitted audience, design rights and confidentiality requirements for each.
+
+1. Make a delivery copy. Inventory geometry, alternatives, furniture, textures, HDR environments, logos, fonts and linked media. Check the terms for the exact intended delivery, including whether recipients can extract the files. See [Chaos guidance on commercial use](https://support.chaos.com/hc/en-us/articles/4403292893329-Can-I-use-Cosmos-assets-commercially).
+2. Remove restricted sources from the delivery copy. Hiding a layer or embedding it in a GLB still leaves the bytes available. Use independently designed replacements, cleared generated assets or a collection whose terms permit redistribution. Check the rights to prompts, references and outputs too.
+3. Inspect the final GLB and the entire site folder, including older revisions and unused files. Retain required notices, change descriptions and license links. The [Blueprint credits](../blueprint/credits.txt) apply to that example. Each client project needs its own review.
+4. Verify the client link from a separate browser profile. Use host access controls for confidential projects. Recheck every release. The local sync bridge and the browser editor do not perform legal clearance.
+
 ## Prepare a branded snapshot
 
 1. Open **Presentation → Camera & branding**. Type the firm name as it should appear in the header. Leave it blank to show MaxLink.

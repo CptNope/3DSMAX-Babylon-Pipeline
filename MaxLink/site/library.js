@@ -422,6 +422,18 @@ const library=(()=>{
         }
         catch{say("Models unavailable. Close and reopen Assets to retry.");}
     }
+    async function linkedStock(){
+        const hash=location.hash;
+        await show();
+        if(!open()||hash!==location.hash||editing||replace)return;
+        const stock=new URLSearchParams(hash.slice(1)).get("stock");
+        if(!stock)return;
+        const target=[...$("stock").children].find(b=>(surfaces?b.dataset.finish:b.dataset.preset)===stock);
+        if(!target)return;
+        $("stockSearch").value=target.textContent;
+        filter();
+        if(!surfaces)arm(stock);
+    }
     function stopDrag(cancel){
         if(!drag)return;
         const {row,id,before}=drag;
@@ -568,7 +580,7 @@ const library=(()=>{
         for(const id of ["vr","walk","present","play","more","reset","next","prev"])
             $(id).addEventListener("click",close,true);
         $("shots").addEventListener("change",close,true);
-        window.addEventListener("hashchange",()=>{if(wantsEditor()){switchMode(editorMode());show();}});
+        window.addEventListener("hashchange",()=>{if(wantsEditor()){switchMode(editorMode());linkedStock();}});
     }
     const editorMode=()=>new URLSearchParams(location.hash.slice(1)).get("assets");
     const wantsEditor=()=>["1","materials","edit"].includes(editorMode());
@@ -587,7 +599,7 @@ const library=(()=>{
             ensure().then(()=>{if(origin===key){render();lighting();update();}})
                 .catch(()=>say("Could not load saved models."));
         }
-        if(first&&wantsEditor()&&!client.presenting()){switchMode(editorMode());show();}
+        if(first&&wantsEditor()&&!client.presenting()){switchMode(editorMode());linkedStock();}
         else if(open())update();
     }
     function suspend(on){

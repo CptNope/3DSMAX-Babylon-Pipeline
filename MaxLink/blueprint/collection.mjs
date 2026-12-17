@@ -1,0 +1,47 @@
+// Standalone, floor-centered delivery copies for the editor and public library.
+import fs from 'node:fs';
+import {join} from 'node:path';
+import {Document} from '@gltf-transform/core';
+import {copyToDocument,transformPrimitive} from '@gltf-transform/functions';
+import {Matrix4} from 'three';
+import validator from 'gltf-validator';
+
+const labels={
+ suv:['Blue SUV','Transport','car vehicle garage crossover'],
+ rocker:['Oak rocker','Furniture','chair patio porch rocking'],
+ reading:['Linen armchair','Furniture','seat lounge textile'],
+ woodstove:['Iron stove','Fixtures','fireplace heater wood'],
+ logbasket:['Log basket','Decor','willow wood hearth'],
+ sconce:['Bronze sconce','Lighting','lamp wall'],
+ schoolhouse:['Schoolhouse light','Lighting','lamp ceiling'],
+ clawtub:['Clawfoot tub','Bath','bathroom freestanding'],
+ alcovetub:['Alcove bathtub','Bath','washroom built in'],
+ pedsink:['Pedestal sink','Bath','basin bathroom tap'],
+ toilet2pc:['Two-piece toilet','Bath','ceramic WC bathroom']
+};
+export async function collection(doc,io,folder,catalog){
+ const entries={};
+ for(const [key,label] of Object.entries(labels)){
+  const spec=catalog[key],mesh=doc.getRoot().listMeshes().find(m=>m.getName()===spec.name);
+  const file='bp-'+key;
+  const target=new Document(),copy=copyToDocument(target,doc,[mesh]).get(mesh);
+  const p=copy.listPrimitives()[0],a=p.getAttribute('POSITION');
+  const min=a.getMin([]),max=a.getMax([]);
+  const dims=[spec.placements[0][4],spec.placements[0][6],spec.placements[0][5]];
+  const scale=dims.map((v,i)=>v*.0254/(max[i]-min[i]));
+  const t=new Matrix4().makeScale(...scale).multiply(new Matrix4().makeTranslation(
+    -(min[0]+max[0])/2,-min[1],-(min[2]+max[2])/2));
+  transformPrimitive(p,t.toArray());
+  target.createScene().addChild(target.createNode(file).setMesh(copy));
+  const buf=target.createBuffer();
+  for(const attr of target.getRoot().listAccessors())attr.setBuffer(buf);
+  for(const b of target.getRoot().listBuffers())if(b!==buf)b.dispose();
+  target.getRoot().getAsset().copyright='Jeremy Anderson · MaxLink Blueprint House · CC BY-SA 4.0 · https://creativecommons.org/licenses/by-sa/4.0/';
+  const bytes=await io.writeBinary(target);
+  const report=await validator.validateBytes(bytes);
+  if(report.issues.numErrors)throw Error(file+JSON.stringify(report.issues.messages.slice(0,2)));
+  fs.writeFileSync(join(folder,'vendor',file+'.glb'),bytes);
+  entries[file]=[...label,Math.round(dims[0]*2.54)+' × '+Math.round(dims[2]*2.54)+' × '+Math.round(dims[1]*2.54)+' cm'];
+ }
+ fs.writeFileSync(join(folder,'vendor','blueprint.js'),'const blueprintModels='+JSON.stringify(entries)+';\n');
+}

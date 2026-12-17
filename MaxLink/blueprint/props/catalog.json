@@ -1,4 +1,5 @@
-{"rocker": {"name": "Honey oak rocker", "sha256": "558c1a508d56c69bdb68402516f4e1bb99297f3e1bbf31442650fd59d71d7713", "placements": [["Porch Rocker", 74, -42, -1, 28, 35, 42, 9],
+{"suv": {"name": "Azure SUV", "sha256": "6ec3af3fec4944032cd599837036a830b3a043cbce2d233072da99b6e8d161a1", "placements": [["Yard Blue SUV", 282.46, 602, -24.05, 85.59, 198.18, 74, -90]]},
+ "rocker": {"name": "Honey oak rocker", "sha256": "558c1a508d56c69bdb68402516f4e1bb99297f3e1bbf31442650fd59d71d7713", "placements": [["Porch Rocker", 74, -42, -1, 28, 35, 42, 9],
     ["Porch Rocker 2", 122, -42, -1, 28, 35, 42, -11]]},
  "woodstove": {"name": "Cast iron stove", "sha256": "34d527bdc5b09cab395259c0c7ffe877063edd407e95cb78de0b627542e098c5", "placements": [["Living Woodstove", -172.69, 98, 0.45, 19.27, 17, 22, 90],
     ["Main GasStove", 0.2, 460.2, 120.42, 25, 22.12, 28.6, 0]]},

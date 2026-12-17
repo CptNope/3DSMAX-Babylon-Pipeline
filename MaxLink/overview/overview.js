@@ -11,7 +11,7 @@ for(const button of switcher.querySelectorAll("button")){
  button.addEventListener("click",()=>{
   const choice=button.dataset.image;
   for(const item of switcher.querySelectorAll("button"))item.setAttribute("aria-pressed",String(item===button));
-  picture.src=choice+".jpg?blueprint=2";
+  picture.src=choice+".jpg?blueprint=3";
   picture.alt=revisions[choice][0];
   caption.textContent=revisions[choice][1];
  });

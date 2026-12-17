@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
 <script defer src="vendor/engine-11.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
-<script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="film.js"></script>
+<script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="render.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="editor.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 <script defer src="workspace.js"></script>
@@ -43,6 +43,14 @@
 <section id="design" hidden>
 <h2>Design study</h2>
 <select id="scheme" aria-label="Design alternative" hidden></select>
+<details id="renderPanel"><summary>MaxLink render</summary>
+<label>Quality <select id="renderQuality"><option value="review">Review</option><option value="studio">Studio</option></select></label>
+<small id="renderSource"></small>
+<button type="button" id="matchLens" hidden>Match Max camera</button>
+<div class="inline"><select aria-label="Still resolution" id="stillScale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select>
+<button id="saveStill" type="button">Save PNG</button></div>
+<small id="renderNote" role="status"></small>
+</details>
 <details id="lightSettings"><summary>Environment lighting</summary>
 <label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"></label>
 <label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"></label>

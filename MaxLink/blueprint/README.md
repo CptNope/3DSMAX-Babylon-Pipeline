@@ -8,11 +8,35 @@ The published example follows the measured 3ds Max adaptation of Jay Osborne’s
 
 The public entry point opens this house. [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) retains the revision comparison. This is a new GLB revision. Browser layouts and saved project files are tied to the model hash.
 
-The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The four CC0 decor models come from the vendored collection. The other ten are generated assets for this house. They can be moved, duplicated, hidden and refinished through the hierarchy.
+The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The four CC0 decor models come from the vendored collection. The other eleven are generated assets for this house. They can be moved, duplicated, hidden and refinished through the hierarchy.
 
 After validating the base snapshot, [furnish.mjs](furnish.mjs) replaces the original placeholders, compacts their vertex batches and shares repeated meshes. [details.mjs](details.mjs) builds the custom furniture and joinery, including a recessed basin and angled window frames from [measured spans](corner.json). The build validates the new GLB and compares every baked receiver’s transform, triangle indices, positions and normals before reusing the lightmaps. Lighting baked into fixed surfaces does not follow moved furniture. The stove surround and flue are approximations of the latest saved project.
 
 To prepare a newly reviewed textured model, run `node blueprint/prepare-prop.mjs INPUT.glb NAME OUTPUT.glb 5000 512`. Check the result from several sides and in the actual room. Update the source hash and schedule only after checking provenance and scale. This step is separate from publishing.
+
+## Rendering and cameras
+
+Open **MaxLink render** in the review panel or the full-screen inspector. **Studio** applies a highlight roll-off and contrast adjustment and increases the desktop room probe to 512 pixels. Choose **Walk** and turn on HDR studio and room reflections for the probe. The Blueprint build adds soft contact shadows. Studio defaults on for Blueprint on desktop WebGL 2. **Review** keeps the standard response. Use **Save PNG** for a clean canvas at up to 3× the current pixel dimensions, limited by device capabilities, 4096 pixels on the long edge and 9.4 megapixels.
+
+Select a named stop, then **Match Max camera** to recall the measured viewpoint and field of view. The normal walkthrough adjusts some stops for navigation. Vertical correction, framing on narrow displays, display color, glass and generated finishes can differ from offline renders. Quality and camera overrides apply to the current session.
+
+[profiles.py](profiles.py) selects 30 reviewed mappings and 13 camera records from a private capture. Run `python -B blueprint/profiles.py CAPTURE OUTPUT.json` outside the publishing folder and review the numeric result. [translation.mjs](translation.mjs) uses the shared V-Ray translator for color, roughness or glossiness, metalness, IOR, specular response, clearcoat and lightweight glass. Existing approved maps take precedence. The SUV clearcoat mask is derived from the generated body paint. The public export contains no proprietary texture trees or vendor geometry. The 48 light positions and powers are a lighting design for the reconstruction, not an extraction of every V-Ray light or exposure setting.
+
+## Path-traced stills
+
+After building the static site, use Blender 4.2 with the bundled glTF importer. From MaxLink run the following command, choosing a new PNG path.
+
+```powershell
+blender --background --factory-startup --threads 8 --python-exit-code 1 --python blueprint/still.py -- ../pages-output/blueprint/tour ../living.png --view 2 --width 1920 --samples 64
+```
+
+The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
+
+## Asset library
+
+[Open the library](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/library/) to search 21 downloadable models and 30 finish choices. Blueprint House also includes four starter shapes in **Assets**. Use **Place in scene**, then click a floor. Imported assets and other projects retain their own terms. Blueprint-specific layout IDs need the hosted Blueprint catalog. Import the downloadable GLBs for other projects.
+
+[grounds.mjs](grounds.mjs) uses the 32 measured planting positions and shared procedural meshes. The blue SUV follows the graded drive. [details.mjs](details.mjs) also generates two vanity fittings, two shower sets and two towels. These use the measured layout with new geometry. The web edition exposes 209 editable entries, including extra groups for custom joinery.
 
 ## Navigate
 
@@ -53,4 +77,4 @@ foreach ($pass in "day","evening") {
 node blueprint/lighting.mjs "$work"
 ```
 
-[measure.py](measure.py) expects the local node inventory, mesh index and binary capture. It skips all furniture geometry. [rebuild.mjs](rebuild.mjs) takes the first 13 named Studio views in the original order and maps them to web stops. Confirm the schedule, replacements, attribution and source permissions before each release. Check both bakes against the regenerated geometry. After visual inspection, replace only `model.gz`, `model.json`, `light.png`, `light-uv.bin` and `evening.webp` in this folder and update the expected SHA-256 values in [publish.py](publish.py). Never copy the capture or working folder to Pages.
+[measure.py](measure.py) expects the local node inventory, mesh index and binary capture. It skips all furniture geometry. [rebuild.mjs](rebuild.mjs) takes the first 13 named Studio views in the original order and maps them to web stops. Confirm the schedule, replacements, attribution and source permissions before each release. Check both bakes against the regenerated geometry. After visual inspection, replace only `model.gz`, `model.json`, `objects.json`, `light.png`, `light-uv.bin` and `evening.webp` in this folder and update the expected SHA-256 values in [publish.py](publish.py). Never copy the capture or working folder to Pages.

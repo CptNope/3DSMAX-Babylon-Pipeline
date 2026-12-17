@@ -4,31 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MaxLink overview · 3ds Max to browser walkthroughs</title>
-<meta name="description" content="Explore MaxLink for architectural design reviews. Compare model revisions, inspect plans, try V-Ray finishes and share a walkthrough on desktop, phone or Quest.">
+<meta name="description" content="Follow live exports from an active 3ds Max project. Learn how Blueprint House replaces restricted assets for a client walkthrough on desktop, phone or Quest.">
 <meta property="og:title" content="MaxLink · Walk your model">
-<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=2">
+<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=3">
 <meta name="theme-color" content="#142b31">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="overview.css">
-<script defer src="overview.js?blueprint=2"></script>
+<link rel="stylesheet" href="overview.css?blueprint=3">
+<script defer src="overview.js?blueprint=3"></script>
 </head>
 <body id="top">
 <a class="skip" href="#workflow">Skip to the workflow</a>
 <header class="cover">
  <div class="panorama">
-  <img class="scene" src="approach.jpg?blueprint=2" width="1600" height="876" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
+  <img class="scene" src="approach.jpg?blueprint=3" width="1600" height="876" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
   <div class="mast">
    <a class="brand" href="#top"><svg viewBox="0 0 30 30" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub</a>
   </div>
   <div class="pitch">
    <h1>Walk your model</h1>
-   <p>MaxLink turns a 3ds Max export into a browser walkthrough for design reviews, client presentations and VR.</p>
+   <p>Watch your current 3ds Max project update in a local browser as you design. When you’re ready, share a reviewed walkthrough with clients on desktop, phone or Quest.</p>
    <a class="action out" href="../blueprint/tour/">Explore Blueprint House</a>
   </div>
  </div>
  <nav aria-label="Overview">
-  <a href="#workflow">Workflow</a>
+  <a href="#workflow">Live design review</a>
+  <a href="#sharing">Client sharing</a>
   <a href="#editor">Scene editor</a>
   <a href="#tools">Review tools</a>
   <a href="#examples">Walkthroughs</a>
@@ -38,23 +39,39 @@
 </header>
 <main>
 <section class="flow wrap" id="workflow">
- <h2>From Max to a link</h2>
+ <h2>See changes as you work</h2>
  <ol>
-  <li><h3>Export a room</h3>
-   <p>Use the Khronos exporter in 3ds Max to save one binary glTF file (GLB) with embedded textures. Drop it in the incoming folder. A local Python bridge checks the file and opens the latest scene in Babylon.js.</p>
+  <li><h3>Connect the current project</h3>
+   <p>Run <strong>Start Preview.cmd</strong> on the design computer. Save your open 3ds Max scene, run <strong>max/MaxLink.py</strong> and enable <strong>Sync full scene on save</strong>. The local bridge watches for a fresh GLB export. You can also export a GLB into the incoming folder by hand.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/max-vray.md">Set up 3ds Max</a>
   </li>
   <li id="live"><h3>Follow a live design</h3>
-   <p>Run <strong>Start Preview.cmd</strong> on the design computer. In 3ds Max, save the scene, run <strong>max/MaxLink.py</strong> and enable <strong>Sync full scene on save</strong>. To follow supported changes between saves, enable <strong>Also sync after edits settle</strong>. That option is experimental.</p>
-   <p>Each update exports a GLB. The local viewer checks for updates every 1.5 seconds and keeps your viewpoint on the same project. Allow time for export and processing. Click the live revision in the editor to pause or resume sync. Save your browser edits before changing revisions.</p>
+   <p>For example, move a kitchen chair in Max and save. After the export finishes, you can see its new position from the same spot in your browser. For supported changes between saves, try <strong>Also sync after edits settle</strong> (experimental).</p>
+   <p>The local viewer checks every 1.5 seconds. Each change still needs time to export and process. Click the live revision in the editor to pause or resume sync. Save your browser edits before changing revisions.</p>
    <p>The preview runs on that computer. For a remote review, share the preview window on a call. Public links show a published snapshot and have no connection to a designer’s open Max file.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/revisions.md">How revision tracking works</a>
   </li>
   <li><h3>Share a snapshot</h3>
-   <p>Choose the cameras, finishes and lighting to include. Create a static website and host it over HTTPS. A client can open the link without Max. Changes stay on your machine until you publish another snapshot.</p>
+   <p>A client can open an approved snapshot without 3ds Max. Choose the cameras, finishes and lighting, check the assets, then publish to an HTTPS host. Blueprint House is an example of this separate web edition.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/client.md">Prepare a client review</a>
   </li>
  </ol>
+</section>
+<section class="sharing wrap" id="sharing">
+ <div>
+  <h2>What can a client take away?</h2>
+  <p>A walkthrough sends an actual 3D model to the browser. Anyone who can open it can download the geometry and textures, including hidden alternatives.</p>
+  <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/client.md#check-sharing-rights">Client release checklist</a>
+ </div>
+ <div>
+  <h3>How Blueprint House was prepared</h3>
+  <p>Jeremy Anderson kept the private Max scene and vendor assets on the workstation. For this web demo, models that couldn’t be redistributed were replaced with newly generated objects, original geometry or CC0 alternatives. The blue SUV and linen armchair were generated with ComfyUI and TRELLIS.2. The angled cabinetry and planting were rebuilt from measurements.</p>
+  <p>The design adapts Jay Osborne’s <cite>American Farmhouse</cite> under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="../blueprint/credits.txt">Read the credits and changes</a>.</p>
+  <h3>Choose a format the project allows</h3>
+  <p>For a live review, share the preview window on a call if the project permits it. For a takeaway, send approved images or video when the license covers rendered views only.</p>
+  <p>For an interactive link, check the design rights and every model, texture and replacement. Remove restricted files from the export, inspect the final package and include required credits. Use private hosting for confidential work. MaxLink doesn’t grant rights or automatically clear an export.</p>
+  <a class="out" href="../blueprint/tour/#view=8">Inspect the driveway in 3D</a>
+ </div>
 </section>
 <section class="author wrap" id="editor">
  <div class="intro">
@@ -64,7 +81,7 @@
    <a class="out" href="../garden/#editor=1">Edit Garden study</a>
   </div>
  </div>
- <figure><a href="../blueprint/tour/#editor=1&amp;view=2"><img width="1440" height="900" loading="lazy" src="editor.jpg?blueprint=2" alt="MaxLink with the living room armchair selected, its 3D move handles, properties and camera timeline"></a>
+ <figure><a href="../blueprint/tour/#editor=1&amp;view=2"><img width="1440" height="900" loading="lazy" src="editor.jpg?blueprint=3" alt="MaxLink with the living room armchair selected, its 3D move handles, properties and camera timeline"></a>
   <figcaption>Blueprint House. Search for “Living” and select the armchair to try this view.</figcaption>
  </figure>
  <div class="editorGuide">
@@ -110,7 +127,7 @@
    <p>To compare revisions, open <a href="../?project=courtyard#compare=1">Courtyard House</a>. Select a change to frame it or hide a layer to see behind it.</p>
   </div>
   <figure>
-   <img class="screen" id="revision" src="changes.jpg?blueprint=2" width="1160" height="760" loading="lazy" alt="Front porch of Blueprint House in late afternoon sun">
+   <img class="screen" id="revision" src="changes.jpg?blueprint=3" width="1160" height="760" loading="lazy" alt="Front porch of Blueprint House in late afternoon sun">
    <figcaption aria-live="polite">Low sun warms the siding and the timber porch.</figcaption>
   </figure>
  </div>
@@ -121,27 +138,30 @@
    <p>Switch design alternatives from the same camera. Pin a note to a surface and export the notes file for a teammate using the same revision.</p>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
   </div>
-  <img loading="lazy" class="screen" src="plan.jpg?blueprint=2" width="1220" height="800" alt="Ground floor plan of Blueprint House">
+  <img loading="lazy" class="screen" src="plan.jpg?blueprint=3" width="1220" height="800" alt="Ground floor plan of Blueprint House">
  </div>
  <div class="topic">
   <h3>Finishes and furniture</h3>
   <div>
    <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover texture maps, adjust tiling and convert glossiness to roughness. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
-   <p>Search 30 finishes, place furniture and plants from 14 presets, or import a local GLB. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
+   <p>Search 30 finishes, place objects from 25 Blueprint presets, or assign a local GLB in the 3ds Max plug-in. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
    <a class="out" href="../blueprint/tour/#view=3&amp;assets=materials">Try the material catalog</a>
+   <a class="out" href="../blueprint/library/">Browse 51 models and finishes</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/surface-baking.md">Bake complex surfaces</a>
   </div>
-  <img class="room" loading="lazy" src="kitchen.jpg?blueprint=2" width="1600" height="876" alt="Timber dining table and upholstered chairs beside painted cabinets">
+  <img class="room" loading="lazy" src="kitchen.jpg?blueprint=3" width="1600" height="876" alt="Timber dining table and upholstered chairs beside painted cabinets">
  </div>
  <div class="topic">
   <h3>Sun and lighting</h3>
   <div>
    <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
    <p>Blueprint House includes daylight and evening bakes. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
+   <p>Open <strong>MaxLink render</strong> for Studio tone mapping, sharper room reflections and a high-resolution PNG. In Blueprint, choose a named view and select <strong>Match Max camera</strong> to use the recorded lens and camera position. The web edition translates 30 finishes from V-Ray settings and keeps replacement maps where needed.</p>
+   <p>For a final still, the <a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/tree/main/MaxLink/blueprint#path-traced-stills">local Cycles renderer</a> uses the same Blueprint GLB and camera measurements. It recomputes indirect light offline. This walkthrough and its screenshots use the real-time browser renderer.</p>
    <a class="out" href="../blueprint/tour/#view=2&amp;light=evening">See the living room at dusk</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/visuals.md">Compare lighting options</a>
   </div>
-  <img class="screen" loading="lazy" src="sun.jpg?blueprint=2" width="1280" height="830" alt="The sun study controls beside Blueprint House">
+  <img class="screen" loading="lazy" src="sun.jpg?blueprint=3" width="1280" height="830" alt="The sun study controls beside Blueprint House">
  </div>
  <div class="topic">
   <h3>Device performance</h3>
@@ -151,19 +171,19 @@
    <a class="out" href="../?project=courtyard#performance=1">Inspect desktop geometry</a>
    <a class="out" href="../quest/#performance=1">Compare the Quest build</a>
   </div>
-  <img class="screen" loading="lazy" src="stereo.jpg?blueprint=2" width="1260" height="728" alt="Side-by-side phone view inside Blueprint House">
+  <img class="screen" loading="lazy" src="stereo.jpg?blueprint=3" width="1260" height="728" alt="Side-by-side phone view inside Blueprint House">
  </div>
 </section>
 <section id="examples" class="examples">
  <div class="wrap intro">
   <h2>Pick a viewpoint</h2>
-  <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout. Look for the oak rockers on the porch, a linen armchair beside the stove and a clawfoot tub upstairs. Ten original models made with ComfyUI and TRELLIS.2 appear in 31 places. Use <a href="../blueprint/tour/#view=2&amp;assets=edit">Assets → Edit</a> to drag the 3D handles, duplicate an object or adjust one finish on a multi-part model. Search the scene hierarchy, select a group and snap it to the grid. Save the configuration in your browser or download a project file for the same model revision. The swinging gates and doors are specific to this example.</p>
+  <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout. Look for the oak rockers on the porch, a linen armchair beside the stove and a clawfoot tub upstairs. Eleven locally generated models appear in 32 places. <a href="#sharing">See how the public version was prepared</a>. Use <a href="../blueprint/tour/#view=2&amp;assets=edit">Assets → Edit</a> to drag the 3D handles, duplicate an object or adjust one finish on a multi-part model. Search the scene hierarchy, select a group and snap it to the grid. Save the configuration in your browser or download a project file for the same model revision. The swinging gates and doors are specific to this example.</p>
  </div>
  <div class="strip">
-  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Garden</span></a>
-  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Living room</span></a>
-  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Kitchen</span></a>
-  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=2" width="1600" height="876" loading="lazy" alt=""><span class="out">Sink nook</span></a>
+  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=3" width="1600" height="876" loading="lazy" alt=""><span class="out">Garden</span></a>
+  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=3" width="1600" height="876" loading="lazy" alt=""><span class="out">Living room</span></a>
+  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=3" width="1600" height="876" loading="lazy" alt=""><span class="out">Kitchen</span></a>
+  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=3" width="1600" height="876" loading="lazy" alt=""><span class="out">Sink nook</span></a>
  </div>
  <div class="delivery wrap">
   <div>
@@ -171,8 +191,8 @@
    <p>Open <a href="../blueprint/tour/#present=1&amp;upright=1&amp;auto=1">Blueprint House in presentation mode</a> to see the client view. Choose Video to record as you walk or map a path on the floor plan. Open Timeline to scrub through the route, reorder stops and drag the edges of holds and moves to adjust timing. Add your firm’s name, send one view by link or QR code, or record a video. WebM and MP4 availability depends on the browser.</p>
   </div>
   <figure>
-   <video width="1280" height="720" preload="none" controls playsinline muted poster="poster.jpg?blueprint=2" aria-label="Silent camera tour of Blueprint House" src="tour.mp4?blueprint=2"></video>
-   <figcaption>Blueprint House. A silent tour from the garden to the living room and kitchen. <a href="tour.mp4?blueprint=2">Open video</a></figcaption>
+   <video width="1280" height="720" preload="none" controls playsinline muted poster="poster.jpg?blueprint=3" aria-label="Silent camera tour of Blueprint House" src="tour.mp4?blueprint=3"></video>
+   <figcaption>Blueprint House. A silent tour of the garden, driveway, living room and kitchen. <a href="tour.mp4?blueprint=3">Open video</a></figcaption>
   </figure>
   <div>
    <h3>Hand over the controls</h3>

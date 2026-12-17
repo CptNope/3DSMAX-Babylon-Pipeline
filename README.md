@@ -4,6 +4,10 @@
 
 Review a building in a browser, walk through it on a phone or headset, and compare design revisions. MaxLink watches a local folder for GLB exports from 3ds Max. Re-export under the same project name to keep your camera position.
 
+**[Live review](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#live)** follows exports from a current Max project on the design computer. [Client sharing](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#sharing) explains when to present on a call, send rendered views or publish a separately cleared 3D snapshot.
+
+[Search the asset library](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/library/) · [See the new driveway](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=8) · [Studio and path-traced stills](MaxLink/blueprint/README.md#rendering-and-cameras)
+
 ## Open a project online
 
 **[Walk through Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/)** · [Kitchen](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=3) · [Living room at dusk](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#view=2&light=evening)

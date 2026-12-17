@@ -44,7 +44,7 @@ const editor=(()=>{
     const homes=new Map();
     function properties(show){
         if(show){
-            for(const el of [$("look"),$("lightControl"),$("shade").parentElement]){
+            for(const el of [$("look"),$("lightControl"),$("shade").parentElement,$("renderPanel")]){
                 const mark=document.createComment("review control");
                 el.before(mark);homes.set(el,mark);$("sceneProperties").append(el);
             }

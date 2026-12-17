@@ -13,12 +13,14 @@ const assert=require("node:assert/strict");
   assert.equal(new URL(p.url()).pathname,new URL(process.argv[2]).pathname);
   const result=await p.evaluate(()=>({
    count:current.objects.length,hash:current.hash,finishes:textures.catalog.length,
-   materials:current.objects.filter(o=>["Living armchair","Dining Chair","Kitchen Sink and tap","Main bath Shower"].includes(o.label))
+   materials:current.objects.filter(o=>["Living armchair","Dining Chair","Kitchen Sink and tap","Main bath Shower","Yard Blue SUV"].includes(o.label))
     .map(o=>[o.label,o.props.map(i=>active.meshes.filter(m=>m.name==="Prop")[i].material.name)])
   }));
   console.log(result.hash,JSON.stringify(result.materials));
-  assert.equal(result.finishes,30);assert.equal(result.count,167);
+  assert.equal(result.finishes,30);assert.equal(result.count,209);
   assert.equal(new Map(result.materials).get("Living armchair")[0],"Natural linen");
+  assert.equal(new Map(result.materials).get("Yard Blue SUV")[0],"Azure SUV");
+  assert.equal(await p.evaluate(()=>current.translation.count),30);
   await p.click("#projectSwitch");
   const demo=await p.getAttribute('[data-project="courtyard"]',"href");
   assert.equal(new URL(demo).search,"?project=courtyard");

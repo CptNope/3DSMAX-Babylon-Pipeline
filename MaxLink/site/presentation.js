@@ -483,6 +483,7 @@ const presentation=(()=>{
             params.set("light",$("lightPreset").value);
             if($("look").value==="hdr")for(const id of ["room","contact"])params.set(id,+$(id).checked);
             if(kept.size||current.review?.finishes)params.set("kept",JSON.stringify(visibleChoices()));
+            params.set("render",$("renderQuality").value);
             client.link(params);
             url.hash=params.toString();
             return url;

@@ -7,6 +7,10 @@ import {createHash} from 'node:crypto';
 import {NodeIO, Logger} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {copyToDocument, prune} from '@gltf-transform/functions';
+import {Quaternion,Vector3} from 'three';
+import {grade} from './grounds.mjs';
+import {collection} from './collection.mjs';
+import {translateHouse} from './translation.mjs';
 import {detail} from './details.mjs';
 import validator from 'gltf-validator';
 
@@ -57,11 +61,15 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
   const a=angle*Math.PI/180;
   const scale=[width,height,depth].map((s,i)=>s*.0254/(hi[i]-lo[i]));
   const cx=(lo[0]+hi[0])*scale[0]/2,cz=(lo[2]+hi[2])*scale[2]/2;
+  // The SUV is parked nose-in, parallel to the sloping apron.
+  const tilt=id==='suv'?Math.atan(grade):0;
+  const rotation=new Quaternion().setFromAxisAngle(new Vector3(0,0,1),tilt)
+    .multiply(new Quaternion().setFromAxisAngle(new Vector3(0,1,0),a));
+  const origin=new Vector3(-cx,-lo[1]*scale[1],-cz).applyQuaternion(rotation)
+    .add(new Vector3(east*.0254,base*.0254,-north*.0254));
   for(const part of parts){
    scene.addChild(doc.createNode('Prop').setMesh(part).setScale(scale)
-    .setRotation([0,Math.sin(a/2),0,Math.cos(a/2)])
-    .setTranslation([east*.0254-cx*Math.cos(a)-cz*Math.sin(a),base*.0254-lo[1]*scale[1],
-                     -north*.0254+cx*Math.sin(a)-cz*Math.cos(a)]));
+    .setRotation(rotation.toArray()).setTranslation(origin.toArray()));
    row.props.push(index++);
   }
   placed.add(label);
@@ -98,6 +106,8 @@ for(const label of placed)objects.get(label).parts=[];
 for(const attr of root.listAccessors())attr.setBuffer(buffer);
 root.setExtras({...root.getExtras(),assets:'Original generated furnishings and Poly Haven CC0 assets. See ../credits.txt.'});
 await doc.transform(prune({keepAttributes:true}));
+await translateHouse(doc,data);
+await collection(doc,io,folder,catalog);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
 if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));
 if(JSON.stringify(receivers(await io.readBinary(bytes)))!==before)throw Error('Baked geometry changed');
@@ -108,6 +118,8 @@ data.review.contact=true;
 data.review.client.verticals=true;
 data.review.views[0].eye=[12.75,2.55,13.55];
 data.review.views[0].target=[.79,3.6,-3.3];
+data.review.views[8].eye=[14.85,2.95,-21.9];
+data.review.views[8].target=[2.9,2.17,-14];
 data.review.views[7].target=[3.59,1.16,-6.12];
 data.hash=data.bakedLight.hash=hash(bytes);
 Object.assign(data.info,{bytes:bytes.length,images:root.listTextures().length,meshes:root.listMeshes().length,

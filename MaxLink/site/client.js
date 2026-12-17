@@ -106,7 +106,7 @@ const client=(()=>{
         level=enabled?level+(target-level)*(1-Math.exp(-Math.min(150,engine.getDeltaTime())/330)):target;
         if(Math.abs(level-target)<.002)level=target;
         const config=scene.imageProcessingConfiguration;
-        const exposure=2**level;
+        const exposure=2**(level+(renderTools.studio()?.22:0));
         if(config.exposure!==exposure)config.exposure=exposure;
         const label=(level>0?"+":"")+level.toFixed(1)+" EV";
         if($("exposureLabel").textContent!==label)$("exposureLabel").textContent=label;
