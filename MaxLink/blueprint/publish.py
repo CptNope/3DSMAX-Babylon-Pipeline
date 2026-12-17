@@ -114,10 +114,12 @@ def publish_blueprint(root, runtime, vendor):
     for name in ("light.png", "evening.webp", "light-uv.bin"):
         if hashlib.sha256(source(name).read_bytes()).hexdigest() != atlas["files"][name]:
             raise ValueError("Mismatched Blueprint lighting file " + name)
-    lighting["eveningBytes"] = source("evening.webp").stat().st_size
-    lighting["bytes"] = source("light.png").stat().st_size
-    lighting["vertices"] = sum(r["count"] for r in atlas["receivers"])
-    if lighting["hash"] != MODEL or lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size:
+    layout = [{k: row[k] for k in ("name", "start", "count")} for row in atlas["receivers"]]
+    if (lighting["hash"] != MODEL or lighting["receivers"] != layout or
+            lighting["vertices"] != sum(r["count"] for r in layout) or
+            lighting["vertices"] * 8 != source("light-uv.bin").stat().st_size or
+            lighting["bytes"] != source("light.png").stat().st_size or
+            lighting["eveningBytes"] != source("evening.webp").stat().st_size):
         raise ValueError("Mismatched Blueprint lightmap")
     (tour / "model.json").write_text(json.dumps(data,ensure_ascii=False),encoding="utf8")
     def customize(name, changes):

@@ -30,11 +30,11 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
  return [node.getWorldMatrix(),...[p.getIndices(),p.getAttribute('POSITION'),p.getAttribute('NORMAL')]
    .map(a=>hash(a.getArray()))];
 });
-const before=JSON.stringify(receivers(doc));
 const placed=new Set();
 detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
+const before=JSON.stringify(receivers(doc));
 data.objects=[...objects.values()];
 let index=root.listNodes().filter(n=>n.getName()==='Prop').length;
 for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
