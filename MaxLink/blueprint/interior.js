@@ -35,7 +35,7 @@ const interior=(()=>{
                 m.albedoColor.set(.16,.265,.285);
             }else{
                 m.name="Flax linen";
-                m.albedoColor.set(.94,.63,.39);
+                m.albedoColor.set(2.35,1.65,1.04);
             }
         }else if(m.name==="sofa_03"||m.name==="sofa_03_fringe"){
             if(m.name==="sofa_03")m.albedoColor.set(.78,.686,.557);
@@ -144,20 +144,36 @@ const interior=(()=>{
         });
     }
     function install(owner){
+        radiance.install();
         contactPass(owner);
         for(const mat of owner.materials){
             textile(mat);
             if(["Ivory canvas","Linen cushions"].includes(mat.name))mat.albedoColor.set(2.53,1.53,.83);
-            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.5,.91,.51);
-            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.12,.7,.41);
-            if(mat.name==="Natural linen")mat.albedoColor.set(.98,.864,.698);
+
             if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
             if(mat.name==="Persian wool"){
                 mat.albedoTexture=owner.materials.find(m=>m.name==="Flax linen")?.albedoTexture||null;
-                mat.albedoColor.set(.36,.24,.14);
+                mat.albedoColor.set(.33,.195,.116);
             }
             if(mat.name.startsWith("Dome lamp")&&mat.albedoColor.r>mat.albedoColor.b*2)mat.albedoColor.set(.85,.76,.59);
-            if(mat.name==="Zinc roof")mat.albedoColor.set(.075,.082,.10);
+            if(mat.name==="Zinc roof")mat.albedoColor.set(.061,.062,.081);
+            if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
+            if(mat.name==="Terry cotton")mat.albedoColor.set(2.1,1.34,.76);
+            if(mat.name==="Polished nickel")mat.metallic=.78;
+            if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
+            if(mat.name==="Dome lamp 3")mat.emissiveColor.set(.33,.247,.128);
+            if(mat.name==="Stainless"||mat.name==="Polished nickel")mat.environmentIntensity=1.85;
+            if(mat.name==="Dark walnut")mat.environmentIntensity=.6;
+            if(["Natural linen","Ivory canvas","Linen cushions","Stonewashed flax","Oatmeal wool"].includes(mat.name)){
+                mat.roughness=.91;
+                mat.sheen.isEnabled=true;mat.sheen.intensity=.105;
+                mat.sheen.color.set(.91,.74,.56);
+            }
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(.9,.56,.38);
+            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
+            if(mat.name==="Natural linen")mat.albedoColor.set(1.04,.98,.91);
+            if(mat.name==="Citrus bowl 1")mat.albedoColor.set(.92,.87,.78);
+            if(mat.name==="Cast iron stove")mat.environmentIntensity=.58;
         }
         const bulbs=owner.materials.find(m=>m.name==="Joinery 24").albedoColor;
         const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
@@ -171,7 +187,7 @@ const interior=(()=>{
         document.addEventListener("bakechange",e=>{
             const lit=e.detail==="evening";
             cladding.albedoColor.copyFrom(siding);
-            if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1,.86,.83));
+            if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
             porch.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.43,.27,.12]));
             for(const shade of shades)shade.emissiveColor.set(...(lit?[3.6,2.1,1.12]:[1.65,1.22,.85]));
             if(lit){

@@ -12,6 +12,8 @@ import {grade} from './grounds.mjs';
 import {collection} from './collection.mjs';
 import {translateHouse} from './translation.mjs';
 import {exterior,paving} from './exterior.mjs';
+import {surfaces} from './surfaces.mjs';
+import {probes} from './probes.mjs';
 import {detail} from './details.mjs';
 import validator from 'gltf-validator';
 
@@ -110,7 +112,9 @@ for(const attr of root.listAccessors())attr.setBuffer(buffer);
 root.setExtras({...root.getExtras(),assets:'Original generated furnishings and Poly Haven CC0 assets. See ../credits.txt.'});
 await doc.transform(prune({keepAttributes:true}));
 await translateHouse(doc,data);
+await surfaces(doc);
 await collection(doc,io,folder,catalog);
+await probes(doc,folder);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
 if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.slice(0,4)));
 const checked=await io.readBinary(bytes);

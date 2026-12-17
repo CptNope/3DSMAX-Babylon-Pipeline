@@ -36,6 +36,8 @@ export { WebXRDefaultExperience } from "@babylonjs/core/XR/webXRDefaultExperienc
 import "@babylonjs/core/XR/motionController/webXROculusTouchMotionController.js";
 import "@babylonjs/core/Collisions/collisionCoordinator.js";
 import "@babylonjs/core/Meshes/instancedMesh.js";
+export { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+export { RegisterMaterialPlugin } from "@babylonjs/core/Materials/materialPluginManager.js";
 export { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import "@babylonjs/core/Animations/animatable.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";

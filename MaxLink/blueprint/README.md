@@ -22,6 +22,16 @@ Select a named stop, then **Match Max camera** to recall the measured viewpoint 
 
 [profiles.py](profiles.py) selects 30 reviewed mappings and 13 camera records from a private capture. Run `python -B blueprint/profiles.py CAPTURE OUTPUT.json` outside the publishing folder and review the numeric result. [translation.mjs](translation.mjs) uses the shared V-Ray translator for color, roughness or glossiness, metalness, IOR, specular response, clearcoat and lightweight glass. Existing approved maps take precedence. The SUV clearcoat mask is derived from the generated body paint. The public export contains no proprietary texture trees or vendor geometry. The 48 light positions and powers are a lighting design for the reconstruction, not an extraction of every V-Ray light or exposure setting.
 
+### How Studio lights the furnished house
+
+Blueprint adds a world-space light grid on desktop WebGL 2. Choose **MaxLink render → Studio** with baked daylight or evening enabled. Walk from the fireplace to the dining bay or move a chair between them. The material samples its current position, so the light changes as it moves. **Review** keeps the basic lighting. The extra texture is omitted on coarse-pointer devices and the effect is disabled during XR.
+
+During the web build, [probes.mjs](probes.mjs) traces against the fixed architecture. It measures nearby obstructions, sky visibility and paths to the 48 reconstructed fixtures at 78,336 positions spaced 25 cm apart. [radiance.js](radiance.js) interpolates the results from `bounce.png`, a 48 by 1,632 pixel texture. The RGB channels store the three measurements as linear data. Fixed lamps and windows also have local adjustments calibrated against the saved views. The volume is specific to this house. Moving a lamp in the browser leaves its recorded light in place, and moving a wall requires a rebuild. The real-time view approximates indirect lighting.
+
+[surfaces.mjs](surfaces.mjs) generates the ivory hexagonal mosaic for six floor areas, reuses the linen normal map on upholstery, and separates countertop, tabletop and flooring finishes. The public package contains the reconstructed assets and generated lighting data. Camera comparisons use private reference images on the workstation.
+
+Run `node tests/lighting.cjs http://127.0.0.1:8090/blueprint/tour/` against the built site to check the probe channels, finish maps, daylight and evening switching, Review and the touch fallback.
+
 ## Path-traced stills
 
 After building the static site, use Blender 4.2 with the bundled glTF importer. From MaxLink run the following command, choosing a new PNG path.

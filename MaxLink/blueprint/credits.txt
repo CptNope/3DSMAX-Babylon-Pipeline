@@ -56,6 +56,8 @@ numerical V-Ray finish parameters and new daylight and evening lightmaps.
 The exterior revision restores angled window frames and the diagonal kitchen
 counter, fits a porch soffit, adds an original terracotta paving pattern,
 and recalculates light on the window panels, decks, steps and walkways.
+The Studio lighting update adds a spatial light grid, a generated hexagonal
+floor mosaic, textile relief and revised wood, hearth and quartz finishes.
 The individual Blueprint model downloads are shared under CC BY-SA 4.0.
 Credit Jeremy Anderson for the Blueprint House props and note modifications.
 

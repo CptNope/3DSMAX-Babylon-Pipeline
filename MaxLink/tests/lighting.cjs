@@ -1,0 +1,45 @@
+// Run against the staged or deployed Blueprint tour URL.
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict'),sharp=require('sharp');
+(async()=>{
+ const url=process.argv[2];
+ const browser=await chromium.launch({channel:'chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ try{
+  for(const touch of [false,true]){
+   const p=await browser.newPage({viewport:{width:touch?390:720,height:540},hasTouch:touch,reducedMotion:'reduce'});
+   const errors=[],loads=[];
+   p.on('pageerror',e=>errors.push(e.message));
+   p.on('console',m=>{if(m.type()==='error'&&/shader|sampler|WebGL/i.test(m.text()))errors.push(m.text().slice(0,180));});
+   p.on('response',r=>{if(r.url().includes('/bounce.png'))loads.push(r)});
+   p.setDefaultTimeout(120000);
+   await p.goto(url+'#view=2&room=0&contact=0&present=1');
+   const ready=()=>p.waitForFunction(()=>typeof current!=='undefined'&&current?.showcase==='blueprint'&&
+      !busy&&scene.isReady()&&$('bakedLight')?.getAttribute('aria-pressed')==='true');
+   await ready();
+   const info=await p.evaluate(()=>{
+    const find=name=>active.materials.find(m=>m.name===name);
+    return {studio:renderTools.studio(),plugin:!!find('Lime plaster').pluginManager.getPlugin('Blueprint bounce'),
+      mosaic:!!find('Ivory hex mosaic')?.bumpTexture,linen:!!find('Ivory canvas')?.bumpTexture};
+   });
+   assert.deepEqual(info,{studio:!touch,plugin:!touch,mosaic:true,linen:true});
+   assert.equal(loads.length,touch?0:1);
+   if(!touch){
+    const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});
+    assert.deepEqual([shape.width,shape.height,shape.channels],[48,1632,3]);
+    const probe=(x,y,north,k)=>data[3*(Math.floor((x+6)*4)+48*(Math.floor((3+north)*4)+68*Math.floor(y*4)))+k];
+    assert(probe(-4.46,1.8,1.74,2)>probe(-2.9,.5,2,2)+100,'Mantel light');
+    assert(probe(5.25,1.1,1.72,1)>probe(-4.46,1.8,1.74,1)+40,'Bay daylight');
+    for(const value of ['evening','day']){
+     await p.evaluate(v=>{$('lightPreset').value=v;$('lightPreset').dispatchEvent(new Event('change'))},value);
+     await p.waitForFunction(v=>$('bakedLight').textContent===(v==='day'?'Baked light':'Evening light'),value);
+     await ready();
+    }
+    await p.evaluate(()=>{$('renderQuality').value='review';$('renderQuality').dispatchEvent(new Event('change'))});
+    await p.waitForFunction(()=>!renderTools.studio());
+   }
+   assert.deepEqual(errors,[]);
+   console.log('PASS',touch?'touch fallback':'Studio volume, glazing, day/evening and Review',info);
+   await p.close();
+  }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

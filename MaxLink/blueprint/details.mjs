@@ -36,7 +36,7 @@ export function detail(doc,objects,placed){
   const g=mergeGeometries(geos.map(g=>g.index?g.toNonIndexed():g));
   const pos=g.attributes.position,uv=g.attributes.uv,n=g.attributes.normal;
   for(let i=0;i<pos.count;i++){
-   const tile=[cream,flax,wool].includes(material)?11:material===golden?81:39;
+   const tile=[cream,flax,wool].includes(material)?11:material===golden?51:39;
    uv.setXY(i,(Math.abs(n.getX(i))>.7?pos.getZ(i):pos.getX(i))/tile,
     (Math.abs(n.getY(i))>.7?pos.getZ(i):-pos.getY(i))/tile);
   }
@@ -125,7 +125,8 @@ export function detail(doc,objects,placed){
  const slate=[];
  for(let x=0;x<3;x++)for(let j=0;j<4;j++)
   slate.push(box(14.34,.32,19.8,7.24+14.51*x,.16,19.98*(j-1.5),.09));
- add('Living Hearth tiles',-187.65,98,.126,0,mesh(ink,...slate));
+ add('Living Hearth tiles',-187.65,98,.126,0,mesh(mat('brick_wall_001').clone().setName('Hearth brick'),...slate),
+   mesh(ink,box(43.52,.31,.6,21.76,.155,-40.24),box(43.52,.31,.6,21.76,.155,40.24)));
  add('Living Flue',-187,98,.45,0,mesh(iron,rod([0,15,0],[10,15,0],2.55),
   rod([0,15,0],[1.05,15,0],4)));
  // Cut out the old boxed worktop and diagonal backsplash. The unchanged
@@ -245,10 +246,11 @@ export function detail(doc,objects,placed){
  const bar=mesh(steel,rod([-9,30,3],[9,30,3],.48),...[-8,8].map(x=>rod([x,30,0],[x,30,3],.45)));
  add('Hall bath Towel',128,188.45,150.5,0,bar,towel);
  add('Main bath Towel',25.7,278,150.5,half,bar,towel);
- const grout=finish('Pearl grout',0xbeb7aa,.94),lines=[];
- for(let i=0;i<=20;i++)lines.push(box(35.6,.085,.08,0,2+4*i,0));
- for(let j=-4;j<=4;j++)lines.push(box(.085,82,.08,4*j,41,0));
- add('Main bath Shower tile joints',43.1,195.66,120.5,0,mesh(grout,...lines));
+ // Let mipmaps filter fine grout lines at a distance. Individual slivers
+ // of geometry used to break up into dotted lines through the glass.
+ const grout=finish('Pearl grout',0xbeb7aa,.94);
+ add('Main bath Shower tile joints',43.1,195.66,120.5,0,
+   mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,finish,rod,box,removeBox,mat});
 
 }

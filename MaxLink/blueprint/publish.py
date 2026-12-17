@@ -62,7 +62,7 @@ def publish_blueprint(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "light.png", "evening.webp", "light-uv.bin"):
+    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "radiance.js", "light.png", "evening.webp", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
@@ -132,6 +132,7 @@ def publish_blueprint(root, runtime, vendor):
         path.write_text(text, encoding="utf8")
 
     customize("index.html", [
+        ('<script defer src="viewer.js">', '<script defer src="radiance.js"></script><script defer src="viewer.js">'),
         ("MaxLink / Scene review", "Blueprint House | MaxLink"),
         ('<script defer src="asset-rules.js">', '<script defer src="vendor/blueprint.js"></script><script defer src="asset-rules.js">'),
         ('<a href="vendor/collection.txt"', '<a href="../library/" target="_blank" rel="noopener">Downloads</a><a href="vendor/collection.txt"'),
