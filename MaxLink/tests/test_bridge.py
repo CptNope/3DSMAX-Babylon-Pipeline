@@ -17,6 +17,22 @@ class Preview(unittest.TestCase):
         return bridge.publish(self.path,self.site,self.state)
     def test_noop(self):
         self.assertEqual(self.publish(),self.first)
+    def test_temporary_preview_lock_keeps_last_revision_until_replace(self):
+        path=self.site/"model.json"
+        replace=bridge.os.replace
+        calls=[]
+        def busy(src,dest):
+            calls.append(dest)
+            self.assertEqual(bridge.read_json(path),self.first)
+            if len(calls)<3:raise PermissionError("preview reader")
+            replace(src,dest)
+        with patch("bridge.os.replace",side_effect=busy),patch("bridge.time.sleep"):
+            bridge.put_json(path,{"revision":2})
+        self.assertEqual(len(calls),3)
+        self.assertEqual(bridge.read_json(path),{"revision":2})
+        with patch("bridge.os.replace",side_effect=PermissionError),patch("bridge.time.sleep"):
+            with self.assertRaises(PermissionError):bridge.put_json(path,{"revision":3})
+        self.assertEqual(bridge.read_json(path),{"revision":2})
     def test_cache_hit_preserves_prior_revision(self):
         example.make(self.path,.4)
         second=self.publish()

@@ -71,10 +71,21 @@ def inspect_model(file,report=None,geometry=None):
         geometry.update(signature=mesh_patch.signature(d,geometry),doc=d,offset=offset)
     return info,signature,transforms,rows,bindings,factors
 
+def replace_preview(temp,path):
+    # A Windows HTTP reader can briefly deny replacement while serving the
+    # previous revision. Keep the atomic rename and surface persistent failures.
+    for delay in (.02,.04,.08,.16,.32):
+        try:
+            os.replace(temp,path)
+            return
+        except PermissionError:
+            time.sleep(delay)
+    os.replace(temp,path)
+
 def put_json(path,data):
     temp=path.with_suffix(".tmp")
     temp.write_text(json.dumps(data,allow_nan=False,ensure_ascii=False),encoding="utf-8")
-    os.replace(temp,path)
+    replace_preview(temp,path)
 
 def read_json(path):
     try: return json.loads(path.read_text(encoding="utf-8"))
@@ -137,7 +148,7 @@ def publish(source,site=SITE,state=STATE):
         if type(report.get("exportMs")) in (float,int) and 0<=report["exportMs"]<86400000:
             audit["exportMs"]=report["exportMs"]
         meta["audit"]=audit
-        os.replace(copy,target)
+        replace_preview(copy,target)
         put_json(state/"cache.json",dict(hash=key,revision=meta["revision"],signature=sig,
                                         trs=transforms if sig or geometry.get("signature") else {},
                                         objects=rows,factors=factors,meshSignature=geometry.get("signature"),
