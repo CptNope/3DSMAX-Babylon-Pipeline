@@ -68,15 +68,15 @@ export function planting(doc,place,finish,atlas){
   const spikes=kind==='lavender'||kind==='sage',cap=spikes?.53:petal?.79:.94;
   function vertex(p,n,c,k,u=.91,v=.91){
    pos.push(...p.toArray());norm.push(...n.toArray());
-   rgb.push(c.r*k,c.g*k,c.b*k);uv.push(u,v);
+   rgb.push(Math.min(1,c.r*k),Math.min(1,c.g*k),Math.min(1,c.b*k));uv.push(u,v);
    return pos.length/3-1;
   }
-  // A dark irregular core screens the stems when seen from below.
+  // Keep the shadow core well inside the silhouette.
   const core=new T.IcosahedronGeometry(1,2).attributes.position;
   for(let j=0;j<core.count;j++){
    const n=vec().fromBufferAttribute(core,j);
-   const radius=.325+.022*Math.sin(12*n.x+6*n.z);
-   const p=vec(n.x*radius,cap*(.4+.398*n.y),n.z*radius);
+   const radius=.222+.018*Math.sin(12*n.x+6*n.z);
+   const p=vec(n.x*radius,cap*(.34+.34*n.y),n.z*radius);
    idx.push(vertex(p,n,base,.24+Math.max(0,n.y)*.4));
   }
   function spray(p,right,up,n,c,k,u,v){
@@ -85,39 +85,65 @@ export function planting(doc,place,finish,atlas){
     const point=p.clone().addScaledVector(right,dx).addScaledVector(up,dy);
     vertex(point,n,c,k*(dy?1:.68),u+(dx>0?.499:.001),v+(dy?.001:.499));
    }
-   idx.push(i,i+1,i+2,i,i+2,i+3);
+   // The front face must agree with the supplied normal. Otherwise
+   // two-sided lighting inverts the outward-facing leaves and florets.
+   if(right.clone().cross(up).dot(n)>0)idx.push(i,i+1,i+2,i,i+2,i+3);
+   else idx.push(i,i+2,i+1,i,i+3,i+2);
   }
-  const leaves=petal?286:410;
-  for(let j=0;j<leaves;j++){
-   const a=j*2.39996+.28*random(),t=(j+.5)/leaves*1.76-.76,r=Math.sqrt(1-t*t);
-   const u=Math.cos(a),v=Math.sin(a),n=vec(u*r,t+.32,v*r).normalize();
-   const rad=.32+random()*.057;
-   const p=vec(u*r*rad,cap*(.37+rad*t),v*r*rad);
-   const b=a-.85+random()*1.7;
-   const right=vec(-Math.sin(b),random()*.52-.26,Math.cos(b)).multiplyScalar(.095+.04*random());
-   const axis=vec(u*(.1+t*.048),.13+.09*random(),v*(.1+t*.048));
-   spray(p,right,axis,n,base.clone().lerp(tip,random()*.88),(.73+.40*random())*(.82+.41*t),
-    petal&&kind!=='lavender'?.5:0,0);
+  // Each shoot grows outwards from a common woody root. Vary the
+  // rotation of the leaves about the stem, including across the crown.
+  const shoots=spikes?100:petal?74:96;
+  const wood=new T.Color(0x55402e);
+  for(let j=0;j<shoots;j++){
+   const a=j*2.39996+.64*random(),r=Math.sqrt((j+random())/shoots);
+   const u=Math.cos(a),v=Math.sin(a),radius=r*(.31+.096*random());
+   const top=cap*(.32+.53*Math.sqrt(1-r*r))*(.77+.31*random());
+   const end=vec(u*radius,top,v*radius),dir=vec(u*r,.48+random()*.42,v*r).normalize();
+   const i=vertex(vec(u*.052,-.02,v*.052),dir,wood,.48);
+   vertex(vec(u*.052-v*.016,-.02,v*.052+u*.016),dir,wood,.63);
+   vertex(end,dir,tip,.8);idx.push(i,i+1,i+2);
+   for(let l=0;l<4;l++){
+    const t=.51+l*.145+random()*.08;
+    const p=end.clone().multiplyScalar(t);
+    const b=a+l*2.4+.55*random(),x=Math.cos(b),z=Math.sin(b);
+    const axis=vec(.048*u*r+x*.072,.135+random()*.125,.048*v*r+z*.072);
+    if(spikes)axis.y*=.73;
+    const size=(spikes?.049:petal?.082:.065)*(.72+.56*random());
+    const right=vec(-z,.52*random()-.26,x).multiplyScalar(size);
+    const n=vec(u*r+.24*x,.55+random()*.42,v*r+.24*z).normalize();
+    const c=base.clone().lerp(tip,random()*.65);
+    spray(p,right,axis,n,c,(.36+t*.69)*(.74+.35*random()),petal&&!spikes?.5:0,0);
+   }
   }
-  if(petal)for(let j=0;j<(spikes?44:11);j++){
-   const a=j*2.4,u=Math.cos(a),v=Math.sin(a),r=Math.sqrt((j+.4)/(spikes?44:11));
-   const y=(spikes?.96:.87)-r*r*(spikes?.27:.24)+random()*.07;
-   const p=vec(u*r*.36,y,v*r*.36);
-   if(spikes){
-    const s=p.clone().multiplyScalar(.37),n=vec(u,.55,v).normalize();
-    const i=vertex(s,n,base,.6);
-    vertex(s.clone().add(vec(-v*.011,0,u*.011)),n,base,.67);
-    vertex(p,n,tip,.89);idx.push(i,i+1,i+2);
+  // Offset flower heads from the leaf tips. Short overlapping discs form
+  // a dome on hydrangeas, while lavender and sage have vertical racemes.
+  if(petal){
+   const count=spikes?57:13;
+   for(let j=0;j<count;j++){
+    const a=j*2.4+random()*.5,u=Math.cos(a),v=Math.sin(a),r=Math.sqrt((j+.4)/count);
+    const y=(spikes?.89:.84)-r*r*(spikes?.22:.27)+random()*.15;
+    const p=vec(u*r*.35,y,v*r*.35),n=vec(u*.42,1,v*.42).normalize();
+    const i=vertex(p.clone().multiplyScalar(.36),n,base,.6);
+    vertex(p.clone().multiplyScalar(.36).add(vec(-v*.009,0,u*.009)),n,base,.67);
+    vertex(p,n,tip,.9);idx.push(i,i+1,i+2);
+    const c=petal.clone().lerp(tip,spikes?0:.12*random()).multiplyScalar(.92+.38*random());
+    if(spikes){
+     const w=(kind==='sage'?.023:.014)*(.72+random()*.65),h=.14+.13*random();
+     for(const b of [a,a+Math.PI/2]){
+      spray(p.clone().add(vec(0,-h*.9,0)),vec(-Math.sin(b)*w,0,Math.cos(b)*w),
+        vec(u*.03,h,v*.03),n,c,1.1,0,.5);
+     }
+    }else{
+     const w=.081+.038*random();
+     for(let k=0;k<4;k++){
+      const b=a+k*Math.PI/2,x=Math.cos(b),z=Math.sin(b);
+      const normal=vec(x,.8,z).normalize();
+      spray(p.clone().add(vec(x*w*.77,-w*.9,z*w*.77)),vec(-z*w*.84,0,x*w*.84),
+       vec(-x*w*.48,w*1.7,-z*w*.48),normal,c,1.08,0,.5);
+     }
+     spray(p.clone().add(vec(0,w*.65,-w)),vec(w,0,0),vec(0,0,w*2),vec(0,1,0),c,1.06,0,.5);
+    }
    }
-   const w=spikes?.037:.129,h=spikes?.20:.19;
-   for(const angle of [a,a+Math.PI/2]){
-    const x=Math.cos(angle),z=Math.sin(angle);
-    const n=vec(x,.86,z).normalize();
-    spray(p.clone().add(vec(0,-h*(spikes?.86:.35),0)),vec(-z*w,0,x*w),
-      vec(-x*h*.36,h,-z*h*.36),n,petal,.84+.14*random(),0,.5);
-   }
-   if(!spikes)spray(p.clone().add(vec(0,.05,-w)),vec(w,0,0),vec(0,.02,w*2),
-    vec(0,1,0),petal,.98,0,.5);
   }
   const tag='Border '+kind;
   const primitive=doc.createPrimitive().setMaterial(finish(tag,0xffffff,.94).setDoubleSided(true)

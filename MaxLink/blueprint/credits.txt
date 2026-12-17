@@ -81,6 +81,13 @@ Anderson are included in the CC BY-SA 4.0 adaptation. Study meshes remain
 private. The generated book stack study is distinct from the CC0 books
 used in the walkthrough.
 
+The review revision reshapes the stair handrail, refits eight drawer fronts
+per dresser, adds a separate bed coverlet and cross handles at three sinks,
+and refines coffee tables, seating materials, flowering plants and mulch.
+The gallery includes rebuilt grass geometry, a repaired table and vase,
+and a reframed landscape. The new landscape illustrations, materials
+and model changes are part of the same CC BY-SA 4.0 adaptation.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

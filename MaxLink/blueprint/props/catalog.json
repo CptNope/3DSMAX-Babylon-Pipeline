@@ -26,7 +26,7 @@
     ["Light · GlassS s", -133.5, 199.5, 76, 10, 6, 8, 90],
     ["Light · MainMantelW", -31, 470, 196, 10, 6, 8, 90],
     ["Light · MainMantelE", 30, 470, 196, 10, 6, 8, 90]]},
- "books": {"name": "Bound books", "sha256": "2e64ad9871ce41582c1378fed89d7258969da430944c60a214d34f926dbfad71", "placements": [["Decor Books", -110, 112, 19.3, 12, 10, 3.2, -12]]},
+ "books": {"name": "Bound books", "sha256": "2e64ad9871ce41582c1378fed89d7258969da430944c60a214d34f926dbfad71", "placements": [["Decor Books", -110, 115, 20.04, 12, 10, 3.2, -12]]},
  "vase": {"name": "Fluted vase", "sha256": "a0e39efc23fd3c73becd23e7bf0e24bb8f44f433d63b65471524157ec948545c", "placements": [["Decor Vases 2", -92, 180, 153.1, 8, 8, 13, 0]]},
  "reading": {"name": "Natural linen", "sha256": "b8abc8ba67659d4faba4f4294047b6766730eb5a9217af45e6bc90d22a75c854", "placements": [["Living armchair", -112, 38, 0, 36, 36, 38, 162],
     ["Family armchair", 66, 268, 0, 36, 36, 38, -111],

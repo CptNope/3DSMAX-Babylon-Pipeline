@@ -53,7 +53,8 @@
     "view": 3
   },
   "dresser": {
-    "view": 4
+    "view": 4,
+    "note": "The fitted dresser has two banks of four drawers. The fronts and case have separate finishes."
   },
   "bedside": {
     "view": 6
@@ -138,17 +139,17 @@
   "coffee": {
     "name": "Walnut coffee table",
     "category": "Furniture",
-    "note": "The lower shelf needs more clearance before placement."
+    "note": "A solid walnut insert closes the gap in the lower shelf. The walkthrough uses a table fitted to each seating area."
   },
   "suite": {
     "name": "Main upholstered bed",
     "category": "Furniture",
-    "note": "The headboard and bedding need another pass. The walkthrough uses separate fabrics and cushions."
+    "note": "Regenerated with a continuous upholstered headboard and a woven throw. The fitted bed in the walkthrough has independently editable fabrics."
   },
   "vessels": {
     "name": "Fluted stoneware pair",
     "category": "Decor",
-    "note": "The ivory vase has a closed top. The walkthrough uses a different set of vessels."
+    "note": "The taller vase has a new ceramic rim and a recessed interior. Check the overhead view to see both openings."
   },
   "books": {
     "name": "Stack of art books",
@@ -156,9 +157,9 @@
     "note": "The coffee table in the walkthrough uses a separate set of CC0 books."
   },
   "print": {
-    "name": "Framed farmhouse print",
+    "name": "Framed landscape",
     "category": "Decor",
-    "note": "A study for framed artwork. The house in the print needs to be reoriented."
+    "note": "An original landscape sits inside a walnut frame. Three related prints hang in the living and family rooms."
   },
   "curtain": {
     "name": "Sheer drapery",
@@ -197,7 +198,7 @@
   "boxlow": {
     "name": "Low boxwood",
     "category": "Plants",
-    "note": "These dense leaves obscure the branching. The garden uses lighter foliage."
+    "note": "A second generation gives the boxwood a greener crown and a visible stem. The walkthrough uses lower-cost branching foliage."
   },
   "silver": {
     "name": "Silver birch",
@@ -266,6 +267,6 @@
   "meadow": {
     "name": "Golden meadow tuft",
     "category": "Plants",
-    "note": "The crossed grass planes still show their backing. This study needs a transparency mask."
+    "note": "The first two meshes showed solid backing panels. Individual curved blades and seed heads replace them in this study."
   }
 }

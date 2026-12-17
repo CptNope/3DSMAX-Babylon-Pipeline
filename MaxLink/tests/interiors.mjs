@@ -62,4 +62,27 @@ for(const label of ['Hall bath Towel','Main bath Towel']){
  assert.equal(primitive(posts).getMaterial().getName(),'Polished nickel');
  assert.ok(bounds([fabric]).intersectsBox(bounds([posts])),label+' rail contact');
 }
-console.log('PASS · fans, bath fittings, appliance openings, hardware, library geometry, pendant clearance and curtain panels');
+// A bounding box in place of the sloping handrail blocks the stair hall.
+const named=name=>scene.listNodes().find(n=>n.getName()===name);
+const rail=primitive(named('Stairs fir')).getAttribute('POSITION');
+let corners=0;
+for(let i=0;i<rail.getCount();i++){
+ const [x,y,z]=rail.getElement(i,[]).map(v=>v/.0254);
+ if(Math.abs(Math.abs(x+6.5)-1.25)>.015||Math.min(Math.abs(z+45.4),Math.abs(z+150.1))>.015)continue;
+ const offset=y-(59.35+.75*(z+150.1));
+ assert.ok(Math.min(Math.abs(offset),Math.abs(offset-2.505))<.01,'Stair rail slope');
+ corners++;
+}
+assert.equal(corners,24);
+assert.ok(primitive(named('Furniture ink')).getMaterial().getBaseColorTexture());
+assert.ok(primitive(named('Joinery mulch')).getMaterial().getBaseColorTexture());
+const surface=label=>bounds(parts(label));
+const top=surface('Living Table'),rug=surface('Living Rug'),books=surface('Decor Books');
+assert.ok(Math.abs(top.min.y-rug.max.y)<.001,'Table on rug');
+assert.ok(Math.abs(books.min.y-top.max.y)<.001,'Books on table');
+assert.ok(parts('Main Bed').some(n=>primitive(n).getMaterial().getName()==='Sage coverlet'));
+for(const label of ['Family Cabinet','Bedroom 2 Cabinet 3']){
+ for(const n of parts(label).slice(1))assert.ok(primitive(n).getAttribute('TANGENT'),'Baked tangent frame');
+ assert.deepEqual(parts(label).map(n=>primitive(n).getMaterial().getName()),['Oak dresser','Oak drawer fronts','Dark walnut']);
+}
+console.log('PASS · sloped stair rail, drawer fronts, art, mulch, rug, books, bed, fans, bath fittings, appliance openings, hardware, library geometry, pendant clearance and curtain panels');

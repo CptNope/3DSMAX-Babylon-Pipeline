@@ -230,6 +230,9 @@ const interior=(()=>{
             }
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
+            if(mat.name==="Sage coverlet"){
+                mat.albedoColor.set(.68,.55,.32);mat.environmentIntensity=.68;mat.roughness=.94;
+            }
             if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
                 mat.emissiveTexture=mat.albedoTexture;
                 mat.emissiveColor.set(.38,.26,.12);
@@ -243,7 +246,11 @@ const interior=(()=>{
             }
             if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.05,.69,.42);
             if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
-            if(mat.name==="Natural linen")mat.albedoColor.set(1.04,.98,.91);
+            if(mat.name==="Natural linen"){
+                mat.albedoColor.set(1.04,.98,.91);
+                if(mat.bumpTexture)mat.bumpTexture.level=.32;
+                mat.albedoTexture.anisotropicFilteringLevel=4;
+            }
             if(mat.name==="Citrus centerpiece")mat.albedoColor.set(.86,.78,.69);
             if(mat.name==="Oak dresser")mat.albedoColor.set(.88,.78,.67);
             if(["Carriage lantern","Bell sconce","Front load washer"].includes(mat.name)){

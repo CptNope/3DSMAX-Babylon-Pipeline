@@ -78,9 +78,10 @@ export async function surfaces(doc){
   tileUV[i+1]=tileUV[i+1]*39/16+.125;
  }
  const linen=mat('rough_linen');
- for(const name of ['Ivory canvas','Linen cushions','Oatmeal wool','Stonewashed flax']){
+ for(const name of ['Ivory canvas','Linen cushions','Oatmeal wool','Stonewashed flax','Sage coverlet']){
   mat(name).setNormalTexture(linen.getNormalTexture()).setNormalScale(.28);
  }
+ mat('Sage coverlet').setBaseColorFactor([.29,.315,.217,1]);
  const oak=mat('oak_veneer_01');
  mat('Maple boards').setBaseColorTexture(oak.getBaseColorTexture())
     .setNormalTexture(oak.getNormalTexture()).setNormalScale(.38).setBaseColorFactor([1,.83,.52,1]);

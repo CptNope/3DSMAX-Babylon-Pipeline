@@ -12,6 +12,7 @@ import {grade} from './grounds.mjs';
 import {collection} from './collection.mjs';
 import {translateHouse} from './translation.mjs';
 import {exterior,paving} from './exterior.mjs';
+import {finishing} from './finishing.mjs';
 import {surfaces} from './surfaces.mjs';
 import {probes} from './probes.mjs';
 import {detail} from './details.mjs';
@@ -78,7 +79,7 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
  // The hardware and appliance faces are modeled in metres about the same base pivot.
  // Keep one assembly for both the editable scene and library exports.
- const fitted=id==='range'||id==='fridge'||id==='towel';
+ const fitted=id==='range'||id==='fridge'||id==='towel'||id==='dresser';
  if(fitted){
   const [,,,,w,d,h]=placements[0];
   const t=new Matrix4().makeScale(...[w,h,d].map((s,i)=>s*.0254/(hi[i]-lo[i])))
@@ -163,6 +164,7 @@ root.setExtras({...root.getExtras(),assets:'Original generated furnishings and P
 await doc.transform(prune({keepAttributes:true}));
 await translateHouse(doc,data);
 await surfaces(doc);
+await finishing(doc);
 await collection(doc,io,folder,catalog,assemblies);
 await probes(doc,folder);
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);

@@ -5,6 +5,7 @@ import {grounds} from './grounds.mjs';
 import fs from 'node:fs';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import * as MikkTSpace from 'three/examples/jsm/libs/mikktspace.module.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const inch=.0254, V=(...p)=>new T.Vector3(...p);
@@ -19,6 +20,7 @@ const curve=(points,r)=>new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>
 const half=Math.PI/2;
 
 export async function detail(doc,objects,placed){
+ await MikkTSpace.ready;
  const root=doc.getRoot(),scene=root.listScenes()[0],buffer=root.listBuffers()[0];
  const props=root.listNodes().filter(n=>n.getName()==='Prop');
  const finish=(name,rgb,rough=.68,metal=0)=>doc.createMaterial(name)
@@ -70,6 +72,32 @@ export async function detail(doc,objects,placed){
  // shells. Recess the uneven controls and doors behind machined fronts.
  function fitHardware(id,body,[,,,,w,d,h]){
   const p=body.getAttribute('POSITION'),a=p.getArray();
+  if(id==='dresser'){
+   // A recessed dark carcass behind paired, bevelled drawer fronts.
+   // Keep the generated top, sides and feet in both delivery copies.
+   for(let i=0;i<a.length;i+=3){
+    if(a[i+1]>2*inch&&a[i+1]<(h-1.3)*inch&&Math.abs(a[i])<(w/2-.42)*inch)
+     a[i+2]=Math.min(a[i+2],(d/2-1.05)*inch);
+   }
+   const fronts=oak.clone().setName('Oak drawer fronts').setBaseColorFactor([.88,.52,.28,1]);
+   const drawer=[],step=(h-4)/4;
+   for(let j=0;j<4;j++)for(const side of [-1,1]){
+    drawer.push(box(w/2-.82,step-.19,1.04,side*(w/4-.28),2.65+step*(j+.5),d/2-.31,.13));
+   }
+   const front=mesh(fronts,...drawer);
+   const uv=front.listPrimitives()[0].getAttribute('TEXCOORD_0').getArray();
+   for(let i=0;i<uv.length;i+=2)[uv[i],uv[i+1]]=[-uv[i+1],uv[i]];
+   const faces=[front,mesh(espresso,box(w-.94,h-3.9,.48,0,h/2+.66,d/2-.77))];
+   // Compute after rotating the UVs. These two non-indexed surfaces
+   // carry normal maps into the downloadable library assembly as well.
+   for(const face of faces){
+    const prim=face.listPrimitives()[0],array=name=>prim.getAttribute(name).getArray();
+    const frame=MikkTSpace.generateTangents(array('POSITION'),array('NORMAL'),array('TEXCOORD_0'));
+    for(let i=3;i<frame.length;i+=4)frame[i]*=-1;
+    prim.setAttribute('TANGENT',doc.createAccessor().setBuffer(buffer).setType('VEC4').setArray(frame));
+   }
+   return faces;
+  }
   if(id==='towel'){
    // Keep the folds at the front. Tuck the stray back flap under the
    // towel and replace its distorted mounting points with nickel posts.
@@ -189,10 +217,11 @@ export async function detail(doc,objects,placed){
  const legs=[];
  for(const s of [-1,1])for(const z of [-1,1])legs.push(rod([s*14.6,0,z*14.6],[s*11.4,28,z*11.4],.8,1.4));
  place('Dining Table',158.4,67.6,0,0,mesh(golden,round(25.65,25.65,1.6,0,28.35,0,80)),mesh(nut,...legs));
- const stack=[box(40,2,25.6,0,18.25,0,.14),box(39.6,1.35,25.2,0,4.4,0,.12)];
- for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,18,2.6,x,9,z,.11));
+ const stack=[box(40,1.8,25.6,0,18.35,0,.22),box(39.4,.45,25,0,17.32,0,.09),
+   box(39.6,1.35,25.2,0,4.4,0,.18)];
+ for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,17.4,2.6,x,8.7,z,.14));
  const coffee=mesh(espresso,...stack);
- place('Living Table',-110,112,0,half,coffee);place('Family Table',-4,238,0,0,coffee);
+ place('Living Table',-110,112,.77,half,coffee);place('Family Table',-4,238,0,0,coffee);
  // Loose pillows have their own finish and move with the catalog sofa.
  const cushion=cream.clone().setName('Linen cushions');
  const pillow=(s)=>{
@@ -225,10 +254,21 @@ export async function detail(doc,objects,placed){
  }
  duvet.computeVertexNormals();
  const accent=pillow(-1).rotateZ(-.32).rotateY(.32).translate(0,28,-16);
- const folded=box(17,2.7,12,0,0,0,1.32).rotateY(-.32).translate(10,25.72,19);
+ // A second textile follows the foot and rounded corners of the duvet.
+ const runner=new T.PlaneGeometry(1,1,62,30),rp=runner.attributes.position;
+ for(let i=0;i<rp.count;i++){
+  const x=rp.getX(i)*94,z=13+(.5-rp.getY(i))*25;
+  const d=Math.max(0,Math.abs(x)-30),t=Math.min(half,d/4.1),fold=Math.sin(x*.63+z*.49);
+  const edge=.46*Math.exp(-((z-14)**2)/.85)+.23*Math.exp(-((z-37.4)**2)/.45);
+  const y=21.67+4.05*Math.cos(t)-Math.max(0,d-6.44)+fold*.124+edge;
+  rp.setXYZ(i,Math.sign(x)*(Math.min(30,Math.abs(x))+4.25*Math.sin(t)+d*.035*(1+fold)),y,z+.25*fold);
+ }
+ runner.computeVertexNormals();
+ const folded=box(17,2.8,12,0,0,0,1.32).rotateY(-.32).translate(10,26.87,23);
+ const throwCloth=flax.clone().setName('Sage coverlet').setDoubleSided(true);
  const blanket=mesh(flax.setDoubleSided(true),duvet,accent,folded,
    ...[-14,14].map(x=>box(16,15,6,0,0,0,2.8).rotateX(-.23).translate(x,28,-21)));
- place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket);
+ place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket,mesh(throwCloth,runner));
 
  // An editable row for each new group. All of these share the same selection
  // and visibility behavior as the generated furnishings.
@@ -315,9 +355,17 @@ export async function detail(doc,objects,placed){
  add('Kitchen Corner counter',0,0,0,0,mesh(quartz,deck,splash));
  const sink=mesh(basin,box(26,1,18,0,27.6,0,.4),...[-1,1].flatMap(s=>[
   box(25.9,8,1.3,0,31.6,s*8.45,.5),box(1.35,8,17.9,s*12.43,31.6,0,.5)]));
- const tap=mesh(steel,round(1.15,1.3,3,0,37.5,-10.05),round(1.6,1.6,.1,0,28.2,0),
+ function handles(y,z,spacing){
+  return [-spacing,spacing].flatMap(x=>[
+   round(.89,1.11,.32,x,y+.16,z),round(.62,.84,1.4,x,y+1,z),
+   round(.32,.35,1.33,x,y+2.24,z),round(.55,.59,.49,x,y+2.96,z),
+   rod([x-1.37,y+2.92,z],[x+1.37,y+2.92,z],.19),
+   rod([x,y+2.92,z-1.37],[x,y+2.92,z+1.37],.19)
+  ]);
+ }
+ const tap=mesh(steel,...handles(36,-10.05,4.32),round(1.15,1.3,3,0,37.5,-10.05),round(1.6,1.6,.1,0,28.2,0),
   curve([[0,38,-10],[0,44,-10],[0,47.4,-8],[0,47.7,-4],[0,46,-2],[0,44.6,-2]],.58),
-  round(.86,.78,1.9,0,44.3,-2),rod([.5,38.4,-10],[2.4,38.4,-10],.53),rod([2,38.4,-10],[2,41.9,-10],.25));
+  round(.86,.78,1.9,0,44.3,-2),rod([-4.32,37.19,-10.05],[4.32,37.19,-10.05],.28));
  add('Kitchen Sink and tap',140.35,238.12,0,-Math.PI/4,sink,tap);
  // Framed shower beside the slipper bath and traditional wall lights on the veranda.
  const glass=finish('Shower screen',0xc3d6dc,.12).setAlphaMode('BLEND').setBaseColorFactor([.61,.72,.76,.16]).setDoubleSided(true);
@@ -336,7 +384,7 @@ export async function detail(doc,objects,placed){
     .map(([r,y])=>new T.Vector2(r,y)),32).scale(9,1,6.5));
  const fittings=mesh(steel,round(.91,.91,.19,0,1.28,0),
    curve([[0,0,-8],[0,8,-8],[0,9,-6],[0,8.6,-4],[0,7.4,-3]],.48),
-   round(1,1.22,1,0,.5,-8),rod([-.55,3,-8],[.55,3,-8],.84),rod([.3,3,-8],[2.9,4,-8],.23));
+   round(1,1.22,1,0,.5,-8),...handles(0,-8,3.6));
  add('Hall bath Basin and tap',106.2,140.8,156.22,Math.PI,china,fittings);
  add('Main bath Basin and tap',43.25,297.4,156.22,0,china,fittings);
  // Form the shallow shower tray and a slotted linear drain.
