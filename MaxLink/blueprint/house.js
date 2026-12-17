@@ -1,6 +1,16 @@
 "use strict";
 // Residential scene in metres. north is -Z.
 (()=>{
+ // Keep the preset beside the other lighting controls when the editor is open.
+ $("lightSettings").before($("lightControl"));
+ // Keep the orbit camera in front of the trees when the tools narrow the canvas.
+ const field=orbit.fov;
+ function frameOrbit(){
+  const factor=Math.min(2.05,Math.max(1,1.16/engine.getAspectRatio(orbit)));
+  orbit.fov=2*Math.atan(Math.tan(field/2)*factor);
+ }
+ frameOrbit();
+ engine.onResizeObservable.add(frameOrbit);
  const skyMesh=new B.Mesh("Meadow sky",scene),pos=[],uv=[],tri=[],nx=128,ny=48;
  for(let i=0;i<=ny;i++){
   const p=(i/ny-.5)*Math.PI,h=Math.sin(p),r=Math.cos(p);
@@ -35,12 +45,14 @@
  const terrain=new B.PBRMaterial("Horizon",scene);terrain.unlit=true;terrain.backFaceCulling=false;
  hills.material=terrain;hills.isPickable=false;hills.isVisible=false;
  const garden=landscape.create(mat,terrain);
+ let lawn;
  scene.onBeforeRenderObservable.add(()=>{
   if(!current||!active)return;
   const cam=scene.activeCamera;
   skyMesh.isVisible=!study.visible()&&!audit.running()&&$("toolOptions").hidden&&["original","hdr"].includes($("look").value);
   if(skyMesh.isVisible)skyMesh.position.copyFrom(cam.position);
-  hills.isVisible=skyMesh.isVisible;
-  garden.update(skyMesh.isVisible);
+  lawn??=active.meshes.find(m=>m.name.includes("Lawn"));
+  hills.isVisible=skyMesh.isVisible&&lawn?.isVisible!==false;
+  garden.update(hills.isVisible);
  });
 })();

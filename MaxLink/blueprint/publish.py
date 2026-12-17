@@ -18,6 +18,36 @@ def source(name):
     return file
 
 
+def review_layers(doc):
+    """Group the public mesh batches without exposing Max node names or handles."""
+    layers = {}
+    for index, node in enumerate(doc["nodes"]):
+        if "mesh" not in node:
+            continue
+        name = node["name"]
+        if name.startswith("Swing "):
+            layer = "Doors and gates"
+        elif name.endswith(" roof"):
+            layer = "Roof"
+        elif name.endswith(" ceiling"):
+            layer = "Ceilings"
+        elif name.startswith(("Trunks", "Canopy", "Floor • Lawn", "Furniture leaf",
+                              "Furniture bloom", "Furniture sage", "Joinery mulch")):
+            layer = "Landscape"
+        elif name.startswith(("Prop", "Furniture ")):
+            layer = "Furniture and decor"
+        elif name.startswith(("Floor ", "Walkable_", "Steps ", "Stairs ")):
+            layer = "Floors and stairs"
+        elif name.startswith("Fence "):
+            layer = "Fence"
+        elif name.startswith("Shell "):
+            layer = "Walls and siding"
+        else:
+            layer = "Fixtures and trim"
+        layers.setdefault(layer, []).append(index)
+    return layers
+
+
 def publish_blueprint(root, runtime, vendor):
     output = root / "blueprint"
     tour = output / "tour"
@@ -43,6 +73,7 @@ def publish_blueprint(root, runtime, vendor):
         raise ValueError("Unexpected walkthrough model")
     size = struct.unpack_from("<I", model, 12)[0]
     doc = json.loads(model[20:20 + size])
+    data["audit"] = {"layers": review_layers(doc)}
     leaves = {n["name"].split()[1] for n in doc["nodes"] if n.get("name", "").startswith("Swing ")}
     doors = data["doors"]
     if (len(doors) != 30 or sum(d["gate"] for d in doors) != 3 or
@@ -74,9 +105,16 @@ def publish_blueprint(root, runtime, vendor):
     customize("index.html", [
         ("MaxLink / Scene review", "Blueprint House | MaxLink"),
         ('<span id="firmLabel">', '<a href="../credits.txt" id="workLink">Credits</a><span id="firmLabel">'),
+        ('</aside>', '<a href="../credits.txt" id="panelCredits">Blueprint credits and license</a></aside>'),
         ('value="1.55" step=".05" id="sun"', 'value="2.65" step=".05" id="sun"'),
         ('</head>', '<script defer src="landscape.js"></script><script defer src="openings.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [
+        # Audit records the initial collision flags and restores them on layer changes.
+        ("m.checkCollisions=true;m.receiveShadows=true;",
+         'm.checkCollisions=!/^(Steps |Stairs |Swing )/.test(m.name);m.receiveShadows=true;'),
+        # Frame inspections around the house, excluding the much larger background.
+        ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
+         'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
         ("sky.intensity=1.04", "sky.intensity=.61"),
         ("new B.ShadowGenerator(1536,sun)", "new B.ShadowGenerator(innerWidth<800?1024:2048,sun)"),
@@ -93,9 +131,13 @@ def publish_blueprint(root, runtime, vendor):
     customize("immersive.js", [
         ("if(scene.activeCamera!==walk && preferred>=0)landing.value=String(preferred);",
          'if(scene.activeCamera!==walk)landing.value="view-1";')])
-    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Tools":"Present"')])
+    customize("inspection.js", [
+        # The largest horizontal surface here is the surrounding lawn.
+        ("const largest=floors.reduce", 'const largest=floors.find(m=>m.name.startsWith("Walkable_Start"))||floors.reduce'),
+        ('(l.area?"Level "+(i+1):"Model base")+" · "+l.y.toFixed(2)+" m"',
+         '(l.y>2?"Second floor":l.y>-.15?"Ground floor":l.y>-.6?"Garage":"Garden")')])
+    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Show tools":"Present"')])
     customize("presentation.js", [
-        ('orbit.setPosition(vector(v.eye));', 'orbit.setPosition(vector(v.eye));if(innerWidth<innerHeight)orbit.radius*=Math.min(1.95,innerHeight/innerWidth);'),
         ('const t=(animation.elapsed-(reduced?4500:1700))/(reduced?1:3500);',
          'const t=animation.elapsed>=4300?1:0;'),
         ('Hold arrows to move', 'Move with the thumbstick')])
@@ -103,7 +145,19 @@ def publish_blueprint(root, runtime, vendor):
         f.write("""
 #workLink{font-size:14px;font-weight:600;margin-right:16px;color:var(--teal);text-decoration:none}
 #workLink:hover{text-decoration:underline}
-body:not(.presenting) #workLink{display:none}
+body:not(.presenting) #workLink{margin-right:0}
+@media(max-width:1080px){body:not(.presenting) #sync{display:none}}
+#panelCredits{display:none}
+@media(max-width:950px){
+  body:not(.presenting) #workLink{display:none}
+  #panelCredits{display:block;margin-top:16px;color:var(--teal)}
+}
+@media(max-width:440px){
+  header:has(#projectSwitch){padding-inline:6px;gap:2px}
+  header:has(#projectSwitch) button{padding-inline:5px;font-size:12px}
+  header:has(#projectSwitch) #projectSwitch:after{display:none}
+}
+#lightControl{margin-bottom:10px}
 body.presenting #view:focus{outline:none}
 @media(max-width:550px){body.presenting #firmLabel{display:none}#workLink{margin-right:auto}}
 """)

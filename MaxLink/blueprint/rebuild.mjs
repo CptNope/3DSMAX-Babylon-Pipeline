@@ -351,7 +351,7 @@ const views=[0,2,3,4,6,7,8,5,11,12,1,9,10].map(i=>{
 const info={meshes:root.listMeshes().length,materials:root.listMaterials().length,images:root.listTextures().length,
  triangles:root.listNodes().reduce((s,m)=>s+(m.getMesh()?.listPrimitives()[0].getIndices().getCount()||0)/3,0),bytes:glb.length,animations:0};
 const meta={title:'Blueprint House',origin:'MaxLink',hash:hash(glb),file:'scene.glb',info,static:true,revision:1,warnings:[],doors,
- review:{views,style:'hdr',intensity:.28,rotation:54,client:{firm:'MaxLink',present:true,verticals:false,adapt:true,ev:-.19}}};
+ review:{views,style:'hdr',intensity:.28,rotation:54,client:{firm:'MaxLink',present:false,verticals:false,adapt:true,ev:-.19}}};
 fs.writeFileSync(file('scene.glb'),glb);
 fs.writeFileSync(file('model.gz'),gzipSync(glb,{level:9,mtime:0}));
 fs.writeFileSync(file('model.json'),JSON.stringify(meta));

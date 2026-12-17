@@ -110,7 +110,9 @@ function paint(data,action){
     const info=data.info;
     $("title").textContent=data.title;
     $("origin").textContent=data.origin+" / Scene review";
-    $("revision").textContent="Rev "+data.revision+" · "+action+" · "+new Date(data.updated).toLocaleTimeString();
+    const updated=data.updated?new Date(data.updated):null;
+    $("revision").textContent="Rev "+data.revision+" · "+action+
+        (updated&&Number.isFinite(updated.getTime())?" · "+updated.toLocaleTimeString():"");
     $("details").replaceChildren();
     const stats={"Meshes":info.meshes,"Source triangles":info.triangles,Materials:info.materials,Textures:info.images,
         "GLB size":(info.bytes/1048576).toFixed(2)+" MB","VR floors":floors.length};

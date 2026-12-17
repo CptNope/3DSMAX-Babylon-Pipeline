@@ -6,6 +6,10 @@ The published example follows the measured 3ds Max adaptation of Jay Osborne’s
 
 ## Navigate
 
+Blueprint House opens in review mode. Use **Plan**, **Section**, **Explode** and **Measure** above the model. Open **Assets** for furniture and finishes. On narrow screens, choose **Options** for layers, sun studies, notes and lighting.
+
+Choose **Present** for a clean view and **Show tools** to return. [Open directly in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#present=1). This example contains one design revision. [Compare revisions in Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1).
+
 Choose **Walk** and approach a hinged door or a garden gate from either side. Moving panels swing away and stay open while you cross. Stationary frames, walls and fence sections keep their collisions. The laundry closet ends at the washer. The front and east steps use height ramps. Use the view selector to jump between levels.
 
 | Stop | Link | Stop | Link |

@@ -11,6 +11,25 @@ const assert=require("node:assert/strict");
   await p.waitForFunction(()=>typeof current!=="undefined"&&current?.doors?.length&&
     scene.meshes.some(m=>m.name.startsWith("Swing D0 "))&&!busy,null,{timeout:120000});
   assert.ok(await p.evaluate(()=>scene.activeCamera===walk));
+  if(await p.evaluate(()=>current.showcase==="blueprint")){
+   const result=await p.evaluate(()=>{
+    const visible=id=>$(id).getClientRects().length>0;
+    const controls=["planTool","sectionTool","explodeTool","measureTool","assetToggle","material","look"];
+    const missing=controls.filter(id=>!visible(id)||$(id).disabled);
+    $("planTool").click();
+    const level=$("floors").selectedOptions[0].textContent;
+    $("closeTool").click();
+    const roof=active.meshes.find(m=>m.name==="Shell roof");
+    $("layerRows").querySelector('input[aria-label="Roof"]').click();
+    const hidden=!roof.isVisible;
+    $("showAll").click();
+    $("present").click();
+    const clean=!visible("planTool")&&presentation.viewURL().hash.includes("present=1");
+    $("present").click();
+    return {missing,level,hidden,restored:roof.isVisible,clean,review:visible("planTool")};
+   });
+   assert.deepEqual(result,{missing:[],level:"Ground floor",hidden:true,restored:true,clean:true,review:true});
+  }
   const data=await p.evaluate(()=>{
    const coord=scene.collisionCoordinator,collider=coord.createCollider();
    collider._radius=walk.ellipsoid.clone();
