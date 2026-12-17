@@ -1,5 +1,7 @@
 # MaxLink · 3ds Max to Babylon.js
 
+**[Explore the MaxLink overview](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/)** · [Review tools](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#tools) · [Possible expansions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/#future)
+
 Review a building in a browser, walk through it on a phone or headset, and compare design revisions. MaxLink watches a local folder for GLB exports from 3ds Max. Re-export under the same project name to keep your camera position.
 
 ## Open a project online
@@ -13,7 +15,7 @@ Review a building in a browser, walk through it on a phone or headset, and compa
 | [Garden study](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=1) | Place furniture and plants. [Browse materials](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/garden/#assets=materials) to try a finish. |
 | [Compare revisions](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/#compare=1) | Switch between Before, Changes and After in Courtyard House. |
 
-Choose **Projects** in the top bar to switch examples. Opening a different project loads a new page. Export any layout you want to keep first.
+Choose **Projects** in the top bar to switch examples or open **MaxLink overview**. Opening a different project loads a new page. Export any layout you want to keep first.
 
 ### Blueprint House
 

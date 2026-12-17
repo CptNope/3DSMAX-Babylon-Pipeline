@@ -39,7 +39,9 @@ async function run(){
   await rev(1);
   await p.click("#projectSwitch");
   assert.equal(await p.locator("#projectMenu [aria-current]").getAttribute("data-project"),"live");
-  assert.equal(await p.locator("#projectMenu a[href]").count(),4);
+  assert.equal(await p.locator("#projectMenu a[href]").count(),5);
+  assert.equal(await p.locator("#overviewLink").getAttribute("href"),
+    await p.locator('[data-project="overview"]').getAttribute("href"));
   assert.match(await p.locator('[data-project="blueprint"]').getAttribute("href"),/\/blueprint\/tour\/$/);
   await p.keyboard.press("Escape");
   await p.selectOption("#scheme","B");

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaxLink overview · 3ds Max to browser walkthroughs</title>
+<meta name="description" content="Explore MaxLink for architectural design reviews. Compare model revisions, inspect plans, try V-Ray finishes and share a walkthrough on desktop, phone or Quest.">
+<meta property="og:title" content="MaxLink · Walk your model">
+<meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg">
+<meta name="theme-color" content="#142b31">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="overview.css">
+<script defer src="overview.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#workflow">Skip to the workflow</a>
+<header class="cover">
+ <div class="panorama">
+  <img class="scene" src="approach.jpg" width="885" height="485" fetchpriority="high" alt="Blueprint House seen across the front gate, with the wraparound porch and garden in view">
+  <div class="mast">
+   <a class="brand" href="#top"><svg viewBox="0 0 30 30" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 25V9l12-6 12 6v16l-12-6-12 6Zm0-16 12 6 12-6M15 15v4M9 22V12m12 10V12"/></svg>MaxLink</a>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub</a>
+  </div>
+  <div class="pitch">
+   <h1>Walk your model</h1>
+   <p>MaxLink turns a 3ds Max export into a browser walkthrough for design reviews, client presentations and VR.</p>
+   <a class="action out" href="../blueprint/tour/">Explore Blueprint House</a>
+  </div>
+ </div>
+ <nav aria-label="Overview">
+  <a href="#workflow">Workflow</a>
+  <a href="#tools">Review tools</a>
+  <a href="#examples">Walkthroughs</a>
+  <a href="#future">Future ideas</a>
+  <a href="#start">Setup &amp; links</a>
+ </nav>
+</header>
+<main>
+<section class="flow wrap" id="workflow">
+ <h2>From Max to a link</h2>
+ <ol>
+  <li><h3>Export a room</h3>
+   <p>Use the Khronos exporter in 3ds Max to save one binary glTF file (GLB) with embedded textures. Drop it in the incoming folder. A local Python bridge checks the file and opens the latest scene in Babylon.js.</p>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/max-vray.md">Set up 3ds Max</a>
+  </li>
+  <li><h3>Review the next edit</h3>
+   <p>Move a wall in Max and export under the same name. The browser keeps your viewpoint. Each export sends the full scene. MaxLink can update individual meshes and finishes when their identities and structure still match.</p>
+   <p>The optional Max panel adds preflight checks and sync on save. Test it with your exporter and V-Ray setup before using it on a project.</p>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/revisions.md">How revision tracking works</a>
+  </li>
+  <li><h3>Share a snapshot</h3>
+   <p>Choose the cameras, finishes and lighting to include. Create a static website and host it over HTTPS. A client can open the link without Max. Changes stay on your machine until you publish another snapshot.</p>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/client.md">Prepare a client review</a>
+  </li>
+ </ol>
+</section>
+<section class="tools wrap" id="tools">
+ <h2>Review tools</h2>
+ <div class="comparison">
+  <div class="story">
+   <h3>Find what changed</h3>
+   <p>Compare Courtyard House from a fixed camera. Look for the roof inset, the new path slab and the missing bench. In the viewer, select a change to frame it or hide a layer to see behind it.</p>
+   <div class="toggle" role="group" aria-label="Courtyard House revision" hidden>
+    <button type="button" data-image="before" aria-pressed="false">Before</button>
+    <button type="button" data-image="changes" aria-pressed="true">Changes</button>
+    <button type="button" data-image="after" aria-pressed="false">After</button>
+   </div>
+   <a class="out" href="../#compare=1">Inspect the live comparison</a>
+  </div>
+  <figure>
+   <img class="screen" id="revision" src="changes.jpg" width="1160" height="760" loading="lazy" alt="Courtyard House with the modified roof highlighted in amber, an added path in green and a removed bench in red">
+   <figcaption aria-live="polite">One addition, 21 changes and one removal in the sample.</figcaption>
+  </figure>
+ </div>
+ <div class="topic">
+  <h3>Space and scale</h3>
+  <div>
+   <p>Cut a plan at a chosen height, section the model along an axis or pull floors apart. Measure two points in meters or feet. Check dimensions against the source drawings before building.</p>
+   <p>Switch design alternatives from the same camera. Pin a note to a surface and export the notes file for a teammate using the same revision.</p>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
+  </div>
+  <img loading="lazy" class="screen" src="plan.jpg" width="1220" height="800" alt="A plan measurement across the Courtyard House pool terrace">
+ </div>
+ <div class="topic">
+  <h3>Finishes and furniture</h3>
+  <div>
+   <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover texture maps, adjust tiling and convert glossiness to roughness. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
+   <p>Search 24 finishes, place furniture and plants from 14 presets, or import a local GLB. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
+   <a class="out" href="../garden/#assets=materials">Try the material catalog</a>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/surface-baking.md">Bake complex surfaces</a>
+  </div>
+  <img class="room" loading="lazy" src="kitchen.jpg" width="885" height="485" alt="Timber dining table and upholstered chairs beside painted cabinets">
+ </div>
+ <div class="topic">
+  <h3>Sun and lighting</h3>
+  <div>
+   <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
+   <p>Blueprint House includes daylight and evening bakes. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;light=evening">See the living room at dusk</a>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/visuals.md">Compare lighting options</a>
+  </div>
+  <img class="screen" loading="lazy" src="sun.jpg" width="1280" height="830" alt="The sun study controls beside a shaded courtyard model">
+ </div>
+ <div class="topic">
+  <h3>Device performance</h3>
+  <div>
+   <p>Find the heaviest objects, inspect repeated geometry and estimate texture memory. Build desktop and Quest versions with different detail levels. At the highest detail in each version, Courtyard House uses 32,652 triangles on desktop and 18,372 on Quest.</p>
+   <p>Check both builds at eye level. Performance depends on the scene and device, especially in a headset.</p>
+   <a class="out" href="../#performance=1">Inspect desktop geometry</a>
+   <a class="out" href="../quest/#performance=1">Compare the Quest build</a>
+  </div>
+  <img class="screen" loading="lazy" src="stereo.jpg" width="1260" height="728" alt="Side-by-side phone view of Courtyard House">
+ </div>
+</section>
+<section id="examples" class="examples">
+ <div class="wrap intro">
+  <h2>Pick a viewpoint</h2>
+  <p>Each image opens its camera in Blueprint House. The 13 stops follow the Max layout with shareable furniture and materials. The swinging gates and doors are specific to this example.</p>
+ </div>
+ <div class="strip">
+  <a href="../blueprint/tour/#view=0"><img src="approach.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Garden</span></a>
+  <a href="../blueprint/tour/#view=2"><img src="living.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Living room</span></a>
+  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Kitchen</span></a>
+  <a href="../blueprint/tour/#view=7"><img src="nook.jpg" width="885" height="485" loading="lazy" alt=""><span class="out">Sink nook</span></a>
+ </div>
+ <div class="delivery wrap">
+  <div>
+   <h3>Lead a tour</h3>
+   <p>Open <a href="../#present=1&amp;upright=1&amp;auto=1">Courtyard House in presentation mode</a> to see the client view. In the editor, save viewpoints, order the stops and set camera moves or cuts. Add your firm’s name, send one view by link or QR code, or record a video. WebM and MP4 availability depends on the browser.</p>
+  </div>
+  <figure>
+   <video width="1920" height="1080" preload="none" controls playsinline muted poster="poster.jpg" aria-label="Silent camera tour of Courtyard House" src="tour.mp4"></video>
+   <figcaption>Courtyard House. A silent recording from the pool to the living room. <a href="tour.mp4">Open video</a></figcaption>
+  </figure>
+  <div>
+   <h3>Hand over the controls</h3>
+   <p>Walk with WASD and mouse, use a gamepad or drag on a phone. Phone split view tracks rotation only. In a compatible Quest browser, use WebXR to teleport onto designated floors or move with the sticks and snap turns.</p>
+   <a class="out" href="../quest/">Open the Quest demo</a>
+   <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/devices.md">Device setup</a>
+  </div>
+ </div>
+</section>
+<section class="future wrap" id="future">
+ <div><h2>What could come next?</h2>
+ <p>These are proposals for future versions of MaxLink. The current build does not include them.</p></div>
+ <dl>
+  <dt>Faster updates</dt><dd>Send only the objects that changed from Max. A team could test a furniture move without exporting the whole building again.</dd>
+  <dt>Shared reviews</dt><dd>Let reviewers follow the presenter’s camera, discuss a pin together and assign each decision to a teammate across revisions.</dd>
+  <dt>Material checks</dt><dd>Pair a V-Ray reference with the same camera in the browser. Flag mismatched texture scale, color or gloss for an artist to review.</dd>
+  <dt>Custom furniture</dt><dd>Connect a local ComfyUI and TRELLIS.2 workflow to a review queue. Check each candidate’s scale, geometry, texture cost and sharing rights before adding it to the library.</dd>
+  <dt>Device testing</dt><dd>Replay a saved route on physical headsets and phones. Compare frame times between revisions and locate rooms that need lighter assets.</dd>
+ </dl>
+</section>
+</main>
+<footer class="wrap" id="start">
+ <h2>Setup &amp; links</h2>
+ <div class="close">
+  <div><h3>Try it online</h3><a href="../">Courtyard House</a><a href="../garden/#assets=1">Garden study</a><a href="../blueprint/tour/">Blueprint House</a></div>
+  <div><h3>Use your model</h3><p>On Windows, install Python 3.11 or newer and Node.js 22 or 24. Run <strong>Start Preview.cmd</strong> in the MaxLink folder.</p><a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/QUICKSTART.md">Read the quick start</a></div>
+  <div><h3>Keep work private</h3><p>Anyone who can open a hosted walkthrough can download the included models and textures. Share only cleared assets and restrict access to client work.</p><a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/devices.md">Publishing guide</a></div>
+  <div><h3>Project</h3><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline">GitHub repository</a><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/FEATURES.md">Full feature guide</a><a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/CHANGELOG.md">Release notes</a><a href="#top">Back to top ↑</a></div>
+ </div>
+ <div class="signature" aria-hidden="true">MaxLink</div>
+ <p class="credit">Blueprint House adapts Jay Osborne’s <cite>American Farmhouse</cite>. Visualization direction by Jeremy Anderson. Walkthrough images shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="../blueprint/credits.txt">Full credits and changes</a></p>
+</footer>
+</body>
+</html>

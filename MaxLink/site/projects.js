@@ -30,6 +30,18 @@
         close.onclick=()=>dialog.close();
         document.body.append(dialog);
         $("firmLabel").before(button);
+        const overview=new URL("overview/",base);
+        const brand=document.querySelector("header strong");
+        if(brand){
+            const home=el("a");
+            home.href=overview.href;
+            home.id="overviewLink";
+            home.title="MaxLink overview";
+            home.setAttribute("aria-label","MaxLink overview");
+            if(local.length){home.target="_blank";home.rel="noopener noreferrer";}
+            home.append(...brand.childNodes);
+            brand.append(home);
+        }
         const links=[];
         function row(key,label,note,url,views){
             const a=el("a");
@@ -58,6 +70,7 @@
         }
         dialog.append(el("h3",local.length?"Public examples · new tab":"Public examples"));
         for(const [key,label,note,path] of demos)row(key,label,note,new URL(path,base));
+        row("overview","MaxLink overview","Workflow, review tools and future ideas",overview);
         button.onclick=()=>{
             // Match named rooms across independently modelled editions.
             // Never send poses, pins, project paths or review parameters.

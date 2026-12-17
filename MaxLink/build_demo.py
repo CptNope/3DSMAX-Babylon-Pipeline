@@ -22,6 +22,20 @@ VENDOR += tuple(key+ext for key in "oak planks linen marble brick turf".split()
                 for ext in (".jpg","-n.jpg",".webp"))
 
 
+OVERVIEW = ("index.html", "overview.css", "overview.js", "approach.jpg", "living.jpg",
+            "kitchen.jpg", "nook.jpg", "before.jpg", "changes.jpg", "after.jpg",
+            "plan.jpg", "sun.jpg", "poster.jpg", "tour.mp4")
+
+
+def publish_overview(destination):
+    source = Path(__file__).resolve().parent
+    page = destination / "overview"
+    page.mkdir()
+    for name in OVERVIEW:
+        shutil.copyfile(source / "overview" / name, page / name)
+    shutil.copyfile(source / "docs" / "images" / "stereo.jpg", page / "stereo.jpg")
+
+
 def build(destination):
     profile_site(destination,False)
     profile_site(destination/"quest",True)
@@ -123,3 +137,4 @@ if __name__ == "__main__":
     build(destination)
     from blueprint.publish import publish_blueprint
     publish_blueprint(destination, ASSETS, VENDOR)
+    publish_overview(destination)

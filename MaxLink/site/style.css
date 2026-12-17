@@ -508,6 +508,8 @@ body.comparing :is(#tools,#markers){display:none}
 @media(max-width:950px){#changeFocus{height:42px}#layerRows label{min-height:42px}}
 @media(max-height:500px){#revisionBar{max-width:55%;top:5px;left:5px}#compareModes button{height:30px}#changeFocus{height:30px}}
 /* Project navigation */
+#overviewLink{display:flex;align-items:center;gap:inherit;text-decoration:none;color:inherit}
+#overviewLink:hover,#overviewLink:focus-visible{color:var(--teal)}
 #projectSwitch{color:var(--teal);background:#e5eff1;border:0;border-radius:7px;white-space:nowrap;font-weight:600;padding:0 10px;min-height:34px}
 #projectSwitch:after{content:"";width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-left:9px}
 #projectMenu{width:min(426px,94vw);max-height:88dvh;padding:16px 20px;overflow:auto;color:var(--ink)}
