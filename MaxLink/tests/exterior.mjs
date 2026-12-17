@@ -13,6 +13,10 @@ const root=(await io.read(file('scene.glb'))).getRoot();
 const data=JSON.parse(fs.readFileSync(file('model.json')));
 const nodes=root.listNodes(),inch=.0254;
 const mesh=name=>nodes.find(n=>n.getName()===name).getMesh().listPrimitives()[0];
+// A different completion order for image encoders must not change the
+// published texture order or a saved project's source hash.
+const finishes=['Zinc finish','Fold profile','Patinated zinc','Oil and pores','Edge glued maple','Quartz aggregate'];
+assert.deepEqual(root.listTextures().map(t=>t.getName()).filter(n=>finishes.includes(n)),finishes);
 // The ridge of each fold follows the fall line, including on side pitches.
 const zinc=mesh('Shell roof'),slopes=new Set();
 assert.ok(zinc.getMaterial().getNormalTexture()&&zinc.getMaterial().getMetallicRoughnessTexture());

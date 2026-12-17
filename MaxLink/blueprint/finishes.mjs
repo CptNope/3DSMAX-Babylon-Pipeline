@@ -2,8 +2,10 @@
 import sharp from 'sharp';
 
 async function texture(doc,name,pixels,width,height){
- const bytes=await sharp(pixels,{raw:{width,height,channels:3}}).png().toBuffer();
- return doc.createTexture(name).setMimeType('image/png').setImage(bytes);
+ // Reserve the index before encoding so parallel work cannot reorder GLB
+ // image slots and invalidate project hashes during a no-change sync.
+ const map=doc.createTexture(name).setMimeType('image/png');
+ return map.setImage(await sharp(pixels,{raw:{width,height,channels:3}}).png().toBuffer());
 }
 
 async function zinc(doc,mat){
@@ -34,11 +36,15 @@ async function zinc(doc,mat){
   normal[i]=128+s*slope;normal[i+1]=128;normal[i+2]=128+s;
   surface[i]=255;surface[i+1]=Math.round(146+7*ripple-19*fold);surface[i+2]=112;
  }
- const maps=await Promise.all([base,normal,surface].map((data,i)=>
-    texture(doc,['Patinated zinc','Fold profile','Zinc finish'][i],data,width,height)));
+ // Keep the published texture order for saved walkthroughs.
+ const [finish,fold,patina]=await Promise.all([
+  texture(doc,'Zinc finish',surface,width,height),
+  texture(doc,'Fold profile',normal,width,height),
+  texture(doc,'Patinated zinc',base,width,height)
+ ]);
  const old=mat.getBaseColorTexture();
- mat.setBaseColorTexture(maps[0]).setNormalTexture(maps[1]).setNormalScale(.67)
-   .setBaseColorFactor([.038,.041,.059,1]).setMetallicRoughnessTexture(maps[2])
+ mat.setBaseColorTexture(patina).setNormalTexture(fold).setNormalScale(.67)
+   .setBaseColorFactor([.038,.041,.059,1]).setMetallicRoughnessTexture(finish)
    .setMetallicFactor(1).setRoughnessFactor(1);
  if(!old.listParents().some(p=>p.propertyType==='Material'))old.dispose();
 }
@@ -59,11 +65,14 @@ async function joinery(doc,mat){
   finish[i]=255;finish[i+1]=Math.round(Math.min(248,Math.max(92,158-180*v+(edge?46:0))));finish[i+2]=0;
  }
  // Retain the grain at full scale. A lower resolution suffices for the broad lobe.
- const [grain,roughness]=await Promise.all([color,finish].map(async (pixels,i)=>{
-  const bytes=await sharp(pixels,{raw:info}).resize(i?384:768)
-    .jpeg({quality:i?88:91,chromaSubsampling:'4:4:4'}).toBuffer();
-  return doc.createTexture(i?'Oil and pores':'Edge glued maple').setMimeType('image/jpeg').setImage(bytes);
- }));
+ const jpeg=async (name,pixels,size,quality)=>{
+  const map=doc.createTexture(name).setMimeType('image/jpeg');
+  return map.setImage(await sharp(pixels,{raw:info}).resize(size)
+    .jpeg({quality,chromaSubsampling:'4:4:4'}).toBuffer());
+ };
+ const [roughness,grain]=await Promise.all([
+  jpeg('Oil and pores',finish,384,88),jpeg('Edge glued maple',color,768,91)
+ ]);
  wood.setBaseColorTexture(grain).setBaseColorFactor([.9,.81,.72,1])
    .setNormalTexture(oak.getNormalTexture()).setNormalScale(.29)
    .setMetallicRoughnessTexture(roughness).setRoughnessFactor(wood.getRoughnessFactor()*1.5);
