@@ -14,7 +14,7 @@ STATE = BASE / "state"
 PORT = 8765
 RUNTIME=("index.html","viewer.js","immersive.js","presentation.js","inspection.js","study.js",
          "pins.js","textures.js","visual.js","film.js","client.js","audit.js","geometry.js",
-         "asset-rules.js","library.js","style.css")
+         "asset-rules.js","library.js","projects.js","style.css")
 
 def inspect_model(file,report=None,geometry=None):
     size = file.stat().st_size
@@ -358,6 +358,9 @@ if __name__=="__main__":
     elif args.snapshot: snapshot(args.snapshot,review=args.review)
     else:
         previous=read_json(SITE/"model.json")
+        # This optional local navigation file is never copied to snapshots.
+        if not (SITE/"local-projects.json").exists():
+            put_json(SITE/"local-projects.json",[])
         if not (SITE/"model.json").is_file() or (previous.get("sample") and previous.get("sampleVersion")!=9):
             from example import make
             STATE.mkdir(exist_ok=True)

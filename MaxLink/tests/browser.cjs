@@ -8,6 +8,7 @@ const file=(name)=>path.join(dir,name);
 const src=path.resolve(__dirname,"..");
 for(const item of ["bridge.py","example.py","revisions.py","mesh_patch.py","site/asset-rules.js","site/library.js","site/index.html","site/viewer.js","site/immersive.js","site/presentation.js","site/inspection.js","site/study.js","site/pins.js","site/textures.js","site/visual.js","site/film.js","site/client.js","site/audit.js","site/geometry.js","site/style.css","site/vendor"])
   fs.cpSync(path.join(src,item),file(item),{recursive:true});
+fs.copyFileSync(path.join(src,"site/projects.js"),file("site/projects.js"));
 const py=process.env.PYTHON||"python";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const server=spawn(py,["-B","-u","bridge.py","--no-browser","--port","0"],{cwd:dir});
@@ -36,6 +37,11 @@ async function run(){
   await p.goto(url);
   const rev=n=>p.waitForFunction(n=>current?.revision===n,n,{timeout:14000});
   await rev(1);
+  await p.click("#projectSwitch");
+  assert.equal(await p.locator("#projectMenu [aria-current]").getAttribute("data-project"),"live");
+  assert.equal(await p.locator("#projectMenu a[href]").count(),4);
+  assert.match(await p.locator('[data-project="blueprint"]').getAttribute("href"),/\/blueprint\/tour\/$/);
+  await p.keyboard.press("Escape");
   await p.selectOption("#scheme","B");
   await p.selectOption("#texture","6");
   await p.click("#walk");assert(await p.evaluate(()=>scene.activeCamera===walk));

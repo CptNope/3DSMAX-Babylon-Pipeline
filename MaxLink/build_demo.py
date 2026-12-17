@@ -105,6 +105,7 @@ def profile_site(destination,quest,garden=False):
                 view["portraitScale"]=scale
             manifest["review"]=dict(views=views,style="hdr",intensity=.32,rotation=35,sunlight=2.35,
                                     client=dict(ev=-.25))
+        manifest["showcase"]="garden" if garden else "quest" if quest else "courtyard"
         bridge.put_json(destination / "model.json", manifest)
         expected = {*ASSETS, *("vendor/" + name for name in VENDOR),
                     "scene.glb", "previous.glb", "model.json", "status.json"}

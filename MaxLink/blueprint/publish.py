@@ -37,6 +37,7 @@ def publish_portfolio(root, runtime, vendor):
     (tour / "status.json").write_text("{}", encoding="utf8")
     data = json.loads((tour / "model.json").read_text(encoding="utf8"))
     data["review"].update(contact=True,room=True)
+    data["showcase"]="blueprint"
     with gzip.open(source("model.gz"), "rb") as stream:
         model = stream.read(24 * 1024 * 1024)
     if (hashlib.sha256(model).hexdigest() != MODEL or data["hash"] != MODEL or
@@ -68,7 +69,7 @@ def publish_portfolio(root, runtime, vendor):
 
     customize("index.html", [
         ("MaxLink / Scene review", "Blueprint House | Jeremy Anderson"),
-        ('<span id="firmLabel">', '<a href="../" id="workLink">Project &amp; credits</a><span id="firmLabel">'),
+        ('<span id="firmLabel">', '<a href="../" id="workLink">Credits</a><span id="firmLabel">'),
         ('value="1.55" step=".05" id="sun"', 'value="3.2" step=".05" id="sun"'),
         ('</head>', '<script defer src="landscape.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     customize("viewer.js", [

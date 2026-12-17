@@ -507,3 +507,29 @@ body.comparing :is(#tools,#markers){display:none}
 #legend{padding:8px 5px 2px}
 @media(max-width:950px){#changeFocus{height:42px}#layerRows label{min-height:42px}}
 @media(max-height:500px){#revisionBar{max-width:55%;top:5px;left:5px}#compareModes button{height:30px}#changeFocus{height:30px}}
+/* Project navigation */
+#projectSwitch{color:var(--teal);background:#e5eff1;border:0;border-radius:7px;white-space:nowrap;font-weight:600;padding:0 10px;min-height:34px}
+#projectSwitch:after{content:"";width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-left:9px}
+#projectMenu{width:min(426px,94vw);max-height:88dvh;padding:16px 20px;overflow:auto;color:var(--ink)}
+#projectMenu>div{display:flex;align-items:center;justify-content:space-between}
+#projectMenu h2{font-size:21px;letter-spacing:-.45px;margin:0}
+#projectMenu h3{font-size:12px;text-transform:uppercase;letter-spacing:.065em;color:var(--secondary);margin:18px 0 5px}
+#projectMenu a{display:grid;grid-template-columns:1fr auto;gap:1px 6px;padding:10px;border-block-start:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
+#projectMenu a span{grid-column:1;color:var(--secondary);font-size:13px}
+#projectMenu a em,#projectMenu a[href]:after{grid-area:1/2/3/3;align-self:center;color:var(--teal);font:600 12px system-ui}
+#projectMenu a[href]:after{content:"→";font-size:18px}
+#projectMenu a[target]:after{content:"↗"}
+#projectMenu a[aria-current],#projectMenu a:hover{background:#eef5f4}
+@media(max-width:900px){header:has(#projectSwitch) #sync{display:none}}
+@media(max-width:680px){
+ header:has(#projectSwitch) strong,header:has(#projectSwitch) #origin,body.presenting header:has(#projectSwitch) #firmLabel{display:none}
+ header:has(#projectSwitch){justify-content:space-between;gap:3px;padding-inline:8px}
+ #projectSwitch{font-size:13px;padding-inline:6px}
+ header:has(#projectSwitch) #workLink{font-size:12px;margin:0}
+ header:has(#projectSwitch) #assetToggle svg{display:none}
+}
+@media(max-width:380px){
+ #projectSwitch:after{display:none}
+ header:has(#projectSwitch) #workLink{max-width:62px;line-height:1.1}
+ header:has(#projectSwitch) button{padding-inline:4px;font-size:12px}
+}

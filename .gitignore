@@ -29,6 +29,7 @@ MaxLink/incoming/*
 MaxLink/state/
 MaxLink/site/model.json
 MaxLink/site/status.json
+MaxLink/site/local-projects.json
 MaxLink/site/vendor/
 MaxLink/Website-*/
 MaxLink/tmp*/

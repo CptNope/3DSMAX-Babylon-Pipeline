@@ -19,7 +19,7 @@ npm.cmd run test:browser
 
 The Windows launcher installs production dependencies only. Run the full installation above before browser tests. The suite uses the installed Chrome executable at `C:/Program Files/Google/Chrome/Application/chrome.exe` by default. Set `CHROME_PATH` to the browser executable when needed. Playwright Core does not install a browser here.
 
-For interactive testing, run `python -B bridge.py --no-browser --port 8765` and open [the local viewer](http://127.0.0.1:8765/). Stop with **Ctrl+C**. Leave source files in place while running the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel).
+For interactive testing, run `python -B bridge.py --no-browser --port 8765` and enter `http://127.0.0.1:8765/` on the same PC. Stop with **Ctrl+C**. Leave source files in place while running the optional [Max panel](MaxLink/docs/max-vray.md#optional-max-panel).
 
 ## Where to change things
 

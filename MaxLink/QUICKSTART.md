@@ -27,7 +27,9 @@ You can first [explore the live pavilion](https://cptnope.github.io/3DSMAX-Babyl
 
 Extract the project into a writable directory if you downloaded a ZIP. Double-click **Start Preview.cmd**. The first launch in a fresh checkout uses npm to prepare local runtime files. A packaged copy that already includes `site/vendor/` skips that step.
 
-Keep the console open. On the same PC, go to [127.0.0.1:8765](http://127.0.0.1:8765/). The first run shows **Courtyard House**, **Watching folder**, and a revision number. Later launches can show the last accepted scene instead.
+Keep the console open. On the same PC, enter `http://127.0.0.1:8765/` in your browser. The first run shows **Courtyard House**, **Watching folder**, and a revision number. Later launches can show the last accepted scene instead.
+
+**Projects** lists the local preview and [public walkthroughs](../README.md#open-a-project-online). Public examples open in a new tab from the live preview. They never receive your GLB. The hosted Blueprint House is an independent reconstruction. A fresh clone includes the public edition only.
 
 For manual installation or a different port, open PowerShell in **MaxLink** and use
 
@@ -37,7 +39,7 @@ npm.cmd run vendor
 python -B bridge.py --no-browser --port 8876
 ```
 
-Open [the alternative port](http://127.0.0.1:8876/). Run a single bridge per working folder. Stop it with **Ctrl+C** before switching ports.
+For that command enter `http://127.0.0.1:8876/`. Run a single bridge per working folder. Stop it with **Ctrl+C** before switching ports.
 
 ## 3. Learn the controls
 

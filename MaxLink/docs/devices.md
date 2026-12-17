@@ -48,7 +48,7 @@ Try the [public sample](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/) firs
    python -m http.server 8090 --bind 127.0.0.1 --directory ".\Website-lobby-r01"
    ```
 
-   Visit [the snapshot on this PC](http://127.0.0.1:8090/). Confirm **Snapshot** appears and the expected room opens. Stop the test server with **Ctrl+C**. Double-clicking the HTML file will not reliably load the model.
+   On the same PC enter `http://127.0.0.1:8090/` in your browser. Confirm **Snapshot** appears and the expected room opens. Stop the test server with **Ctrl+C**. Double-clicking the HTML file will not reliably load the model.
 
 **Which revision is included?** The export uses the bridge's latest accepted manifest. Pausing the browser or turning off shadows does not freeze the bridge or change the export. Include saved viewpoints and a finish by explicitly [exporting tour settings](presentations.md#export-an-entire-tour). The output excludes earlier GLBs, live monitoring and scan notes. It retains the project title, revision, timestamp, asset hash, counts and full model.
 
