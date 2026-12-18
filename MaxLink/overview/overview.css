@@ -88,6 +88,9 @@ figcaption{font-size:var(--small);margin-top:14px}
 .toggle button:hover{background:var(--sky)}
 .toggle button[aria-pressed=true]{background:var(--teal);color:var(--white)}
 .toggle button:focus-visible{outline-color:var(--ink);position:relative}
+#designs{margin-top:clamp(72px,8vw,144px);scroll-margin-top:28px}
+#designs .toggle{margin:0 0 14px;max-width:100%;flex-wrap:wrap}
+#designs .toggle button{padding-inline:clamp(7px,1.6vw,22px)}
 .topic{display:grid;grid-template-columns:25% 34% 33%;gap:4%;margin-top:clamp(72px,8vw,144px);align-items:start}
 .topic p+p{margin-top:14px}
 .topic .room{aspect-ratio:1.2;object-fit:cover}

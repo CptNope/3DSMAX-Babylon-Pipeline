@@ -4,20 +4,29 @@ const revisions={
  changes:["Front porch of Blueprint House in late afternoon sun","Low sun warms the siding and the timber porch."],
  after:["Blueprint House and illuminated porch at dusk","Lanterns mark the entrance as the sky darkens."]
 };
-const switcher=document.querySelector(".toggle");
-const picture=document.querySelector("#revision");
-const caption=picture.nextElementSibling;
-for(const button of switcher.querySelectorAll("button")){
- button.addEventListener("click",()=>{
-  const choice=button.dataset.image;
-  for(const item of switcher.querySelectorAll("button"))item.setAttribute("aria-pressed",String(item===button));
-  picture.src=choice+".jpg?blueprint=6f97e3a3fd";
-  picture.alt=revisions[choice][0];
-  caption.textContent=revisions[choice][1];
- });
+const designs={
+ "designs":["Blueprint House living room with a movable divider between daylight and evening lighting","The divider reveals how evening lighting changes the walls and fireplace."],
+ "side-by-side":["Two saved views of the Blueprint living room with the same camera","The same camera shows daylight on the left and evening lighting on the right."],
+ "client-review":["Numbered pin above the mantel in the Blueprint living room with a matching comment","In this example, the reviewer asks for softer light above the mantel."]
+};
+function gallery(id,images,suffix=""){
+ const picture=document.getElementById(id);
+ const switcher=picture.closest(".comparison").querySelector(".toggle");
+ const caption=picture.nextElementSibling;
+ const buttons=switcher.querySelectorAll("button");
+ for(const button of buttons){
+  button.addEventListener("click",()=>{
+   const choice=button.dataset.image;
+   for(const item of buttons)item.setAttribute("aria-pressed",String(item===button));
+   picture.src=choice+".jpg"+suffix;
+   picture.alt=images[choice][0];
+   caption.textContent=images[choice][1];
+  });
+ }
+ switcher.hidden=false;
 }
-switcher.hidden=false;
-
+gallery("revision",revisions,"?blueprint=6f97e3a3fd");
+gallery("designShot",designs);
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
  const enter=new IntersectionObserver((entries,observer)=>{
   for(const {target,isIntersecting} of entries){

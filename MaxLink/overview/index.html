@@ -9,8 +9,8 @@
 <meta property="og:image" content="https://cptnope.github.io/3DSMAX-Babylon-Pipeline/overview/approach.jpg?blueprint=6f97e3a3fd">
 <meta name="theme-color" content="#142b31">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="overview.css?blueprint=6f97e3a3fd">
-<script defer src="overview.js?blueprint=6f97e3a3fd"></script>
+<link rel="stylesheet" href="overview.css?review=designs1">
+<script defer src="overview.js?review=designs1"></script>
 </head>
 <body id="top">
 <a class="skip" href="#workflow">Skip to the workflow</a>
@@ -133,15 +133,23 @@
    <figcaption aria-live="polite">Low sun warms the siding and the timber porch.</figcaption>
   </figure>
  </div>
- <div class="topic">
-  <h3>Compare designs with a client</h3>
-  <div>
-   <p>Use <strong>Compare</strong> to save an option, change the design and capture a second version. Review the two images side by side, or match the camera and drag the divider to see what changed.</p>
-   <p>Choose <strong>Client review</strong> to place numbered pins on the proposal, discuss details and record an approval or a request for changes. Each saved proposal has its own history.</p>
-   <p>Download a self-contained HTML review to share the selected images without the model. The reviewer returns a feedback file for you to import. Names are self-reported. Back up your designs to keep the settings and feedback together.</p>
-   <a class="out" href="../blueprint/tour/#view=2&amp;tool=designs">Compare living room designs</a>
+ <div class="comparison" id="designs">
+  <div class="story">
+   <h3>Compare designs with a client</h3>
+   <p>Open <strong>Compare</strong> and save a first option. Change the lighting, furniture or finishes, then save the proposal. Use <strong>Match before camera</strong> to line up the views for a draggable comparison.</p>
+   <p>In <strong>Client review</strong>, a reviewer can pin a comment to the proposal, request changes or record approval. Each saved design has its own feedback history.</p>
+   <p>Share the images in a standalone HTML file. The client sends back a feedback file for you to import. Names are self-reported. Keep the editable design archive private.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=designs">Start a living room comparison</a>
   </div>
-  <img loading="lazy" class="screen" src="designs.jpg" width="1340" height="850" alt="Blueprint House living room with a movable divider between daylight and evening lighting">
+  <figure>
+   <div class="toggle" role="group" aria-label="Blueprint design review screenshots" hidden>
+    <button type="button" data-image="designs" aria-pressed="true">Wipe</button>
+    <button type="button" data-image="side-by-side" aria-pressed="false">Side by side</button>
+    <button type="button" data-image="client-review" aria-pressed="false">Client review</button>
+   </div>
+   <img loading="lazy" class="screen" id="designShot" src="designs.jpg" width="1340" height="850" alt="Blueprint House living room with a movable divider between daylight and evening lighting">
+   <figcaption aria-live="polite">The divider reveals how evening lighting changes the walls and fireplace.</figcaption>
+  </figure>
  </div>
  <div class="topic">
   <h3>Look inside a room</h3>
@@ -150,7 +158,7 @@
    <p>Use the arrows to undo or redo edits. Choose <strong>?</strong> for help with the active tool. Save a project to keep lights, finishes, hidden layers and measurements together.</p>
    <a class="out" href="../blueprint/tour/#view=2&amp;tool=visibility&amp;zone=Living+room">Open the living room cut</a>
   </div>
-  <img loading="lazy" class="screen" src="room-cut.jpg" width="1320" height="850" alt="Cutaway of the furnished Blueprint living room with the layer controls open">
+  <img loading="lazy" class="screen" src="room-cut.jpg?review=designs1" width="1320" height="850" alt="Cutaway of the furnished Blueprint living room with the layer controls open">
  </div>
  <div class="topic">
   <h3>Space and scale</h3>
@@ -160,7 +168,7 @@
    <a class="out" href="../blueprint/tour/#view=0&amp;tool=area">Measure an area in plan</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
   </div>
-  <img loading="lazy" class="screen" src="plan.jpg?review=area" width="1320" height="850" alt="Blueprint House in plan with a saved area measurement and grid snapping">
+  <img loading="lazy" class="screen" src="plan.jpg?review=designs1" width="1320" height="850" alt="Blueprint House in plan with a saved area measurement and grid snapping">
  </div>
  <div class="topic">
   <h3>Finishes and furniture</h3>

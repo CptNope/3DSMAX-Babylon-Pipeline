@@ -15,6 +15,13 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
             await img.scrollIntoViewIfNeeded();
             assert.equal(await img.evaluate(async el=>{await el.decode();return el.naturalWidth;}),1320);
         }
+        for(const key of ["side-by-side","client-review","designs"]){
+            await p.locator('#designs button[data-image="'+key+'"]').click();
+            const shot=p.locator("#designShot");
+            assert.equal(await shot.getAttribute("src"),key+".jpg");
+            assert.equal(await shot.evaluate(async el=>{await el.decode();return el.naturalWidth;}),1340);
+        }
+        assert(await p.evaluate(()=>document.querySelector("#revision").src.includes("changes.jpg")));
         assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
         await p.locator('a[href*="tool=visibility"]').click();
         await p.waitForFunction(()=>typeof current!=="undefined"&&current?.showcase==="blueprint"&&!busy&&scene.clipPlane6);
