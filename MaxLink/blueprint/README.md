@@ -116,7 +116,7 @@ Blueprint Review links retain the live sunlight switch, direction, height and sh
 
 Blueprint starts with **Cast shadows** on WebGL 2 phones. In **MaxLink render**, enable direct sun and adjust the bearing and elevation in Daylight or Golden hour. The handheld view uses a 1024 px map. Split view shares a 768 px map across both eyes. In Quest, Balanced uses 1024 px and Full detail uses 1536 px. Choose Performance to skip the sun shadow pass. Baked light remains available in every mode.
 
-The shadow map stays fixed to the house as you walk. Moving the sun or opening a door refreshes it. The portable modes prioritize the building, doors and larger furniture. Trees use soft projected shade and small props can lack individual shadows. Fixture shadow maps pause during immersive viewing.
+The shadow map stays fixed to the house as you walk. Moving the sun or opening a door refreshes it. The portable modes prioritize the building, doors and larger furniture. The fence and nearby trees cast into the same map. Distant orchard rows and small props can lack individual shadows. Fixture shadow maps pause during immersive viewing.
 
 Run `node tests/lighting.cjs http://127.0.0.1:8090/blueprint/tour/` against the built site to check the probe channels, finish maps, daylight and evening switching, Review, touch, handheld and split view. Run `node tests/blueprint-xr.cjs` with the same URL to check the three quality settings in headset emulation.
 
@@ -180,7 +180,7 @@ To check the review controls after a build, serve the output on localhost and ru
 
 Choose **Present** for a clean view and **Show tools** to return. [Open directly in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#present=1). This example contains one design revision. [Compare revisions in Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1).
 
-Choose **Walk** and approach a hinged door or a garden gate from either side. Moving panels swing away and stay open while you cross. Stationary frames, walls and fence sections keep their collisions. The laundry closet ends at the washer. The front and east steps use height ramps. Use the view selector to jump between levels.
+Choose **Walk** and approach a hinged door or a garden gate from either side. Moving panels swing away and stay open while you cross. Stationary frames, walls and fence sections keep their collisions. The laundry closet ends at the washer. The front and east steps use height ramps in Walk and handheld mode. Arrow keys work in Walk with the editor timeline docked and paused. Use the view selector to jump between levels.
 
 | Stop | Link | Stop | Link |
 | --- | --- | --- | --- |

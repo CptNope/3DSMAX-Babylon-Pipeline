@@ -22,9 +22,11 @@ const assert=require("node:assert/strict");
     const state=()=>p.evaluate(()=>{
      const map=shadows?.getShadowMap();
      return [navigating,renderTools.liveSun(),map?.getSize().width||0,map?.refreshRate??0,
-      !!map?.renderList.some(m=>m.name==="Shell roof"),!!indirect.level(),!!indirect.area()];
+      !!map?.renderList.some(m=>m.name==="Shell roof"),
+      !!map?.renderList.some(m=>m.material?.name==="Orchard leaves"),
+      !!map?.renderList.some(m=>m.name==="Fence fence"),!!indirect.level(),!!indirect.area()];
     });
-    const expected=[true,!!size,size,0,!!size,false,false];
+    const expected=[true,!!size,size,0,!!size,!!size,!!size,false,false];
     assert.deepEqual(await state(),expected);
     const start=await p.evaluate(()=>{
      deviceTest.controllers.left.updateAxes("thumbstick",0,-.85);

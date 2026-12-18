@@ -29,7 +29,8 @@ const held=new Set(),lockButton=$("mouseLook");
 let padTurn=false,xrWalk=false,stickId=null,controllerSeen=false;
 function walking(){
     return scene.activeCamera===walk && !busy && !document.hidden && !dialog.open &&
-        !document.querySelector("dialog[open]") && !document.body.matches(".filming,.playing,.placing");
+        !document.querySelector("dialog[open]:not(.dockedTimeline)") &&
+        !($("timeline").open&&film.running()) && !document.body.matches(".filming,.playing,.placing");
 }
 function canType(target){
     return target?.matches?.("input,select,textarea,[contenteditable=true]");

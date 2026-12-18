@@ -42,12 +42,17 @@ const sharp=require("sharp");
   assert(moved.captures>before.captures);
   const idle=await rest();
   assert.equal(moved.captures,idle.captures,"Idle captures must be reused");
+  await page.evaluate(()=>$("wire").click());
+  await page.waitForFunction(()=>scene.forceWireframe&&!optics.state().frames&&!optics.state().plateReady);
+  await page.evaluate(()=>$("wire").click());
+  const solid=await rest();
+  assert(solid.captures>idle.captures&&solid.frames===8,"Return from wireframe must rebuild the solid room");
   // Inspect the actual projection at draw time, after contact shading.
   const positions=await page.evaluate(async()=>{
    const positions=[];
    const ob=scene.onBeforeDrawPhaseObservable.add(()=>{
     const frame=optics.state().frames;
-    if(frame)positions.push([frame,scene.getProjectionMatrix().m[8]]);
+    if(frame)positions.push([frame,scene.getProjectionMatrix().m[8],renderTools.reduced()]);
    });
    walk.rotation.y+=.09;
    await new Promise(resolve=>{
@@ -58,6 +63,7 @@ const sharp=require("sharp");
    scene.onBeforeDrawPhaseObservable.remove(ob);
    return positions;
   });
+  assert(positions.every(([, ,reduced])=>!reduced),"Only refine at full resolution");
   assert.equal(new Set(positions.map(p=>p[1])).size,8);
   assert.deepEqual(positions.map(p=>p[0]),[1,2,3,4,5,6,7,8]);
   console.log("PASS changed reflection, history reset and eight distinct subpixel samples");

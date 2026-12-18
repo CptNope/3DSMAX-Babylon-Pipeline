@@ -65,7 +65,7 @@ const assert=require("node:assert/strict");
   console.log(data);assert.equal(data.doors,30);assert.equal(data.gates,3);
   assert.deepEqual(data.failed,[]);assert.ok(data.wall<.7&&data.fence<.7);
   // Exercise Babylon's walking camera in both directions, including the steps.
-  const route=await p.evaluate(()=>{
+  const travel=()=>p.evaluate(()=>{
    const ends=[];
    walk.position.set(-.05,.85,6.55);
    for(const sign of [-1,1]){
@@ -77,7 +77,25 @@ const assert=require("node:assert/strict");
    }
    return ends;
   });
+  const route=await travel();
   assert.ok(route[0][2]<-.5&&route[0][1]>1.5&&route[1][2]>6.4&&route[1][1]<1,JSON.stringify(route));
+  if(await p.evaluate(()=>current.showcase==="blueprint")){
+   await p.evaluate(()=>{choose();$("sensor").checked=false;beginPhone("hand");});
+   await p.waitForFunction(()=>phone==="hand"&&scene.isReady());
+   const landscape=await p.evaluate(()=>{
+    const casters=shadows.getShadowMap().renderList;
+    return ["Trunks","Canopy","Fence fence"].every(name=>casters.some(m=>m.name===name))&&
+     casters.some(m=>m.material?.name==="Orchard leaves")&&
+     !casters.some(m=>m.name.includes("Lawn"));
+   });
+   assert(landscape,"Portable map must include the garden and fence");
+   const hand=await travel();
+   for(const [i,point] of route.entries())for(let j=0;j<3;j++)
+    assert(Math.abs(point[j]-hand[i][j])<.015,JSON.stringify({route,hand}));
+   await p.evaluate(()=>exitPhone());
+   await p.waitForFunction(()=>!navigating&&!document.fullscreenElement);
+   console.log("PASS handheld gate and porch round trip",hand);
+  }
   for(const [x,y,z,id] of [[-.05,.85,6.25,"D26"],[0,1.6,.8,"D0"]]){
    await p.evaluate(([x,y,z])=>walk.position.set(x,y,z),[x,y,z]);
    await p.waitForFunction(id=>scene.meshes.find(m=>m.name.startsWith("Swing "+id+" "))?.rotationQuaternion?.w<.75,id,{timeout:30000});

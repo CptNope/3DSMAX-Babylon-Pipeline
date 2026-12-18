@@ -231,13 +231,17 @@ const renderTools=(()=>{
     function adaptFrame(now){
         if(!current||busy||capturing||film.fixed()||document.hidden||navigating)return;
         const matrix=scene.activeCamera.getViewMatrix(),dt=now-lastFrame;lastFrame=now;
-        if(!lastMatrix||!matrix.equalsWithEpsilon(lastMatrix,1e-5)){
+        const moved=!lastMatrix||!matrix.equalsWithEpsilon(lastMatrix,1e-5);
+        if(moved){
             deadline=now+750;
             if(lastMatrix)lastMatrix.copyFrom(matrix);else lastMatrix=matrix.clone();
         }
         if(!$("autoResolution").checked||now>deadline||film.running()||!$("toolOptions").hidden||audit.running()){
             frames=elapsed=fast=0;resolution(1);return;
         }
+        // The delay only guards the return to full resolution. Never count
+        // stationary reflection captures or refinement as slow travel.
+        if(!moved){frames=elapsed=fast=0;return;}
         if(dt<=0||dt>500)return;
         elapsed+=dt;frames++;
         if(elapsed<700||frames<5)return;
@@ -299,5 +303,5 @@ const renderTools=(()=>{
         $("shots").addEventListener("change",()=>releaseLens(false));
         engine.onResizeObservable.add(fitLens);
     }
-    return {init,link,readLink,restore,applySun,liveSun,portableMap,resetLens:()=>releaseLens(false),matchLens:lens,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
+    return {init,link,readLink,restore,applySun,liveSun,portableMap,reduced:()=>ratio<1,resetLens:()=>releaseLens(false),matchLens:lens,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
 })();

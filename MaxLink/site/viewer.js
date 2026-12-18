@@ -86,7 +86,12 @@ document.addEventListener("keydown",e=>{
     }
 });
 $("sun").oninput=()=>{if(study.visible())study.render();else visual.illuminate();};
-$("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
+$("wire").onchange=()=>{
+    scene.forceWireframe=$("wire").checked;
+    // A door can trigger a cache refresh while the mesh is being inspected.
+    shadows?.getShadowMap().resetRefreshCounter();
+    visual.invalidate();
+};
 function castsOpaqueShadow(mesh){
     const material=mesh.material;
     // Dark tints can exceed the alpha threshold while still transmitting light.
@@ -122,10 +127,14 @@ function lighting(){
     }
     library.cast(shadows);sceneObjects.cast(shadows);
     for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && castsOpaqueShadow(m)){
-        // The landscape supplies broad tree shade. Keep walls, doors and
-        // large furnishings, skipping small props when rebuilding on touch.
-        if(portable&&(/^(Trunks|Canopy|Fence )/.test(m.name)||/^(Orchard |Border )/.test(m.material?.name)||
-            (/^Prop( |$)/.test(m.name)&&m.getBoundingInfo().boundingSphere.radiusWorld<.55)))continue;
+        // Portable views have no desktop terrain shading pass. Include the
+        // garden and fence in the cached map, but cull outlying orchard rows.
+        if(portable){
+            const sphere=m.getBoundingInfo().boundingSphere;
+            if(/^Orchard /.test(m.material?.name)){
+                if(V.DistanceSquared(sphere.centerWorld,center)>(17+sphere.radiusWorld)**2)continue;
+            }else if(/^Border /.test(m.material?.name)||(/^Prop( |$)/.test(m.name)&&sphere.radiusWorld<.55))continue;
+        }
         shadows.addShadowCaster(m,false);
     }
 }

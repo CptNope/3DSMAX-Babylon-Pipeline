@@ -113,7 +113,7 @@ const visual=(()=>{
     }
     function enhance(){
         const can=desktop(),moving=navigating||study.visible()||audit.running()||!$("toolOptions").hidden;
-        const on=can&&!moving&&style()==="hdr"&&!!environment&&!!active&&!busy&&
+        const on=can&&!moving&&!scene.forceWireframe&&style()==="hdr"&&!!environment&&!!active&&!busy&&
             !scene.clipPlane&&(scene.activeCamera===walk||scene.activeCamera===orbit);
         const inside=on&&scene.activeCamera===walk;
         const live=on&&renderTools.cinematic()&&typeof optics!=="undefined";

@@ -128,7 +128,7 @@ const editor=(()=>{
             if(document.fullscreenEnabled)action(row,"Full screen",fullscreen);
         }
         for(const [key,command] of [
-            ["W / E / R","Move, rotate or scale"],["F","Frame selection"],["Shift + click","Add or remove an object"],
+            ["Arrow keys","Walk while the timeline is paused"],["W / E / R","Move, rotate or scale"],["F","Frame selection"],["Shift + click","Add or remove an object"],
             ["Ctrl + D","Duplicate selection"],["Delete","Remove selection"],["Ctrl + Z","Undo"],
             ["Ctrl + Shift + Z / Ctrl + Y","Redo"],["Ctrl + S","Save / load project"],
             ["T","Show or hide timeline"],["Space","Play or pause timeline"],["Esc","Clear selection or exit editor"]

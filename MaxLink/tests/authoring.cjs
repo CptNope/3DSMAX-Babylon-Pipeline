@@ -19,6 +19,18 @@ const assert=require("node:assert/strict");
   await p.evaluate(()=>{$("shade").checked=false;lighting();});
   for(const el of ["tree","inspector","editorBar","timeline"])assert(await p.isVisible("#"+el),el);
   console.log("Editor ready");
+  await p.evaluate(()=>{mode(walk);canvas.focus();});
+  const eye=await p.evaluate(()=>walk.position.asArray());
+  await p.keyboard.down("ArrowUp");
+  await p.waitForFunction(start=>V.Distance(walk.position,V.FromArray(start))>.01,eye);
+  await p.keyboard.up("ArrowUp");
+  assert.deepEqual(await p.evaluate(()=>{
+   $("timelinePlay").click();
+   const blocked=!walking()&&film.running();
+   $("timelinePlay").click();
+   presentation.visit(2);
+   return [blocked,walking()];
+  }),[true,true],"Only a paused dock should permit walking");
   await p.fill("#treeSearch","Living");
   await p.locator("#tree button").filter({hasText:"Living armchair"}).first().click();
   await p.waitForFunction(()=>!$("objectMarker").hidden);

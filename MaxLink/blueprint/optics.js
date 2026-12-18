@@ -144,7 +144,7 @@ const optics=(()=>{
  }
  function update(){
   const cam=scene.activeCamera;
-  if(failed||!renderTools.cinematic()||navigating||busy||!active||scene.clipPlane||
+  if(failed||scene.forceWireframe||!renderTools.cinematic()||navigating||busy||!active||scene.clipPlane||
      cam!==walk&&cam!==orbit||presentation.running()||film.running()){
    if(owner)release();
    done=true;
@@ -157,7 +157,7 @@ const optics=(()=>{
   // Do not retain a frame across editor gizmos or transient overlays.
   const samples=renderTools.architectural()?64:editor.active()&&!renderTools.saving()?0:+$("refine").value;
   const lens=[cam.uniqueId,w,h,cam.fov,cam.projectionPlaneTilt,...cam.getViewMatrix().m].join(",");
-  const light=[visual.preset(),...sun.direction.asArray(),sun.intensity,scene.environmentIntensity,
+  const light=[visual.preset(),!!shadows,...sun.direction.asArray(),sun.intensity,scene.environmentIntensity,
    scene.environmentTexture?.uniqueId,$("envAngle").value,indirect.generation(),indirect.level(),$("softness").value,$("areaLevel").value,
    scene.imageProcessingConfiguration.exposure,revision,room].join(",");
   if(owner!==cam||contact!==$("contact").checked||target!==samples){
@@ -169,13 +169,13 @@ const optics=(()=>{
   lastWidth=w;lastHeight=h;
   const edit=changed()||lighting!==light;
   if(edit||cube&&V.DistanceSquared(eye,cube.position)>.36)dirty=true;
-  const waiting=!indirect.settled()||$("bakedLight")?.textContent.startsWith("Loading");
+  const waiting=renderTools.reduced()||!indirect.settled()||$("bakedLight")?.textContent.startsWith("Loading");
   if(edit||lens!==view||waiting||panes!==lastPanes){
    lastPanes=panes;lighting=light;view=lens;frames=0;stable=0;plateReady=false;done=false;matched=mirrorReady=false;
   }
   if(taa)taa.factor=1;
   if(waiting||stable++<2){
-   status(waiting?"Waiting for light":"Live view");return;
+   status(renderTools.reduced()?"Waiting for full resolution":waiting?"Waiting for light":"Live view");return;
   }
   if(!done&&!frames&&!scene.isReady()){status("Preparing surfaces");return;}
   if(room&&dirty){

@@ -38,7 +38,8 @@
   if(!doors)return;
   entries??=bind(doors);
   const cam=scene.activeCamera,p=cam.position,walking=cam===walk||navigating;
-  if(cam===walk&&!navigating&&!presentation.running()&&!film.running()&&!document.querySelector("dialog[open]"))levels(p);
+  if(cam===walk&&(!navigating||phone==="hand")&&!presentation.running()&&!film.running()&&
+     !document.querySelector("dialog[open]:not(.dockedTimeline)"))levels(p);
   for(const d of entries){
    const [x,y,z]=d.center,dx=p.x-x,dz=p.z-z;
    const normal=d.axis?dx:dz,across=d.axis?dz:dx;
@@ -57,6 +58,9 @@
    for(const m of d.leaves)m.rotationQuaternion=B.Quaternion.RotationAxis(B.Axis.Y,angle);
    if(!d.t)d.sign=0;
    shadows?.getShadowMap().resetRefreshCounter();
+   // Retire a studio cube only on the first moving frame and capture
+   // the room again after the door has stopped.
+   if(!renderTools.cinematic()&&$("room").checked)visual.invalidate();
   }
  });
 })();
