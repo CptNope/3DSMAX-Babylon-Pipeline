@@ -103,11 +103,13 @@ const client=(()=>{
         else if(!previous||(now-lastProbe>250&&V.DistanceSquared(previous,cam.position)>.04)){
             lastProbe=now;previous=cam.position.clone();cover=overhead(previous);
         }
-        const target=Number($("ev").value)+(manual?photo.stops():cover*.6);
+        const meter=typeof photo!=="undefined"&&current.showcase==="blueprint";
+        const auto=meter?photo.adapt(cover,cam.position)+photo.calibration(cover,cam,enabled):cover*.6;
+        const target=Number($("ev").value)+(manual?photo.stops():auto);
         level=enabled?level+(target-level)*(1-Math.exp(-Math.min(150,engine.getDeltaTime())/330)):target;
         if(Math.abs(level-target)<.002)level=target;
         const config=scene.imageProcessingConfiguration;
-        const exposure=2**(level+(manual?0:renderTools.cinematic()?(visual.preset()==="evening" ? .08 : -.06):renderTools.studio()?.22:0));
+        const exposure=2**(level+(manual||meter?0:renderTools.cinematic()?(visual.preset()==="evening" ? .08 : -.06):renderTools.studio()?.22:0));
         if(config.exposure!==exposure)config.exposure=exposure;
         const label=(level>0?"+":"")+level.toFixed(1)+" EV";
         if($("exposureLabel").textContent!==label)$("exposureLabel").textContent=label;

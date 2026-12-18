@@ -323,7 +323,7 @@ export async function detail(doc,objects,placed){
  // the corners and gather the hem, keeping the fabric clear of the floor.
  const duvet=new T.PlaneGeometry(1,1,100,64),cloth=duvet.attributes.position;
  for(let i=0;i<cloth.count;i++){
-  const x=cloth.getX(i)*101,z=-3+(.5-cloth.getY(i))*64;
+  const x=cloth.getX(i)*92,z=-3+(.5-cloth.getY(i))*58;
   const dx=Math.sign(x)*Math.max(0,Math.abs(x)-30),dz=Math.max(0,z-40);
   const d=Math.hypot(dx,dz),t=Math.min(half,d/3);
   const fold=Math.sin(.62*x+.53*z)+.45*Math.sin(1.31*x-.8*z);
@@ -333,7 +333,7 @@ export async function detail(doc,objects,placed){
   const u=x-dx+z-dz+.09*d+1.3*Math.sin(x*.18+z*.12);
   const pleat=.68*Math.sin(u*.79)+.24*Math.sin(u*1.43)+.18*Math.sin(u*1.92);
   const radius=3.45*Math.sin(t)+drop*(1.07+pleat+.93*corner);
-  const y=21.6+3*Math.cos(t)-Math.max(0,d-3*half)*(1-.23*corner)
+  const y=21.6+3*Math.cos(t)-Math.max(0,d-3*half)*(1-.045*corner)
      +.105*fold+.14*Math.sin(.35*z+.12*x)+.53*Math.exp(-((z-1)**2)/6)+drop*.26*pleat;
   cloth.setXYZ(i,x-dx+radius*dx/(d||1),y,z-dz+radius*dz/(d||1));
  }
@@ -345,17 +345,17 @@ export async function detail(doc,objects,placed){
  // A second textile follows the foot and rounded corners of the duvet.
  const runner=new T.PlaneGeometry(1,1,62,30),rp=runner.attributes.position;
  for(let i=0;i<rp.count;i++){
-  const x=rp.getX(i)*94,z=13+(.5-rp.getY(i))*25;
+  const x=rp.getX(i)*88,z=12+(.5-rp.getY(i))*24;
   const d=Math.max(0,Math.abs(x)-30),t=Math.min(half,d/4.1),fold=Math.sin(x*.63+z*.49);
   const edge=.46*Math.exp(-((z-14)**2)/.85)+.23*Math.exp(-((z-37.4)**2)/.45);
   const y=21.67+4.05*Math.cos(t)-Math.max(0,d-6.44)+fold*.124+edge;
   rp.setXYZ(i,Math.sign(x)*(Math.min(30,Math.abs(x))+4.25*Math.sin(t)+d*.035*(1+fold)),y,z+.25*fold);
  }
  runner.computeVertexNormals();
- const folded=sham(17,13,4,.3).rotateX(-1.49).rotateY(-.32).translate(10,27.25,23);
+ const folded=sham(18,14,5,.3).rotateX(-1.49).rotateY(-.42).translate(11,28.1,23);
  const throwCloth=flax.clone().setName('Sage coverlet').setDoubleSided(true);
- const blanket=mesh(flax.setDoubleSided(true),duvet,accent,folded,...shams);
- place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket,mesh(throwCloth,runner));
+ const blanket=mesh(flax.setDoubleSided(true),duvet,accent,...shams);
+ place('Main Bed',-47.8,382.8,120,half,head,sheets,blanket,mesh(throwCloth,runner,folded));
 
  // An editable row for each new group. All of these share the same selection
  // and visibility behavior as the generated furnishings.

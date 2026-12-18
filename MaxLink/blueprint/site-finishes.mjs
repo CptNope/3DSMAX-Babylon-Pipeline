@@ -24,8 +24,8 @@ async function tile(doc,mat,kind,repeat){
   if(lawn){
    const thatch=sample(x,y,44)+.6*fleck;
    const blade=sample(x+y*137/328,y,328)+.52*chip;
-   const v=162+52*cloud+92*thatch+73*blade;
-   color.set([v+25*thatch,v+4,v-18-28*thatch],j);
+   const v=158+27*cloud+74*thatch+78*blade;
+   color.set([v+9+21*thatch,v+1,v-19-25*thatch],j);
    height[i]=.42*blade+.35*thatch+.13*fine;
   }else{
    const broom=drive?0:Math.sin(2*Math.PI*210*y/n+sample(x,y,19)*3);

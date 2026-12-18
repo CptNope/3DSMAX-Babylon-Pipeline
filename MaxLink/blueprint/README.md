@@ -80,6 +80,14 @@ The public model uses a generated atlas of broad leaves, narrow leaves, pine nee
 
 The soft contact pass follows the low vertices of open furniture frames. It clusters points within 25 mm of each mesh base, places a small contact under each foot and keeps a wider, lighter shadow beneath the whole piece. These are approximate floor contacts. The layer does not solve occlusion against arbitrary shelves or sloped surfaces.
 
+### Checking the light in Blueprint
+
+The automatic meter eases across the porch, stair hall, upstairs bedroom and recessed sink. With Cinematic enabled the open garden receives more exposure at dusk than the sheltered porch. The Exposure slider adds compensation. Manual photographic mode bypasses both the meter and its preset offsets. Try f/4, 1/60 s and ISO 200 as a starting point.
+
+In Cinematic the second diffuse pass weights the first pass by the incoming light direction and receiving normal. A ceiling facing a sunlit floor receives more return than its reverse. This uses the existing probe grid and retains the wall visibility tests. Studio uses the fixed atlas with a warmer response for the stair hall and guest alcove. Both treatments approximate indirect illumination.
+
+On desktop with the baked lighting layer active, the zinc and vehicle sample the visible sky texture using the reflected ray. Surface roughness spreads the sample. The sky contribution supplements the existing material and room reflections, so it cannot reproduce every nearby occluder. Tree bases and the vehicle also cast soft ground contact on grass and paving. A shared 512 px map follows their transforms and visibility. Its soft footprints approximate contact independently of the sun shadow map.
+
 ### How Studio lights the furnished house
 
 At the kitchen stop, move sideways to see the bay reflected in the table. Studio projects the reflected view toward three fixed window rectangles. Surface roughness and distance soften the highlights. They fade in the evening and switch off with the Studio lighting grid. This shortcut adds no reflection cameras and cannot account for an object blocking a window. If the bay changes, update the rectangle positions in [radiance.js](radiance.js).

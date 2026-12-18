@@ -2,6 +2,60 @@
 // Render-only additions for Blueprint House. None of these enter the authored
 // scene container, the lightmap, the collision mesh or teleportation targets.
 const landscape=(()=>{
+    let skyMap,shadeMap;
+    // Broad ground occlusion, separate from the sharp direct shadow map.
+    // The 96 m field covers the lawn. Repaint only after a tree or car edit.
+    function groundShade(){
+        const size=512,scale=size/96;
+        shadeMap=new B.DynamicTexture("Ground shade",{width:size,height:size},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
+        shadeMap.wrapU=shadeMap.wrapV=0;shadeMap.gammaSpace=false;
+        const ctx=shadeMap.getContext();
+        const patch=(x,z,rx,rz,angle,strength)=>{
+            ctx.save();
+            ctx.translate(size*.5+x*scale,size*.5+z*scale);
+            ctx.rotate(angle);ctx.scale(rx*scale,rz*scale);
+            const fade=ctx.createRadialGradient(0,0,0,0,0,1);
+            fade.addColorStop(0,"rgba(0,0,0,"+strength+")");
+            fade.addColorStop(.48,"rgba(0,0,0,"+strength*.62+")");
+            fade.addColorStop(1,"rgba(0,0,0,0)");
+            ctx.fillStyle=fade;ctx.fillRect(-1,-1,2,2);
+            ctx.restore();
+        };
+        let last=-Infinity,previous="";
+        return ()=>{
+            const now=performance.now();
+            if(now-last<240)return;
+            last=now;
+            const parts=[],key=[];
+            for(const mesh of scene.meshes){
+                const name=mesh.material?.name;
+                if((name!=="Orchard bark"&&name!=="Azure SUV")||!mesh.isVisible||!mesh.isEnabled())continue;
+                const m=mesh.getWorldMatrix().m;
+                key.push(mesh.uniqueId,...m);
+                parts.push(mesh);
+            }
+            const stamp=key.join(",");
+            if(stamp===previous&&previous)return;
+            previous=stamp;
+            ctx.fillStyle="white";ctx.fillRect(0,0,size,size);
+            for(const mesh of parts){
+                const m=mesh.getWorldMatrix().m,x=m[12],z=m[14];
+                if(mesh.material.name==="Azure SUV"){
+                    const box=mesh.getBoundingInfo().boundingBox;
+                    const depth=Math.max(.14,box.maximum.y-box.minimum.y);
+                    const height=Math.max(0,box.minimumWorld.y-level-.52);
+                    patch(x,z,(box.maximum.x-box.minimum.x)*.73,(box.maximum.z-box.minimum.z)*.69,
+                        Math.atan2(m[2],m[0]),.85*Math.exp(-height/depth*4));
+                }else{
+                    const r=Math.hypot(m[0],m[2])*.0254*52;
+                    const strength=Math.exp(-Math.max(0,m[13]-level)*1.6);
+                    patch(x,z,r,r,0,.57*strength);
+                    patch(x,z,.32*r,.32*r,0,.7*strength);
+                }
+            }
+            shadeMap.update(false);
+        };
+    }
     const tau=2*Math.PI,level=-.766;
     const clamp=n=>Math.max(0,Math.min(1,n));
     const lerp=(a,b,t)=>a+(b-a)*t;
@@ -29,7 +83,7 @@ const landscape=(()=>{
     function atmosphere(mat){
         const width=matchMedia("(pointer: coarse)").matches?1024:2048,height=width/2;
         const tex=new B.DynamicTexture("Meadow sky",{width,height},scene,false);
-        tex.wrapV=0;mat.albedoTexture=tex;
+        tex.wrapV=0;mat.albedoTexture=tex;skyMap=tex;
         const ctx=tex.getContext(),img=ctx.createImageData(width,height),data=img.data;
         const bands=new Float32Array(width*height/2),azimuth=new Float32Array(width);
         for(let i=0;i<width;i++){
@@ -194,9 +248,11 @@ const landscape=(()=>{
         const renderSky=atmosphere(sky),ridge=woodland();
         const compact=matchMedia("(pointer: coarse)").matches;
         const planting=border(compact);
+        const shade=!compact&&engine.webGLVersion>=2?groundShade():null;
         let previous,owner;
         return {update(visible){
             if(owner!==active){ground();owner=active;}
+            if(visible&&shade&&renderTools.studio()&&!navigating)shade();
             ridge.isVisible=visible;
             planting.isVisible=visible&&(!navigating||compact);
             const id=visual.preset(),live=renderTools.liveSun(),key=id+live;
@@ -206,5 +262,5 @@ const landscape=(()=>{
             ridge.material.albedoColor.set(...tint);terrain.albedoColor.set(...tint);
         }};
     }
-    return {create};
+    return {create,sky:()=>skyMap,shade:()=>shadeMap};
 })();

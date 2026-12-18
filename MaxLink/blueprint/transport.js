@@ -176,16 +176,22 @@ function sunlight(triangles,light){
 function solve({triangles,boundary,surfaces,links,lamps,sky},{sun,power,tint,fixture,ambient}){
  const visible=power>0&&sun[1]>0?sunlight(triangles,sun):null;
  const radiance=new Float32Array(surfaces.length*3),sum=new Float32Array(count*6);
- const energy=new Float32Array(count*3),bulb=[1,.68,.39],skylight=[.78,.88,1];
+ const bulb=[1,.68,.39],skylight=[.78,.88,1];
  for(let pass=0;pass<2;pass++){
   for(let i=1;i<surfaces.length;i++){
    const {point,n,color,origin}=surfaces[i];
    const facing=Math.max(0,dot(n,sun));
+   // Integrate the first bounce over the receiving hemisphere. The stored
+   // moment points towards the incident flux. A wall facing a sunlit
+   // floor should gather more light than one facing away from it.
+   const j=6*origin;
+   const luma=.25*(sum[j]+2*sum[j+1]+sum[j+2]);
+   const response=pass?clamp(1+2*(sum[j+3]*n[0]+sum[j+4]*n[1]+sum[j+5]*n[2])/(luma+.0001),0,3):0;
    const sunlit=!pass&&visible&&facing>0?power*facing*visible(point,facing):0;
    for(let c=0;c<3;c++){
     const direct=sunlit*tint[c]+ambient*sky[origin]*skylight[c]+
       fixture*bulb[c]*lamps[origin]/(1+lamps[origin]);
-    radiance[3*i+c]=color[c]*(pass?energy[3*origin+c]:direct);
+    radiance[3*i+c]=color[c]*(pass?sum[j+c]*response:direct);
    }
   }
   for(let i=0;i<count;i++){
@@ -197,7 +203,6 @@ function solve({triangles,boundary,surfaces,links,lamps,sky},{sun,power,tint,fix
     const weight=(radiance[k]+2*radiance[k+1]+radiance[k+2])*.25;
     x+=dirs[r][0]*weight;y+=dirs[r][1]*weight;z+=dirs[r][2]*weight;
    }
-   energy[i*3]=red/rays;energy[i*3+1]=green/rays;energy[i*3+2]=blue/rays;
    sum[6*i]+=red/rays;sum[6*i+1]+=green/rays;sum[6*i+2]+=blue/rays;
    sum[6*i+3]+=x/rays;sum[6*i+4]+=y/rays;sum[6*i+5]+=z/rays;
   }

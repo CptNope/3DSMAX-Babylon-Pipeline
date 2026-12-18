@@ -32,6 +32,16 @@ float mlNoise(vec2 uv){
     return mix(mix(mlHash(p),mlHash(p+vec2(1.,0.)),f.x),
         mix(mlHash(p+vec2(0.,1.)),mlHash(p+1.),f.x),f.y);
 }
+// Same longitude and latitude as the sky dome in house.js. Borrow the
+// transmission sampler on opaque exterior finishes only. Three taps soften
+// the cloud edge without a full-resolution mip chain or a second cube.
+vec3 mlSky(vec3 ray,float spread){
+    vec2 st=vec2(atan(ray.z,ray.x)*.15915494,.5+asin(clamp(ray.y,0.,1.))*.31830989);
+    vec2 offset=vec2(.78,.43)*spread;
+    vec3 color=.5*textureLod(mlBehind,st,0.).rgb+
+        .25*(textureLod(mlBehind,st+offset,0.).rgb+textureLod(mlBehind,st-offset,0.).rgb);
+    return color*color;
+}
 float mlWeave(vec3 pos){
     // Triplanar basket weave. Fade each yarn before it crosses the pixel
     // sampling limit so a distant seat does not sparkle as the eye moves.
@@ -107,6 +117,12 @@ if(mlBounce.x>0.5){
     // Preserve shadow detail under worktops where upper and lower cabinets meet.
     day+=kitchen*vec3(.15,.10,.06);
     day+=kitchen*vec3(.32,.24,.17)*max(0.,-normalW.y);
+    // Diffuse return from the oak stair, landing and upper bedroom floor.
+    // Weight by sky transfer and openness so corners stay in contact.
+    float hall=(1.-smoothstep(.9,1.86,abs(q.x)))*(1.-smoothstep(1.6,2.8,abs(north-3.1)))*downstairs;
+    float guest=(1.-downstairs)*(1.-smoothstep(4.35,5.1,north))*(1.-smoothstep(-1.,.1,q.x));
+    float warmReturn=(hall+.74*guest)*smoothstep(.27,.78,openSpace)*(.48+diffuse+reflected);
+    day+=vec3(1.06,.79,.51)*warmReturn*(.84-.32*normalW.y);
     vec3 gain=mix(day,vec3(.87,.71,.60)+sky*.35,night);
     gain*=mix(.42,1.,smoothstep(.47,.96,openSpace));
     // Preserve the surface tint of indirect daylight. Artificial light uses
@@ -115,6 +131,7 @@ if(mlBounce.x>0.5){
     gain+=scatter.a*vec3(.78,.55,.34)*mix(.55,1.15,night);
     // Preserve a little color in deep interior shadows under the filmic curve.
     if(mlSun.w>0.)gain+=vec3(.11,.09,.08)*smoothstep(.48,.88,openSpace);
+    gain+=vec3(.51,.35,.19)*warmReturn*(1.-night);
     gain+=lamp*vec3(.86,.61,.35)*mix(1.,1.7,night);
     // The fixed paper pendant scatters light onto the table at dusk.
     vec2 table=p.xz-vec2(4.313,-1.722);
@@ -142,6 +159,9 @@ if(mlBounce.x>0.5){
     vec3 daylight=mix(vec3(.35,.32,.28)+vec3(.91,.78,.62)*facing,vec3(1.15),indoors);
     outside*=1.+(1.-night)*exterior*daylight;
     outside*=1.-night*exterior*.20;
+    // A low, warm sky to the east lights the upper gable and balcony.
+    float facade=smoothstep(-.5,.35,p.y)*(1.-smoothstep(.26,.78,abs(normalW.y)));
+    outside+=night*facade*(.12+.74*max(0.,normalW.x))*vec3(1.,.62,.53);
     // The PBR shader already computes specular radiance. Use the IOR
     // to change the apparent coverage of our thin alpha-blended panes.
     if(mlBounce.z>.5){
@@ -179,17 +199,17 @@ if(mlBounce.x>0.5){
     if(mlFinish<-.5 && mlFinish>-1.5 && normalW.y>.35){
         vec3 eye=normalize(vEyePosition.xyz-p);
         vec3 ray=reflect(-eye,normalW);
-        float height=smoothstep(-.23,.86,ray.y);
-        vec3 horizon=mix(vec3(.83,.78,.73),vec3(.38,.25,.25),night);
-        vec3 zenith=mix(vec3(.36,.55,.82),vec3(.12,.13,.25),night);
-        vec3 skyColor=mix(horizon,zenith,height);
+        float skyView=smoothstep(-.32,.21,ray.y);
+        vec3 dome=mlSky(ray,.052*roughness);
+        vec3 skyColor=mix(vec3(.28,.31,.24),dome,skyView);
+        skyColor=mix(mix(skyColor,vec3(.86,.80,.76),.52),skyColor*vec3(.53,.38,.42),night);
         float fresnel=pow(1.-clamp(dot(eye,normalW),0.,1.),4.);
         float lobe=pow(max(0.,dot(ray,mlSun.xyz)),13.);
         float seam=smoothstep(.009,.075,surfaceAlbedo.r);
-        float reflection=(.124+.21*fresnel)*(.52+.48*seam);
-        finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.124*mlSun.w;
+        float reflection=(mix(.36,.21,night)+.23*fresnel)*(.34+.66*seam);
+        finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.21*mlSun.w;
     }
-    if(mlFinish< -2.5){
+    if(mlFinish== -3.){
         // Tinted panes and polished paint reflect the sky above a soft
         // tree line. Rough rubber and the underside get no added sky.
         vec3 incident=normalize(p-vEyePosition.xyz);
@@ -197,12 +217,22 @@ if(mlBounce.x>0.5){
         float smoothPanel=1.-smoothstep(.32,.58,roughness);
         float shade=mlNoise(ray.xz*9.)*.16;
         float horizon=smoothstep(shade-.07,shade+.08,ray.y);
-        vec3 skyTint=mix(vec3(.37,.57,.86),vec3(.56,.39,.46),night);
+        vec3 skyTint=mlSky(ray,.022*roughness)*mix(vec3(1.),vec3(.63,.5,.6),night);
+        float paint=smoothstep(.007,.048,surfaceAlbedo.b-surfaceAlbedo.r);
+        finalColor.rgb+=surfaceAlbedo*paint*vec3(.15,.48,.92)*(.3+.7*horizon);
         float fresnel=pow(1.-clamp(dot(-incident,normalW),0.,1.),3.);
-        finalColor.rgb+=skyTint*horizon*smoothPanel*(.017+.12*fresnel);
-    }else if(mlFinish< -1.5){
+        finalColor.rgb+=skyTint*horizon*smoothPanel*(.045+.19*fresnel);
+    }else if(mlFinish== -2.){
         float wear=mlNoise(p.xz*.74)+.42*mlNoise(p.xz*4.3);
         finalColor.rgb*=.76+.32*wear;
+    }
+    if(mlPlant==3. || mlFinish==-2. || mlFinish==-4.){
+        vec2 groundUV=p.xz/96.+.5;
+        finalColor.rgb*=textureLod(mlBehind,groundUV,0.).r;
+    }
+    if(mlFinish==-5.){
+        float low=1.-smoothstep(-.77,-.22,p.y);
+        finalColor.rgb*=max(.32,1.-.52*low-.20*abs(normalW.x));
     }
     // The garage is outside the diffuse grid. Evaluate its three downward
     // bell lights analytically on the east elevation, in metres.
@@ -210,8 +240,8 @@ if(mlBounce.x>0.5){
         float down=2.32-p.y;
         float dz=abs(north-16.205);
         dz=min(dz,abs(dz-1.524));
-        float spread=.19+.46*max(0.,down);
-        float wash=exp(-dz*dz/(spread*spread)-2.8*abs(down))*smoothstep(-.035,.105,down);
+        float spread=.27+.57*max(0.,down);
+        float wash=exp(-dz*dz/(spread*spread)-2.15*abs(down))*smoothstep(-.035,.105,down);
         finalColor.rgb+=surfaceAlbedo*vec3(1.,.5,.19)*wash*(.95+4.*mlArea);
     }
     if(mlIndirect>0. && mlBounce.z<.5){
@@ -244,8 +274,8 @@ if(mlBounce.x>0.5){
             float back=max(0.,dot(normalize(p-vEyePosition.xyz),mlSun.xyz));
             float tip=mlNoise(p.xz*3.+p.y);
             float tree=step(2.5,mlFinish);
-            finalColor.rgb*=mix(vec3(.76,.83,.72),vec3(.39,.49,.45),tree)+vec3(.33,.24,.14)*tip;
-            finalColor.rgb+=surfaceAlbedo*vec3(.96,1.05,.52)*(.27+.44*back*back)*(1.-night);
+            finalColor.rgb*=mix(vec3(.76,.83,.72),vec3(.28,.34,.28),tree)+vec3(.29,.22,.14)*tip;
+            finalColor.rgb+=surfaceAlbedo*vec3(.96,1.05,.52)*(.22+.40*back*back)*(1.-night);
             finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night)*(1.-.68*tree);
         }else if(mlPlant<2.5){
             vec2 bark=vec2(mlLocal.x+mlLocal.z,mlLocal.y)*vec2(62.,3.);
@@ -258,13 +288,13 @@ if(mlBounce.x>0.5){
             float grain=mlNoise(p.xz*78.);
             float nearGrass=1.-smoothstep(3.,12.,distance(p,vEyePosition.xyz));
             float grassPatch=mlNoise(p.xz*1.9+1.6*lawnTone)+.42*mlNoise(p.xz*7.1);
-            finalColor.rgb*=mix(vec3(.59,.62,.53),vec3(1.26,1.26,1.21),smoothstep(.16,1.28,grassPatch));
-            finalColor.rgb*=mix(vec3(.66,.79,.74),vec3(1.13,1.01,.78),lawnTone)*
+            finalColor.rgb*=mix(vec3(.79,.80,.72),vec3(1.13,1.13,1.09),smoothstep(.16,1.28,grassPatch));
+            finalColor.rgb*=mix(vec3(.86,.88,.75),vec3(1.09,1.02,.83),lawnTone)*
                 (.87+.26*tuft+nearGrass*.46*(grain-.5));
             // Inner turf is irrigated, the outer verge is less saturated.
             vec2 edgeDistance=min(p.xz-vec2(-9.85,-12.22),vec2(10.37,5.76)-p.xz);
             float garden=smoothstep(-.35,.35,min(edgeDistance.x,edgeDistance.y));
-            finalColor.rgb*=mix(vec3(.67,.69,.77),vec3(.24,.46,.27),garden);
+            finalColor.rgb*=mix(vec3(.56,.55,.58),vec3(.21,.31,.15),garden);
             finalColor.rgb+=vec3(.017,.029,.014)*(.38+tuft)*(1.-night);
         }
     }
@@ -304,7 +334,7 @@ if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
         vec3 diffuseGI=2.*flux*flux*oriented;
         // Compress the brightest probes around window reveals. Use a
         // wider diffuse response on textured brick and translucent leaves.
-        vec3 energy=diffuseGI*3.8/(1.+diffuseGI*2.2);
+        vec3 energy=diffuseGI*vec3(4.9,4.25,3.65)/(1.+diffuseGI*2.55);
         vec3 albedo=surfaceAlbedo;
         if(mlFinish>1.5){
             albedo=sqrt(max(albedo,vec3(0.)))*vec3(1.02,1.01,.72);
@@ -415,7 +445,9 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlSlab",1/engine.getRenderWidth(),1/engine.getRenderHeight(),
                 plate?(glass===2 ? .010 : .006):polished?-polished.type:0,
                 polished?polished.y:Math.max(1.001,ior));
-            if(map)buffer.setTexture("mlBehind",plate||polished?.mirror||map);
+            const sky=(name==="Zinc roof"||name==="Azure SUV")&&landscape.sky();
+            const ground=(name==="Floor • Lawn"||name==="Asphalt"||name==="Broom finish concrete")&&landscape.shade();
+            if(map)buffer.setTexture("mlBehind",plate||polished?.mirror||sky||ground||map);
             buffer.updateFloat4("mlOptics",((ior-1)/(ior+1))**2,fabrics.get(name)||0,captured?1:0,
                 name==="Sage coverlet"?1:0);
             const polish=name==="Maple boards" ? .155 : name==="wooden_floor_02" ? .25 :
@@ -423,7 +455,8 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
             buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
-            buffer.updateFloat("mlFinish",name==="Azure SUV"?-3:name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Orchard leaves"||name==="Foliage"?3:name==="Fiddle leaf fig"?2:
+            buffer.updateFloat("mlFinish",name==="Painted pickets"?-5:name==="Broom finish concrete"?-4:
+                name==="Azure SUV"?-3:name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Orchard leaves"||name==="Foliage"?3:name==="Fiddle leaf fig"?2:
                 name==="Hearth brick"||name==="Fireplace clay"||name==="brick_wall_001"?1:0);
             if(map){
                 buffer.setTexture("mlVolume",map);

@@ -184,8 +184,7 @@ def publish_blueprint(root, runtime, vendor):
         ("const largest=floors.reduce", 'const largest=floors.find(m=>m.name.startsWith("Walkable_Start"))||floors.reduce'),
         ('(l.area?"Level "+(i+1):"Model base")+" · "+l.y.toFixed(2)+" m"',
          '(l.y>2?"Second floor":l.y>-.15?"Ground floor":l.y>-.6?"Garage":"Garden")')])
-    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Show tools":"Present"'),
-                            ('manual?photo.stops():cover*.6', 'manual?photo.stops():photo.adapt(cover,cam.position)')])
+    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Show tools":"Present"')])
     customize("presentation.js", [
         ('const t=(animation.elapsed-(reduced?4500:1700))/(reduced?1:3500);',
          'const t=animation.elapsed>=4300?1:0;'),

@@ -44,10 +44,24 @@ const photo=(()=>{
   const clamp=x=>Math.max(0,Math.min(1,x));
   const north=-eye.z,porch=clamp((eye.z+.2)/.64);
   const base=.6-.53*porch;
-  if(visual.preset()!=="day")return cover*base;
+  if(visual.preset()!=="day")return cover*(base-(renderTools.cinematic()?0:.33*porch));
   const entry=clamp(2.25-Math.abs(eye.x))*clamp(3-Math.abs(north-3.4));
   const guest=clamp(-eye.x+.05)*clamp(4.6-north)*clamp(eye.y-3);
-  return cover*(base+.34*Math.max(entry,guest));
+  // The recessed sink sees a much larger share of open sky than the hall.
+  const sink=clamp(2-Math.abs(north-5.1))*clamp(eye.x-1.4)*clamp(3.7-eye.x)*clamp(3-eye.y);
+  return cover*(base+.59*Math.max(entry,guest)-.31*sink);
  }
- return {defaults,controls,init,read,write,manual,stops,soften,adapt};
+ // Separate the tone curve calibration from user EV compensation. The
+ // cover transition is smoothed together with the interior meter by client.js.
+ function calibration(cover,cam,automatic){
+  if(!renderTools.cinematic())return renderTools.studio()?.22:0;
+  // At height, ground fills more of the frame than sky. Meter by angle
+  // as well as height so looking back up at the sky leaves it unchanged.
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const height=automatic?clamp((cam.position.y-6)/7):0;
+  const ground=height?height*clamp((-cam.getForwardRay().direction.y-.08)/.32):0;
+  if(visual.preset()==="evening")return .83-.39*cover+.62*ground;
+  return visual.preset()==="day"?.16-.13*cover+.68*ground:-.06;
+ }
+ return {defaults,controls,init,read,write,manual,stops,soften,adapt,calibration};
 })();

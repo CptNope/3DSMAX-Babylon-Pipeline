@@ -10,7 +10,9 @@
   orbit.fov=2*Math.atan(Math.tan(field/2)*factor);
  }
  frameOrbit();
- engine.onResizeObservable.add(frameOrbit);
+ // Apply the default framing first. A matched Max lens takes precedence
+ // during viewport changes and high-resolution still captures.
+ engine.onResizeObservable.add(frameOrbit,-1,true);
  const skyMesh=new B.Mesh("Meadow sky",scene),pos=[],uv=[],tri=[],nx=128,ny=48;
  for(let i=0;i<=ny;i++){
   const p=(i/ny-.5)*Math.PI,h=Math.sin(p),r=Math.cos(p);

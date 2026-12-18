@@ -45,6 +45,25 @@ test("fixture occlusion, sky transfer and surface absorption are independent",()
  assert.equal(sample(render({power:2,ambient:2,fixture:2},black),.5)[0],0);
 });
 
+test("a ceiling facing a lit floor receives more secondary light than its reverse",()=>{
+ // Give a single sky-lit patch to a low probe, then let a second probe
+ // see only its ceiling. No direct light reaches that ceiling.
+ // Invert the readback row used by sample(), including exact cell edges.
+ const at=(x,y,z)=>Math.floor((x+6)*4)+3264*Math.floor(y*4)+48*(67-Math.floor((3-z)*4));
+ const floor=at(1,.4,-5),ceiling=at(1,1.4,-5),observer=at(1,1.9,-5);
+ const links=new Int32Array(cache.links.length),sky=new Float32Array(cache.sky.length);
+ const rays=links.length/sky.length;
+ sky[floor]=1;
+ links.fill(1,ceiling*rays,(ceiling+.5)*rays);
+ links.fill(2,observer*rays,(observer+1)*rays);
+ const surfaces=[null,{n:[0,1,0],origin:floor,color:[.8,.5,.3]},
+  {n:[0,-1,0],origin:ceiling,color:[.75,.75,.75]}];
+ const sampleCeiling=()=>sample(render({ambient:1},{...cache,links,sky,surfaces}),1,1.9)[0];
+ const facing=sampleCeiling();
+ surfaces[2].n=[0,1,0];
+ assert.ok(facing>sampleCeiling()+50);
+});
+
 test("disk flux falls with distance, stops at a partition and emits downwards",()=>{
  const beam=(x,y)=>cache.lamps[Math.floor(4*(6+x))+48*36+3264*Math.floor(y*4)];
  assert.ok(beam(.6,.65)>beam(.6,.12)*2);
