@@ -429,4 +429,4 @@ renderTools.init();
 audit.init();
 geometryReview.init();
 editor.init();
-poll();setInterval(poll,1500);
+document.addEventListener("DOMContentLoaded",()=>{poll();setInterval(poll,1500);},{once:true});

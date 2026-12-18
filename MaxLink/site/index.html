@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-13.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="vendor/engine-14.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="render.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
 <script defer src="presentation.js"></script><script defer src="review.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="editor.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 <script defer src="workspace.js"></script>
 <link id="designCSS" rel="stylesheet" href="alternatives.css"><script defer src="alternatives.js"></script>
+<link rel="stylesheet" href="drawings.css"><script defer src="drawings.js"></script>
 <script defer src="projects.js"></script>
 </head>
 <body>
@@ -248,6 +249,7 @@
 <button id="sectionTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v8l-9 5-9-5zm0 0 9 5 9-5m-9 5v8M1 13l11 5 11-5"/></svg>Section</button>
 <button id="explodeTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Explode</button>
 <button id="measureTool" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 16 16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure</button>
+<button id="drawingTool" title="Elevations, dimension chains and printable plans"><svg viewBox="0 0 24 24"><path d="M3 21V3h14l4 4v14zM6 17h12M7 17v-6l5-4 5 4v6M11 17v-4h2v4"/></svg>Drawings</button>
 <button id="editorTool" title="Open full-screen editor"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8 4v16m8-16v16"/></svg>Editor</button>
 <button id="videoTool"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>Video</button>
 </div>
@@ -285,6 +287,7 @@
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
 <canvas id="surveyOverlay" hidden aria-hidden="true"></canvas>
+<canvas id="beamPreview" hidden aria-hidden="true"></canvas>
 <section id="reviewCard" hidden aria-label="Scene tool">
  <div class="reviewHead"><b id="reviewTitle"></b><button id="reviewFold" aria-expanded="true">Minimize</button><button id="reviewClose">Done</button></div>
  <div id="materialCard" hidden>
@@ -294,11 +297,21 @@
   <div id="finishChips"></div>
  </div>
  <div id="lightCard" hidden>
+  <div class="reviewLine" id="fixtureRow"><select id="fixtureSelect" aria-label="Choose a fixture"></select><button id="fixturePick">Pick fixture</button></div>
   <div class="reviewLine"><select id="lightChoice" aria-label="Selected light"></select><button id="lightAdd">+ Place</button><button id="lightMove">Move</button></div>
   <div id="lightFields">
+   <div class="reviewLine"><select id="lampType" aria-label="Light type"><option value="point">Point light</option><option value="spot">Spotlight</option></select><button id="lampAim">Aim at surface</button></div>
+   <div id="beamFields" hidden>
+    <label>Beam <input type="range" id="lampBeam" min="5" max="120" step="1"><output for="lampBeam"></output></label>
+    <label>Soft edge <input type="range" id="lampSoft" min="0" max="95" step="5"><output for="lampSoft"></output></label>
+    <label>Tilt <input type="range" id="lampTilt" min="0" max="180"><output for="lampTilt"></output></label>
+    <label>Pan <input type="range" id="lampPan" min="-180" max="180"><output for="lampPan"></output></label>
+    <label><input id="beamGuide" type="checkbox" checked> Show beam guide</label>
+   </div>
    <label>Power <input type="range" id="lampPower" min="0" max="3200" step="25"><output for="lampPower"></output></label>
    <label>Colour <input type="range" id="lampKelvin" min="2000" max="8000" step="100"><output for="lampKelvin"></output></label>
    <label>Radius <input type="range" id="lampRadius" min="1" max="60"><output for="lampRadius"></output></label>
+   <div id="lampAnchor" hidden></div>
    <div class="reviewLine" id="lightXYZ"><label>X<input id="lampX" type="number" step=".1"></label><label>Y<input id="lampY" type="number" step=".1"></label><label>Z<input id="lampZ" type="number" step=".1"></label></div>
    <div class="reviewLine"><button id="lightToggle">Switch off</button><button id="lightDelete">Remove</button></div>
   </div>
@@ -354,6 +367,7 @@
 <p id="qrHelp"></p>
 <a id="qrSave" download="MaxLink-view.png">Save QR image</a>
 </dialog>
+<dialog id="drawingDesk" aria-label="Architectural drawings"></dialog>
 <dialog id="designBoard" aria-label="Design alternatives and client review"></dialog>
 <dialog id="workspaceDialog" aria-labelledby="workspaceTitle">
 <div class="dialogTitle"><h2 id="workspaceTitle">Save / load project</h2><button id="workspaceClose">Close</button></div>

@@ -29,6 +29,7 @@ export { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera.js";
 export { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
 export { Ray } from "@babylonjs/core/Culling/ray.js";
 export { Light } from "@babylonjs/core/Lights/light.js";
+export { SpotLight } from "@babylonjs/core/Lights/spotLight.js";
 export { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 export { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
 export { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";

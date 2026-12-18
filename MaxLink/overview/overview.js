@@ -27,6 +27,10 @@ function gallery(id,images,suffix=""){
 }
 gallery("revision",revisions,"?blueprint=6f97e3a3fd");
 gallery("designShot",designs);
+gallery("sheetShot",{
+ "sheet-plan":["Ground floor plan of Blueprint House with porch dimensions","The chain below the front porch shows each span and the total distance."],
+ "sheet-elevation":["Right elevation of Blueprint House with dimension lines and a title block","The right elevation shows the bay window, porch and garage doors."]
+});
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
  const enter=new IntersectionObserver((entries,observer)=>{
   for(const {target,isIntersecting} of entries){

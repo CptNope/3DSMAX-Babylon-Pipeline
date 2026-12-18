@@ -773,6 +773,19 @@ const sceneObjects=(()=>{
     function assemblies(){
         return rows.map(row=>[...row.whole.map(p=>p.mesh),...(row.overlays||[])]);
     }
+    // The editable object's local up axis follows its rotation and scale.
+    const fixtureNames=()=>rows.filter(r=>!entry(r).deleted&&
+        /(?:^|[ _·-])(?:light\d*|lamps?|pendant|sconce|lantern|downlight|spotlight|chandelier|ceiling fan)(?:\d*|s)(?:$|[ _·-])/i.test(r.name)).map(r=>r.name);
+    function fixture(name){
+        const row=rows.find(r=>r.name===name);
+        if(!row||entry(row).deleted)return null;
+        const e=entry(row),height=row.size.y;
+        const down=/^Light[12] Lamp|downlight|pendant|ceiling fan|spotlight/i.test(name);
+        const y=down?-.045:height*(/lamp/i.test(name)&&!/^Outdoor/i.test(name) ? .8 : .52);
+        const point=V.FromArray(e.at).add(new V(0,y*e.scale,0).applyRotationQuaternion(rotation(e)));
+        const visible=[...row.whole.map(p=>p.mesh),...(row.overlays||[])].some(m=>m.isEnabled()&&m.isVisible)||row.parts.length>0;
+        return {point,down,visible};
+    }
     function surface(hit){
         const m=hit.pickedMesh,overlay=extras.get(m);
         const vertex=m.getIndices()?.[hit.faceId*3]??hit.faceId*3;
@@ -790,6 +803,6 @@ const sceneObjects=(()=>{
         change(new Map(edits).set(name,{...e,finishes}),false,null,"Finish · "+name);
     }
     const partFinish=({name,i})=>edits.get(name)?.finishes?.[i]??-1;
-    return {surface,partFinish,paintPart,snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
+    return {fixtureNames,fixture,surface,partFinish,paintPart,snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
         refresh:()=>{if(activeTab())update();else{detach();if(editor.active())tree();}},cancel:()=>{tap=null;move=false;detach();}};
 })();

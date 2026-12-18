@@ -88,33 +88,128 @@ const reviewTools=(()=>{
             clamp(t<=66?99.47*Math.log(t)-161.12:288.12*(t-60)**-.0755),
             t>=66?1:clamp(138.52*Math.log(t-10)-305.04)).toLinearSpace();
     }
+    const beamDefaults={beam:40,soft:25,tilt:0,pan:0};
+    const rad=Math.PI/180;
+    const direction=s=>new V(Math.sin(s.pan*rad)*Math.sin(s.tilt*rad),-Math.cos(s.tilt*rad),-Math.cos(s.pan*rad)*Math.sin(s.tilt*rad));
+    const ceilingName=n=>n.replace(/^Light([12]) Lamp/,"Level $1 downlight").replace(/([a-z])([A-Z])/g,"$1 $2");
+    const available=()=>lights.filter(s=>s.on).length<2;
+    let bindings=[],guideKey="";
     function relight(){
-        while(lamps.length>lights.length)lamps.pop().dispose();
-        lights.forEach((s,i)=>{
-            const l=lamps[i]??(lamps[i]=new B.PointLight("Review light "+(i+1),V.Zero(),scene));
+        // Leave two slots on the four-light material for sun and sky.
+        bindings=lights.filter(s=>s.on);
+        while(lamps.length>bindings.length)lamps.pop().dispose();
+        bindings.forEach((s,i)=>{
+            const spot=s.type==="spot";
+            if(lamps[i]&&spot!==(lamps[i] instanceof B.SpotLight)){
+                lamps[i].dispose();lamps[i]=null;
+            }
+            const title="Review light "+(i+1);
+            const l=lamps[i]??(lamps[i]=spot?new B.SpotLight(title,V.Zero(),direction(s),s.beam*rad,1,scene):
+                new B.PointLight(title,V.Zero(),scene));
             l.position.copyFromFloats(...s.xyz);
             l.intensityMode=B.Light.INTENSITYMODE_LUMINOUSPOWER;
-            l.falloffType=B.Light.FALLOFF_PHYSICAL;
+            l.falloffType=spot?B.Light.FALLOFF_GLTF:B.Light.FALLOFF_PHYSICAL;
+            if(spot){
+                l.direction.copyFrom(direction(s));l.angle=s.beam*rad;l.innerAngle=l.angle*(1-s.soft/100);
+            }
             l.diffuse=temperature(s.k);l.specular.copyFrom(l.diffuse);
-            l.intensity=s.on?s.power:0;l.radius=s.radius/100;
+            l.intensity=s.power;l.radius=s.radius/100;
         });
+        guideKey="";followFixtures();
         visual.invalidate();
         if(typeof optics!=="undefined")optics.invalidate();
+    }
+    function followFixtures(){
+        for(let i=0;i<bindings.length;i++){
+            const s=bindings[i];
+            if(!s.fixture)continue;
+            const f=sceneObjects.fixture(s.fixture),l=lamps[i];
+            const power=f?.visible?s.power:0;
+            if(power!==l.intensity)l.intensity=power;
+            if(f&&!f.point.equalsWithEpsilon(l.position,1e-5)){
+                l.position.copyFrom(f.point);s.xyz=f.point.asArray();
+                if(typeof optics!=="undefined")optics.invalidate();
+            }
+        }
+    }
+    function drawGuide(){
+        const layer=$("beamPreview"),s=lights[selection];
+        const enabled=activeTool==="editLights"&&s?.on&&s.type==="spot"&&$("beamGuide").checked&&!navigating;
+        layer.hidden=!enabled;if(!enabled)return;
+        const mat=scene.getTransformMatrix(),w=canvas.clientWidth,h=canvas.clientHeight;
+        const key=[w,h,...mat.m,...s.xyz,selection,s.tilt,s.pan,s.beam,s.soft].join(",");
+        if(guideKey===key)return;
+        guideKey=key;layer.width=w;layer.height=h;
+        const pen=layer.getContext("2d"),vp=new B.Viewport(0,0,w,h);
+        const origin=V.FromArray(s.xyz),axis=direction(s),end=origin.add(axis.scale(1.5));
+        const u=V.Cross(axis,Math.abs(axis.y)>.95?V.Right():V.Up()).normalize(),v=V.Cross(u,axis);
+        const project=p=>V.Project(p,B.Matrix.IdentityReadOnly,mat,vp);
+        const a=project(origin);
+        function segment(p,q){
+            if(p.z<0||p.z>1||q.z<0||q.z>1)return;
+            pen.moveTo(p.x,p.y);pen.lineTo(q.x,q.y);
+        }
+        for(const inner of [false,true]){
+            const radius=1.5*Math.tan(.5*s.beam*rad*(inner?1-s.soft/100:1));
+            pen.beginPath();pen.setLineDash(inner?[4,4]:[]);
+            let last;
+            for(let i=0;i<=64;i++){
+                const t=i*Math.PI/32,p=project(end.add(u.scale(Math.cos(t)*radius)).add(v.scale(Math.sin(t)*radius)));
+                if(last)segment(last,p);
+                if(!inner&&i%16===0)segment(a,p);
+                last=p;
+            }
+            pen.lineWidth=3;pen.strokeStyle="#162b32aa";pen.stroke();
+            pen.lineWidth=1.4;pen.strokeStyle="#ffdc8a";pen.stroke();
+        }
+    }
+    function pickFixture(name){
+        const f=sceneObjects.fixture(name);
+        if(!f||!f.visible)return hint("Show the fixture layer first.");
+        const existing=lights.findIndex(s=>s.fixture===name);
+        if(existing>=0)selection=existing;
+        else{
+            if(lights.length>=80)return hint("Remove a saved light before adding another.");
+            checkpoint("Select fixture");selection=lights.length;
+            lights.push({fixture:name,xyz:f.point.asArray(),k:3000,power:150,radius:6,on:available(),
+                type:f.down?"spot":"point",...beamDefaults});
+        }
+        armed="";fold(false);relight();lightControls();
     }
     function restoreLights(s){
         ({lights,selection}=structuredClone(s));armed="";relight();lightControls();
     }
     function lightControls(){
         const light=lights[selection],select=$("lightChoice");
-        select.replaceChildren(...lights.map((l,i)=>new Option("Light "+(i+1)+(l.on?"":" · off"),i)));
+        select.replaceChildren(...lights.map((l,i)=>new Option((l.fixture?ceilingName(l.fixture):"Light "+(i+1))+(l.on?"":" · off"),i)));
+        const fixtures=$("fixtureSelect");
+        if(!fixtures.options.length){
+            const names=sceneObjects.fixtureNames();
+            fixtures.add(new Option("Fixtures ("+names.length+")",""));
+            for(const name of names)fixtures.add(new Option(ceilingName(name),name));
+            $("fixtureRow").hidden=!names.length;
+        }
+        fixtures.value=light?.fixture||"";
         if(!light)select.add(new Option("No lights",""));
         select.selectedIndex=selection;select.disabled=lights.length<2;
-        $("lightAdd").disabled=lights.length>=2;
+        $("lightAdd").disabled=!available()||lights.length>=80;
         $("lightMove").disabled=!light;$("lightFields").hidden=!light;
-        for(const id of ["lightMove","lightAdd"])$(id).setAttribute("aria-pressed",String(armed===id));
-        hint(armed?"Tap a surface. The light sits 30 cm in front of it.":!light?"Choose Place, then tap a surface.":
-            "Position in metres. Y is height. Radius softens highlights. Two lights per scene.");
+        for(const id of ["lightMove","lightAdd","fixturePick","lampAim"])$(id).setAttribute("aria-pressed",String(armed===id));
+        hint(armed==="fixturePick"?"Tap a fixture in the model.":armed==="lampAim"?"Tap a surface to aim the spotlight.":
+            armed?"Tap a surface to place a free light.":!light?"Choose a fixture or tap to place a free light.":
+            !light.on&&!available()?"Two lights are on. Switch one off to preview this one.":
+            "Live preview · "+bindings.length+" of 2 on. Baked light stays in place.");
         if(!light)return;
+        const spot=light.type==="spot";
+        $("lampType").value=spot?"spot":"point";
+        $("beamFields").hidden=$("lampAim").hidden=!spot;
+        $("lightXYZ").hidden=!!light.fixture;
+        $("lampAnchor").hidden=!light.fixture;
+        $("lampAnchor").textContent=light.fixture?"Linked to "+ceilingName(light.fixture)+". Move detaches the light.":"";
+        $("lightToggle").disabled=!light.on&&!available();
+        if(spot)for(const [id,key] of [["lampBeam","beam"],["lampSoft","soft"],["lampPan","pan"],["lampTilt","tilt"]]){
+            $(id).value=light[key];$(id).nextElementSibling.textContent=light[key]+(key==="soft"?"%":"°");
+        }
         for(const [id,value,unit] of [["lampPower",light.power," lm"],["lampKelvin",light.k," K"],["lampRadius",light.radius," cm"]]){
             $(id).value=value;$(id).nextElementSibling.textContent=value+unit;
         }
@@ -122,28 +217,49 @@ const reviewTools=(()=>{
         $("lightToggle").textContent=light.on?"Switch off":"Switch on";
     }
     function placeLight(hit){
+        if(armed==="fixturePick"){
+            const name=sceneObjects.surface(hit)?.name;
+            if(!name||!sceneObjects.fixtureNames().includes(name))return hint("Select a named light, pendant, fan or lamp.");
+            return pickFixture(name);
+        }
+        if(armed==="lampAim"){
+            const s=lights[selection],d=hit.pickedPoint.subtract(V.FromArray(s.xyz));
+            if(d.length()<.02)return hint("Pick a target farther from the source.");
+            checkpoint("Aim spotlight");d.normalize();
+            s.tilt=Math.round(Math.acos(Math.max(-1,Math.min(1,-d.y)))/rad);s.pan=Math.round(Math.atan2(d.x,-d.z)/rad);
+            armed="";fold(false);relight();lightControls();return;
+        }
         const n=hit.getNormal(true,true);
         if(!n)return hint("Choose a solid surface.");
         if(V.Dot(n,scene.activeCamera.position.subtract(hit.pickedPoint))<0)n.scaleInPlace(-1);
         const xyz=hit.pickedPoint.add(n.scale(.3)).asArray().map(v=>Number(v.toFixed(2)));
-        if(armed==="lightAdd"&&lights.length<2){
+        if(armed==="lightAdd"&&available()&&lights.length<80){
             checkpoint("Place light");selection=lights.length;
             lights.push({xyz,k:3200,power:125,radius:12,on:true});
         }else if(armed==="lightMove"&&lights[selection]){
-            checkpoint("Move light");lights[selection].xyz=xyz;
+            checkpoint("Move light");delete lights[selection].fixture;lights[selection].xyz=xyz;
         }
         armed="";fold(false);relight();lightControls();
     }
     function initLights(){
         $("lightChoice").onchange=e=>{selection=Number(e.target.value);armed="";lightControls();};
-        for(const id of ["lightAdd","lightMove"])$(id).onclick=()=>{armed=armed===id?"":id;lightControls();if(armed&&compact())fold(true);};
+        scene.onBeforeRenderObservable.add(followFixtures);
+        scene.onAfterRenderObservable.add(drawGuide);
+        $("fixtureSelect").onchange=e=>{if(e.target.value)pickFixture(e.target.value);};
+        $("lampType").onchange=e=>{
+            const s=lights[selection];
+            checkpoint("Change light type");s.type=e.target.value;
+            if(!s.beam)Object.assign(s,beamDefaults);
+            armed="";relight();lightControls();
+        };
+        for(const id of ["lightAdd","lightMove","fixturePick","lampAim"])$(id).onclick=()=>{armed=armed===id?"":id;lightControls();if(armed&&compact())fold(true);};
         $("lightToggle").onclick=()=>{
             checkpoint("Switch light");const s=lights[selection];s.on=!s.on;relight();lightControls();
         };
         $("lightDelete").onclick=()=>{
             checkpoint("Remove light");lights.splice(selection,1);selection=0;armed="";relight();lightControls();
         };
-        for(const [id,key] of [["lampPower","power"],["lampKelvin","k"],["lampRadius","radius"]]){
+        for(const [id,key] of [["lampPower","power"],["lampKelvin","k"],["lampRadius","radius"],["lampBeam","beam"],["lampSoft","soft"],["lampPan","pan"],["lampTilt","tilt"]]){
             const el=$(id);
             let initial;
             el.oninput=()=>{
@@ -252,9 +368,10 @@ const reviewTools=(()=>{
     }
 
     const tips={
+        drawings:["Drawings","Choose Drawings for orthographic plans and elevations. Start a chain, tap the reference points along one axis, then choose Place line and tap the margin. Print at 100% or save the SVG."],
         designs:["Compare designs","Choose Compare to save the current scene as Before. Make changes, return to Compare and save a new option. Open Client review to pin a comment or record a decision on the saved proposal."],
         pickFinish:["Pick a material","Tap a surface. Choose This part only to override one editable piece, or Shared material to update all its uses. A shared choice keeps finishes enabled. Select Original finish to remove it."],
-        editLights:["Light the scene","Choose Place or Move, then tap a visible surface. Use X, Y and Z for precise placement in metres. Lower Kelvin values give warmer light. Radius changes specular highlights. Added lights do not cast shadows or rebake the scene."],
+        editLights:["Light the scene","Pick a named fixture or place a free light. Choose Spotlight and aim at a surface. Tilt starts straight down. Beam is the full cone angle. Soft edge controls the transition between the guide rings. Two lights can be on at once. Choose Place or Move, then tap a visible surface. Use X, Y and Z for precise placement in metres. Lower Kelvin values give warmer light. Radius changes specular highlights. Added lights do not cast shadows or rebake the scene."],
         isolate:["See inside","Hide the roof or furniture, or use Solo to inspect a layer. Blueprint also offers floor and room cuts. These affect the view only. Exit the cut before walking."],
         measure:["Measure","Pick two points for distance or trace a path. Area closes a polygon automatically. Use Plan or Section for a planar survey. In 3D, area projects onto the horizontal plane. Geometry snaps to nearby vertices and edges. Keep stores the result with this project."],
         plan:["Plan","Pick a floor, then drag to pan or pinch to zoom. Tap an open floor to start walking. Choose Measure to draw instead."],
@@ -298,15 +415,25 @@ const reviewTools=(()=>{
             $("pickedName").textContent="Pick a surface";
             hint("Click or tap a finish in the model.");
         }
-        if(id==="editLights"&&!lights.length)armed="lightAdd";
+        if(id==="editLights"){
+            $("fixtureSelect").replaceChildren();
+            if(!lights.length)armed="lightAdd";
+        }
         sync();
     }
-    const snapshot=()=>({lights:structuredClone(lights),zone,dimensions:inspection.saved()});
+    function snapshot(){
+        const sheets=drawings.snapshot();
+        return {lights:structuredClone(lights),zone,dimensions:inspection.saved(),...(sheets?{sheets}:{})};
+    }
     function validate(s){
         if(s===undefined)return;
+        drawings.validate(s?.sheets);
         const xyz=v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e6);
         const range=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi;
-        if(!s||!Array.isArray(s.lights)||s.lights.length>2||!s.lights.every(l=>l&&xyz(l.xyz)&&
+        if(!s||!Array.isArray(s.lights)||s.lights.length>80||s.lights.filter(l=>l?.on).length>2||!s.lights.every(l=>l&&xyz(l.xyz)&&
+            (l.fixture===undefined||typeof l.fixture==="string"&&l.fixture.length<=300)&&
+            (l.type===undefined||l.type==="point"||l.type==="spot")&&
+            (l.type!=="spot"&&l.beam===undefined||range(l.beam,5,120)&&range(l.soft,0,95)&&range(l.pan,-180,180)&&range(l.tilt,0,180))&&
             range(l.power,0,3200)&&range(l.k,2000,8000)&&range(l.radius,1,60)&&typeof l.on==="boolean")||
             !(s.zone===""||building()&&zones.has(s.zone))||!Array.isArray(s.dimensions)||s.dimensions.length>50||
             !s.dimensions.every(d=>d&&["distance","path","area"].includes(d.type)&&["m","ft","in","mm"].includes(d.units)&&
@@ -315,7 +442,7 @@ const reviewTools=(()=>{
     }
     function restore(s){
         close();crop("",false);restoreLights({lights:s?.lights||[],selection:0});
-        inspection.restoreSaved(s?.dimensions||[]);
+        inspection.restoreSaved(s?.dimensions||[]);drawings.restore(s?.sheets);
         if(s?.zone)crop(s.zone,false);
     }
     function loaded(){restore();}
@@ -331,6 +458,7 @@ const reviewTools=(()=>{
         }else if(tool==="designs")alternatives.open();
         else if(tool==="material")open("pickFinish");
         else if(tool==="lights")open("editLights");
+        else if(tool==="drawings")drawings.open();
         else if(tool==="visibility"){
             open("isolate");
             const room=args.get("zone");

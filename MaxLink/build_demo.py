@@ -13,7 +13,7 @@ import example
 from sample_finishes import finishes,table_maps
 
 ASSETS = bridge.RUNTIME
-VENDOR = ("engine-13.js", "library.glb", "Babylon-LICENSE.md", "NOTICE.md",
+VENDOR = ("engine-14.js", "library.glb", "Babylon-LICENSE.md", "NOTICE.md",
           "Plex-LICENSE.txt", "ibm-plex-sans-latin-400-normal.woff2", "ibm-plex-sans-latin-600-normal.woff2")
 VENDOR += ("collection.txt",)
 VENDOR += tuple(key+ext for key in "sofa dining coffee planter lamp vase books bowl hedge bush".split()
@@ -25,7 +25,7 @@ VENDOR += tuple(key+ext for key in "oak planks linen marble brick turf".split()
 OVERVIEW = ("index.html", "overview.css", "overview.js", "approach.jpg", "living.jpg",
             "kitchen.jpg", "nook.jpg", "site.jpg", "bedroom.jpg", "before.jpg", "changes.jpg", "after.jpg",
             "garage.jpg", "primary.jpg", "bath.jpg",
-            "plan.jpg", "designs.jpg", "side-by-side.jpg", "client-review.jpg", "room-cut.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
+            "sheet-plan.jpg", "sheet-elevation.jpg", "plan.jpg", "designs.jpg", "side-by-side.jpg", "client-review.jpg", "room-cut.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
 
 
 def publish_overview(destination):

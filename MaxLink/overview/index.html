@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#142b31">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="overview.css?review=designs1">
-<script defer src="overview.js?review=designs1"></script>
+<script defer src="overview.js?review=drawings"></script>
 </head>
 <body id="top">
 <a class="skip" href="#workflow">Skip to the workflow</a>
@@ -170,6 +170,22 @@
   </div>
   <img loading="lazy" class="screen" src="plan.jpg?review=designs1" width="1320" height="850" alt="Blueprint House in plan with a saved area measurement and grid snapping">
  </div>
+ <div class="comparison" id="sheets">
+  <div class="story">
+   <h3>Plans and elevations</h3>
+   <p>Open <strong>Drawings</strong> to cut a floor plan or view the house from four sides. Pick reference points to dimension each span and the overall length. Save the sheet as an SVG or print selected views together.</p>
+   <p>Choose metric or imperial units and print at 100%. Check the scale bar and confirm dimensions against the source model before building.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=drawings">Open the drawing workspace</a>
+  </div>
+  <figure>
+   <div class="toggle" role="group" aria-label="Drawing examples" hidden>
+    <button type="button" data-image="sheet-plan" aria-pressed="true">Floor plan</button>
+    <button type="button" data-image="sheet-elevation" aria-pressed="false">Elevation</button>
+   </div>
+   <img class="screen" id="sheetShot" loading="lazy" src="sheet-plan.jpg" width="1440" height="980" alt="Ground floor plan of Blueprint House with porch dimensions">
+   <figcaption aria-live="polite">The chain below the front porch shows each span and the total distance.</figcaption>
+  </figure>
+ </div>
  <div class="topic">
   <h3>Finishes and furniture</h3>
   <div>
@@ -188,8 +204,8 @@
  <div class="topic">
   <h3>Sun and lighting</h3>
   <div>
-   <p>Tap a surface to place a light. Change its position, brightness, color temperature and radius. Add a second light to compare the pair. These preview lights do not cast shadows or change the baked lighting.</p>
-   <a class="out" href="../blueprint/tour/#view=2&amp;tool=lights">Place a light in the living room</a>
+   <p>Choose one of 51 named fixtures or tap a surface to place a light. Choose Spotlight and aim at a surface. Set the beam angle and soften its edge, then adjust brightness, color temperature and radius. Preview two live lights at once. These preview lights do not cast shadows or change the baked lighting.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=lights">Edit the living room lights</a>
    <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
    <p>Blueprint House combines daylight and evening bakes with live lighting. Studio and Cinematic start with the sun at 157.5° clockwise from north, 40° above the horizon. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
    <p>Open <strong>MaxLink render</strong> and choose <strong>Cinematic</strong> on desktop. In the dining room, move the sun to watch window shadows cross the table and floor. You can also use the last Sun Study position. Blueprint estimates two bounces of light from the sun, sky and fixtures. The second bounce takes into account which way each surface faces.</p>

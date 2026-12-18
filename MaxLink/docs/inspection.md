@@ -9,10 +9,28 @@ The tools use the exported GLB in the local preview and on a hosted website. **D
 ## Try a design change
 
 - **Material** samples a surface in the model. Change **This part only** on an editable piece or choose **Shared material** to update every use of that finish. Individual overrides win. Choose **Original finish** in the same scope to clear the override. Textured finishes need UV coordinates.
-- **Lights** lets you place up to two point lights. Tap a surface to place the first 30 cm from it. Use **Move** to reposition it, or enter world coordinates in metres. Y is height. Compare warm and cool bulbs by changing Kelvin, adjust flux in lumens and use radius to soften highlights. These previews do not add shadows or change baked lighting.
+- **Lights** lets you select a fixture or place a free point light or spotlight. Tap a surface to place the first 30 cm from it. Use **Move** to reposition it, or enter world coordinates in metres. Y is height. Compare warm and cool bulbs by changing Kelvin, adjust flux in lumens and use radius to soften highlights. These previews do not add shadows or change baked lighting.
 - **Visibility** can hide groups, isolate a layer with **Solo**, or restore everything with **Show all**. Groups depend on the export. Blueprint includes approximate room and storey cuts. Cut planes affect the image only. Leave the cut to walk through the building.
 - **?** opens help for the current tool. Use Undo and Redo or Ctrl/Command + Z and Ctrl/Command + Shift + Z for project edits including finishes, lights, layers, kept measurements, objects, notes, views and camera sequence edits. While drawing a measurement, undo works on the current points first. Plan, Section and Explode also have temporary adjustment histories that clear when you leave the tool. Navigation and loading a project are outside this history.
 - Save a project to keep your added lights, measurements and visibility settings. The review controls do not edit the source Max scene.
+
+## Aim a fixture
+
+Open **Lights**. Choose a fixture from the list or select **Pick fixture** and tap the fitting. Blueprint exposes 51 named fittings, including ceiling fans with lights. In other static exports the list uses editable object names such as Lamp, Light, Pendant, Downlight or Sconce. The preview source starts at an estimated emitter position based on object bounds. It follows the fitting when it moves. **Move** detaches the source from the fitting. Removing a light removes its preview and leaves the fixture geometry intact.
+
+Choose **Spotlight** and tap **Aim at surface** to pick a target. Pan rotates around the vertical axis, and tilt starts straight down. The beam slider sets the full outer angle from 5° to 120°. Soft edge sets the transition from the dotted inner ring to the outer edge. The guide extends 1.5 metres for reference. Light continues beyond it. The guide is excluded from image and video exports.
+
+Two live preview lights can be on at once alongside the sky and sun. Additional selected fixtures start switched off. Switch a light off before enabling another. Save a project to retain up to 80 preview sources with their settings. Existing emission, baked light and indirect lighting are separate.
+
+## Dimension and print drawings
+
+Open **Drawings** for an orthographic sheet of the current model. Choose a floor and cut height or front, rear, left or right elevation. Front looks toward negative Z. Toggle site and furnishings for supported exports. Blueprint excludes site objects and loose furniture by default. The current layer visibility also applies. Use the zoom buttons or scroll, then drag to pan.
+
+1. Set the paper, orientation, scale, units and project title. Fit selects a scale that leaves room for dimensions.
+2. Select horizontal or vertical and choose **New chain**. Pick at least two reference points. Linework snap uses plan intersections and visible projected edges. Grid uses 10 cm world increments. Choose **Place line** and tap beside the model to locate the chain. Three or more points also show the overall span. Choose **Overall dimensions** for the visible horizontal and vertical extents.
+3. Undo or redo a chain on the sheet, or remove it from the list. Save your MaxLink project to keep the drawing settings and chains. Manual references stay at their original coordinates when geometry changes.
+4. **Print / PDF** prints one sheet. **Print set** accepts up to 12 selected floors and elevations. Blueprint presets both occupied floors and four elevations. In Chrome choose the matching paper, actual size (100%), no margins and no headers or footers. If the print driver forces one orientation, print portrait and landscape groups separately. Check the scale bar before relying on a printed size.
+5. **Save SVG** exports a self-contained sheet. Dimensions, text, borders and plan cut strokes are vectors. Hidden-line surfaces use an embedded raster. These are review drawings derived from exported geometry. Skeletal meshes and thin instances are omitted. Verify dimensions against the source model and drawings before construction.
 
 ## Compare designs and collect feedback
 
