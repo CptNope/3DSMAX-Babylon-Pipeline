@@ -83,7 +83,29 @@ After building the static site, use Blender 4.2 with the bundled glTF importer. 
 blender --background --factory-startup --threads 8 --python-exit-code 1 --python blueprint/still.py -- ../pages-output/blueprint/tour ../living.png --view 2 --width 1920 --samples 64
 ```
 
-Add `--architectural` for at least 3840 px and 128 path-traced samples. Add `--gpu` to request OptiX on compatible NVIDIA hardware. Blender runs this job in the current background session and uses the CPU when no OptiX device is detected. The renderer separates overlapping cabinet and casing faces by 0.15 mm on its temporary copy to avoid black seams in Cycles. Set `--aperture 4 --shutter 60 --iso 200` to use the default exposure offsets. The shutter argument is the denominator in seconds. The command uses the saved GLB, a measured camera (0–12), AgX, a physical sky and 48 practical lights. Add `--evening` for the twilight setup. It renders the published model, excluding unsaved browser edits. The daylight and evening lightmaps used for walking are bypassed. Preserve [credits and terms](credits.txt) when sharing this adaptation.
+Add `--architectural` for at least 3840 px and 128 path-traced samples. Add `--gpu` to request OptiX on compatible NVIDIA hardware. Blender runs this job in the current background session and uses the CPU when no OptiX device is detected. The renderer separates overlapping cabinet and casing faces by 0.15 mm on its temporary copy to avoid black seams in Cycles. Set `--aperture 4 --shutter 60 --iso 200` to use the default exposure offsets. The shutter argument is the denominator in seconds. The renderer reads the published GLB and one measured camera (0–12). It bypasses the walking lightmaps and excludes unsaved browser edits. Preserve [credits and terms](credits.txt) when sharing this adaptation.
+
+### Camera survey
+
+Render the 13 measured cameras and a second aerial at blue hour with one command from MaxLink. This writes 14 separate 1600 × 1000 PNGs at 48 samples, one Blender job at a time. Use a new destination for each run. If a frame already exists the batch stops before launching Blender.
+
+```powershell
+python blueprint/survey.py ../pages-output/blueprint/tour ../camera-review --gpu
+```
+
+Use `--blender "C:\Program Files\Blender Foundation\Blender 4.2\blender.exe"` if Blender is outside PATH. The batch accepts `--architectural` and `--site-only` too. It uses f/4, 1/60 second and ISO 200 for orbit cameras or 260 for walk cameras. For example, reproduce the porch using the single-still command above with `--view 1 --iso 260 --evening --width 1600 --samples 48`.
+
+| Cameras | Setup |
+| --- | --- |
+| 0, 1, 8, 10 | Garden approach, covered porch, rear and front elevations at blue hour |
+| 2–7, 11, 12 | Daylight rooms and stair hall |
+| 9 | Site overview in daylight and at blue hour |
+
+**Projection.** Eye-level cameras keep their exported location and horizontal field of view. The lens shifts vertically to retain the center sightline with upright verticals. The aerial keeps its pitch. Pass `--perspective` to the single-still command to inspect the original pitch.
+
+**Light.** The daylight rig uses a south-southeast sun at 40° elevation and a Nishita sky. The `--evening` rig uses a procedural pink-to-blue gradient for the background, reflections and diffuse fill. Both include 48 practical lights. Disks below the bell shades illuminate the garage. The still renderer meters the porch outdoors and applies individual exposure offsets before the aperture, shutter and ISO adjustment. The numbers are tuned for the shareable reconstruction. The original V-Ray sky and color grading are not bundled.
+
+**Render-only changes.** Cycles adjusts the stair header joint, textiles, rug and lamp output on import. The distant tree line uses linked copies of the orchard meshes to soften the site boundary. These extra trees are illustrative. Choose `--site-only` for the surveyed planting alone. These changes leave the public GLB, navigation, head tracking and interactive lights intact. No V-Ray reference images are required for rendering.
 
 ## Asset library
 
