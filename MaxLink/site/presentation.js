@@ -374,6 +374,7 @@ const presentation=(()=>{
     }
     function loadLink(){
         if(!current?.static||navigating||film.running())return;
+        if(!busy){reviewTools.close();reviewTools.endZone();}
         audit.close();
         inspection.close();
         const args=new URLSearchParams(location.hash.slice(1));
@@ -483,6 +484,7 @@ const presentation=(()=>{
             if(e.key==="Escape"||["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowRight","ArrowLeft"].includes(e.code))stop();
         });
         window.addEventListener("hashchange",loadLink);
+        window.addEventListener("hashchange",()=>queueMicrotask(reviewTools.openLink));
     }
     function viewURL(){
             const url=new URL(location.href);

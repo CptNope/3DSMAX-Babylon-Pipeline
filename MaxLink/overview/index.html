@@ -134,17 +134,29 @@
   </figure>
  </div>
  <div class="topic">
+  <h3>Look inside a room</h3>
+  <div>
+   <p>Open <strong>Visibility</strong> to cut away the roof, hide the furniture or see a single layer with <strong>Solo</strong>. Blueprint also includes approximate cuts for both floors and six rooms. Choose <strong>Show all</strong> to return to the whole house.</p>
+   <p>Use the arrows to undo or redo edits. Choose <strong>?</strong> for help with the active tool. Save a project to keep lights, finishes, hidden layers and measurements together.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=visibility&amp;zone=Living+room">Open the living room cut</a>
+  </div>
+  <img loading="lazy" class="screen" src="room-cut.jpg" width="1320" height="850" alt="Cutaway of the furnished Blueprint living room with the layer controls open">
+ </div>
+ <div class="topic">
   <h3>Space and scale</h3>
   <div>
-   <p>Cut a plan at a chosen height, section the model along an axis or pull floors apart. Measure two points in meters or feet. Check dimensions against the source drawings before building.</p>
+   <p>Set a plan height, flip a section or pull floors apart. Measure a distance, trace a path or tap around a room to calculate its area. Snap to nearby geometry or a 10 cm grid. Choose <strong>Keep</strong> to save the result. Check dimensions against the source drawings before building.</p>
    <p>Switch design alternatives from the same camera. Pin a note to a surface and export the notes file for a teammate using the same revision.</p>
+   <a class="out" href="../blueprint/tour/#view=0&amp;tool=area">Measure an area in plan</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
   </div>
-  <img loading="lazy" class="screen" src="plan.jpg?blueprint=6f97e3a3fd" width="1220" height="800" alt="Ground floor plan of Blueprint House">
+  <img loading="lazy" class="screen" src="plan.jpg?review=area" width="1320" height="850" alt="Blueprint House in plan with a saved area measurement and grid snapping">
  </div>
  <div class="topic">
   <h3>Finishes and furniture</h3>
   <div>
+   <p>Choose <strong>Material</strong> and tap a surface. Try a new finish on just that part, or change every use of a shared material.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=material">Pick a finish in the living room</a>
    <p>The optional processor translates supported V-Ray materials into real-time finishes. It can recover color, relief and reflection maps, adjust tiling and convert glossiness to roughness. Clearcoat masks control where varnish appears and how sharp its highlights look. Fabric sheen maps carry the tint and softness of a highlight into the browser. It suggests matches by material name, color and roughness. Automatic fill is limited to eligible untextured surfaces with a strong match.</p>
    <p>Choose from 212 editable objects in the scene hierarchy. Move a garden plant, refinish an armchair or select one of the four garage door leaves. The SUV moves as one object. You can change the front and rear window tints separately from the body paint.</p>
    <p>Search 30 finishes, place objects from 51 Blueprint presets, or assign a local GLB in the 3ds Max plug-in. Export placement rules to reuse a layout when the model changes. Browser edits stay separate from the Max scene.</p>
@@ -158,6 +170,8 @@
  <div class="topic">
   <h3>Sun and lighting</h3>
   <div>
+   <p>Tap a surface to place a light. Change its position, brightness, color temperature and radius. Add a second light to compare the pair. These preview lights do not cast shadows or change the baked lighting.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=lights">Place a light in the living room</a>
    <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
    <p>Blueprint House combines daylight and evening bakes with live lighting. Studio and Cinematic start with the sun at 157.5° clockwise from north, 40° above the horizon. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
    <p>Open <strong>MaxLink render</strong> and choose <strong>Cinematic</strong> on desktop. In the dining room, move the sun to watch window shadows cross the table and floor. You can also use the last Sun Study position. Blueprint estimates two bounces of light from the sun, sky and fixtures. The second bounce takes into account which way each surface faces.</p>

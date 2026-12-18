@@ -402,6 +402,7 @@ async function poll(){
         if(data.hash!==current?.hash||data.revision!==current?.revision){
             busy=true;
             try{await load(data);}finally{busy=false;}
+            if(data.static)reviewTools.openLink();
         }else if(data.reportRevision!==current.reportRevision){
             current=data;paint(data,"Report updated");
             presentation.matchFinishes(data);library.refreshMatches();

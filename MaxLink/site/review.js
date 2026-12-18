@@ -318,6 +318,25 @@ const reviewTools=(()=>{
         if(s?.zone)crop(s.zone,false);
     }
     function loaded(){restore();}
+    // Open a review tool from a static walkthrough link without applying edits.
+    function openLink(){
+        if(!current?.static||busy||navigating||film.running()||editor.active()||client.presenting())return;
+        const args=new URLSearchParams(location.hash.slice(1)),tool=args.get("tool");
+        if(args.has("assets")||args.has("editor")||args.has("compare"))return;
+        if(tool==="area"){
+            $("planTool").click();$("measureTool").click();
+            $("dimensionMode").value="area";
+            $("dimensionMode").dispatchEvent(new Event("change"));
+        }else if(tool==="material")open("pickFinish");
+        else if(tool==="lights")open("editLights");
+        else if(tool==="visibility"){
+            open("isolate");
+            const room=args.get("zone");
+            if(building()&&zones.has(room)){
+                crop(room);sync();if(compact())fold(true);
+            }
+        }
+    }
     function initHistory(){
         const ids=["scheme","time","look","shade","lightPreset","sun","envLevel","envAngle","contact","glass","room","wire","ev","verticals","adapt","renderQuality","bearing","elevation","directSun","areaLevel","softness","manualPhoto","fstop","shutter","sensitivity","paneLight","bounceLevel","refine"].filter(id=>$(id));
         const read=()=>ids.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value);
@@ -395,7 +414,7 @@ const reviewTools=(()=>{
         });
         canvas.addEventListener("dblclick",e=>{if(activeTool)e.stopImmediatePropagation();},true);
     }
-    return {init,loaded,dialog,close,endZone,snapshot,restore,validate,layerEdit,sync};
+    return {init,loaded,openLink,dialog,close,endZone,snapshot,restore,validate,layerEdit,sync};
 })();
 
 // Survey geometry stays in world metres. Saved marks are independent of the
