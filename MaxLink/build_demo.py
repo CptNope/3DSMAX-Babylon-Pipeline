@@ -25,7 +25,7 @@ VENDOR += tuple(key+ext for key in "oak planks linen marble brick turf".split()
 OVERVIEW = ("index.html", "overview.css", "overview.js", "approach.jpg", "living.jpg",
             "kitchen.jpg", "nook.jpg", "site.jpg", "bedroom.jpg", "before.jpg", "changes.jpg", "after.jpg",
             "garage.jpg", "primary.jpg", "bath.jpg",
-            "plan.jpg", "room-cut.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
+            "plan.jpg", "designs.jpg", "room-cut.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
 
 
 def publish_overview(destination):

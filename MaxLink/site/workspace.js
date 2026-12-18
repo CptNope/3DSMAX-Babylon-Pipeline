@@ -177,5 +177,14 @@ const workspace=(()=>{
             await load(JSON.parse(await file.text()));
         }catch(err){say(err instanceof SyntaxError?"Invalid JSON. Choose a MaxLink project file.":err.message);}
     };
-    return {open,baked:(enabled=bake)=>bake=enabled};
+    function alternative(){
+        const data=capture(false);
+        validate(data);
+        return data;
+    }
+    function openAlternative(data){
+        open();
+        if(dialog.open)return load(structuredClone(data));
+    }
+    return {open,alternative,openAlternative,validate,baked:(enabled=bake)=>bake=enabled};
 })();

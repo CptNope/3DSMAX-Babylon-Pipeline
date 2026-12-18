@@ -14,6 +14,17 @@ The tools use the exported GLB in the local preview and on a hosted website. **D
 - **?** opens help for the current tool. Use Undo and Redo or Ctrl/Command + Z and Ctrl/Command + Shift + Z for project edits including finishes, lights, layers, kept measurements, objects, notes, views and camera sequence edits. While drawing a measurement, undo works on the current points first. Plan, Section and Explode also have temporary adjustment histories that clear when you leave the tool. Navigation and loading a project are outside this history.
 - Save a project to keep your added lights, measurements and visibility settings. The review controls do not edit the source Max scene.
 
+## Compare designs and collect feedback
+
+1. Frame the room and open **Compare**. Give the current scene a name and choose **Save option**. Return to the scene and change the furniture, finishes, visibility or lighting.
+2. Open **Compare** again. Pick a saved **Before** and leave **After** on **Current view**. If you moved, try **Match before camera**. Use the same viewport shape and camera settings for a precise match. Save your proposal under a new name.
+3. Compare the captures side by side or use **Wipe** to drag the dividing line when the camera matrices match. **Enlarge** hides the panel. **Swap views** changes which option is under review. Select a saved **After** and choose **Load in 3D** to resume editing it. Use **Undo load** in the project dialog to return.
+4. Open **Client review** together or choose **Download review**. The HTML file contains a blank form and the selected images. It includes both views even when the comparison is showing only the proposal. Choose **No comparison** under Before to omit the original. No scene file, existing feedback or private notes are embedded. Check the visible contents before sharing.
+5. In a browser, the reviewer enters a name and chooses **Place pin**, then taps the proposal and posts a comment. Replies, requests for changes, approvals and withdrawals are recorded in the history. An approval belongs to that saved After version. Saving another version starts a separate history. Names are self-reported and decisions are informal design feedback.
+6. The reviewer chooses **Download feedback** before closing the offline file and sends back the JSON. On the same model revision select that saved After option and choose **Import feedback**. Duplicate entries are ignored. Open **Client review** to see the pins and decisions.
+
+Saved options live in the current browser for this walkthrough and model revision. **Back up designs** downloads the selected versions, project settings, previews and their feedback in a private archive. **Restore archive** can reopen the pair on another device with the same scene. Existing versions are kept. Use **Import feedback** to merge comments. The regular **Project JSON** button exports just the editable configuration. Keep the original model available. Local HDR files must be reopened separately.
+
 ## Navigate a plan
 
 **Plan** looks straight down with an orthographic camera. Drag to pan. Pinch or scroll to zoom around your fingers or pointer. The **+** and **−** buttons zoom around the centre. **Fit** recentres the model below the controls. Enter a height between 0.01 and 2.50 m or drag the slider. **Reset** returns the cut to 1.20 m above the selected floor. Geometry below the cut remains visible, including lower storeys through voids.

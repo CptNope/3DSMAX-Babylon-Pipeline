@@ -14,7 +14,7 @@ STATE = BASE / "state"
 PORT = 8765
 RUNTIME=("index.html","viewer.js","immersive.js","presentation.js","inspection.js","review.js","study.js",
          "pins.js","textures.js","visual.js","render.js","film.js","client.js","audit.js","geometry.js",
-         "asset-rules.js","objects.js","library.js","editor.js","workspace.js","projects.js","style.css")
+         "asset-rules.js","objects.js","library.js","editor.js","workspace.js","alternatives.js","alternatives.css","projects.js","style.css")
 
 def inspect_model(file,report=None,geometry=None):
     size = file.stat().st_size

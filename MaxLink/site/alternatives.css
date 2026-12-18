@@ -1,0 +1,90 @@
+/* Also embedded in the standalone, image-only client review. */
+#designBoard{--line:#d9dede;--ink:#17272a;--muted:#536366;--accent:#006977;
+  color:var(--ink);background:white;font:14px/1.42 "IBM Plex Sans",system-ui,sans-serif;
+  width:min(1540px,97vw);max-width:none;height:min(94dvh,1050px);max-height:none;
+  border:0;border-radius:10px;padding:0;overflow:auto;overscroll-behavior:contain}
+#designBoard::backdrop{background:#111c20b8}
+#designBoard.portable{width:100%;height:100dvh;border-radius:0}
+#designBoard[open],#designBoard.portable{display:flex;flex-direction:column}
+#designBoard *,#designBoard{box-sizing:border-box}
+#designBoard [hidden]{display:none!important}
+#designBoard :is(div,p,h2,h3,b,span){overflow-wrap:anywhere}
+#designBoard :is(button,input,select,textarea){font:inherit;color:var(--ink);min-width:0;max-width:100%;margin:0}
+#designBoard :is(input,textarea,select){width:100%;padding:7px 9px;border:1px solid #bbc4c5;border-radius:6px;background:#fff;min-height:38px}
+#designBoard textarea{resize:vertical}
+#designBoard button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:white;
+  font-weight:600;border:1px solid var(--line);border-radius:6px;height:auto;min-height:36px;padding:6px 10px}
+#designBoard button:hover:not(:disabled),#designBoard button[aria-pressed=true]{background:#e4e9ea}
+#designBoard button.dbMain,#designBoard button.dbMain:hover{background:#17272a;color:white;border-color:#17272a}
+#designBoard button:disabled{cursor:default;opacity:.48}
+#designBoard :focus-visible{outline:3px solid #188795;outline-offset:2px}
+#designBoard :is(.dbMeta,p,small){font:inherit;color:var(--muted);font-size:13px;line-height:1.48;margin:0}
+#designBoard .dbTop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;border-bottom:1px solid var(--line)}
+#designBoard :is(h1,h2){white-space:normal;font-size:22px;font-weight:600;line-height:1.2;margin:2px 0 0;letter-spacing:-.025em}
+#designBoard .dbActions,#designBoard .dbModes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#designBoard .dbBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,26%)}
+#designBoard .dbVisual{display:grid;grid-template-rows:auto auto auto;align-content:safe center;gap:16px;padding:18px;min-height:0;min-width:0;overflow:auto;background:#eef1f1}
+#designBoard .dbModes{justify-content:center;grid-row:1}
+#designBoard .dbPhotos{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;align-content:center;gap:12px;min-height:min-content}
+#designBoard .dbPhotos.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#designBoard .dbCaption{text-align:center;grid-row:3}
+#designBoard .dbFrame{min-width:0;text-align:center}
+#designBoard .dbPicture{position:relative;display:inline-block;max-width:100%;vertical-align:top;line-height:0;user-select:none}
+#designBoard .dbPicture img{display:block;max-height:calc(94dvh - 285px);max-width:100%;height:auto;width:auto;pointer-events:none}
+#designBoard .dbPicture.wipe{touch-action:none;cursor:ew-resize}
+#designBoard .dbPicture .dbOverlay{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#designBoard .wipe:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:3px;background:white;box-shadow:0 0 0 1px #20323a55;pointer-events:none}
+#designBoard input[type=range]{display:block;max-width:520px;margin:auto;background:none;padding:0;border:0;accent-color:var(--accent);cursor:ew-resize}
+#designBoard .dbLegend{font-weight:600;padding-top:10px}
+#designBoard .dbPicture.marking{cursor:crosshair;outline:2px solid var(--accent)}
+#designBoard button.dbMarker{position:absolute;transform:translate(-50%,-50%);border-radius:50%;min-width:26px;height:26px;min-height:26px;
+  padding:0 4px;border:2px solid white;background:var(--accent);color:white;box-shadow:0 1px 4px #11282d66;line-height:1;z-index:1}
+#designBoard button.dbMarker:hover,#designBoard button.dbMarker.draft{background:#162728}
+#designBoard .dbPanel{padding:18px;display:flex;align-items:stretch;flex-direction:column;gap:10px;overflow:auto;min-width:0;border-left:1px solid var(--line)}
+#designBoard .dbPanel>*{flex-shrink:0}
+#designBoard .dbPanel label{display:grid;gap:5px;font-size:14px;margin:0;color:var(--muted)}
+#designBoard .dbGroup{padding-top:12px;display:grid;gap:8px;border-top:1px solid var(--line)}
+#designBoard .dbHeading,#designBoard h3{font-size:17px;font-weight:600;margin:0;line-height:1.3}
+#designBoard .dbStatus{color:var(--accent);font-weight:600}
+#designBoard #dbAction{flex:1;min-width:138px}
+#designBoard .dbEntry{padding:12px 0;border-top:1px solid var(--line)}
+#designBoard .dbEntry small{display:block;margin:3px 0}
+#designBoard .dbEntry p{font:inherit;color:var(--ink);white-space:pre-wrap}
+#designBoard .dbEntry button{min-height:32px;padding:3px 7px;margin:6px 5px 0 0;font-size:13px}
+#designBoard .dbKind{margin-left:9px;color:var(--accent)}
+#designBoard #dbNotice:not(:empty){color:var(--accent)}
+#designBoard .dbLoading{margin:auto;padding:28px;font-size:16px}
+@media(max-width:1020px){
+ #designBoard .dbPhotos.pair{grid-template-columns:minmax(0,1fr);align-content:start}
+ #designBoard .pair .dbPicture img{max-height:max(175px,calc(45dvh - 130px))}
+}
+@media(max-width:780px),(max-height:520px){
+ #designBoard{width:100%;height:100dvh;border-radius:0}
+ #designBoard .dbTop{flex-wrap:wrap;padding:12px 16px;gap:9px}
+ #designBoard :is(h1,h2){font-size:19px}
+ #designBoard .dbBody{display:block}
+ #designBoard .dbVisual{padding:16px;gap:10px;overflow:visible}
+ #designBoard .dbPhotos.pair{grid-template-columns:minmax(0,1fr)}
+ #designBoard .dbPicture img,#designBoard .pair .dbPicture img{max-height:54dvh}
+ #designBoard .dbPanel{overflow:visible;border:0;padding:16px}
+ #designBoard button{min-height:40px;padding:6px 8px;font-size:13px}
+ #designBoard :is(input,select,textarea){font-size:16px}
+}
+@media(max-width:500px){
+ #tools #reviewRow #designTool svg{display:none}
+ #tools #reviewRow button{font-size:12px;padding-inline:3px}
+ #tools #reviewRow :is(#reviewUndo,#reviewRedo,#toolHelp){min-width:29px}
+}
+@media(max-width:365px){
+ #tools #reviewRow button{font-size:11px;padding-inline:2px}
+ #tools #reviewRow #reviewUndo,#tools #reviewRow #reviewRedo,#tools #reviewRow #toolHelp{min-width:26px}
+}
+#designBoard.enlarged .dbPanel{display:none}
+#designBoard.enlarged .dbBody{grid-template-columns:minmax(0,1fr)}
+#designBoard.enlarged .dbFrame img{max-height:calc(94dvh - 230px)}
+#designBoard .dbModes button:last-child{margin-left:8px;background:transparent;border-color:#c0cbcc}
+@media(max-width:500px){
+ #designBoard .dbModes{gap:3px}
+ #designBoard .dbModes button{padding-inline:5px}
+ #designBoard .dbModes button:last-child{margin-left:0}
+}

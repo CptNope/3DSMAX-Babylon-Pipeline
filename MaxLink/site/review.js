@@ -252,6 +252,7 @@ const reviewTools=(()=>{
     }
 
     const tips={
+        designs:["Compare designs","Choose Compare to save the current scene as Before. Make changes, return to Compare and save a new option. Open Client review to pin a comment or record a decision on the saved proposal."],
         pickFinish:["Pick a material","Tap a surface. Choose This part only to override one editable piece, or Shared material to update all its uses. A shared choice keeps finishes enabled. Select Original finish to remove it."],
         editLights:["Light the scene","Choose Place or Move, then tap a visible surface. Use X, Y and Z for precise placement in metres. Lower Kelvin values give warmer light. Radius changes specular highlights. Added lights do not cast shadows or rebake the scene."],
         isolate:["See inside","Hide the roof or furniture, or use Solo to inspect a layer. Blueprint also offers floor and room cuts. These affect the view only. Exit the cut before walking."],
@@ -327,7 +328,8 @@ const reviewTools=(()=>{
             $("planTool").click();$("measureTool").click();
             $("dimensionMode").value="area";
             $("dimensionMode").dispatchEvent(new Event("change"));
-        }else if(tool==="material")open("pickFinish");
+        }else if(tool==="designs")alternatives.open();
+        else if(tool==="material")open("pickFinish");
         else if(tool==="lights")open("editLights");
         else if(tool==="visibility"){
             open("isolate");
