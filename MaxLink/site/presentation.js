@@ -217,9 +217,18 @@ const presentation=(()=>{
         try{localStorage.setItem(key,JSON.stringify(personal));status("Saved on this device.");}
         catch{status("Browser storage unavailable. Export settings before leaving.");}
     }
+    function cameraEdit(label){
+        const read=()=>{
+            const seq={};film.write(seq);
+            return {personal:personal.slice(),index,sequence:seq.sequence};
+        };
+        editLog.store(label,read(),read,s=>{
+            personal=s.personal.slice();index=s.index;persist();rebuild();film.restore(s.sequence);visit(index);
+        });
+    }
     function appendRoute(route){
         if(route.length+views().length>maxViews||!route.every(valid))return false;
-        personal.push(...route);
+        cameraEdit("Map camera route");personal.push(...route);
         persist();rebuild();
         return true;
     }
@@ -293,7 +302,7 @@ const presentation=(()=>{
             const button=document.createElement("button"),chip=document.createElement("span");
             button.title=label;button.setAttribute("aria-label",label);
             chip.style.backgroundColor=hex;button.append(chip);
-            button.onclick=()=>{shade=i-1;comparing=false;finish(true);};
+            button.onclick=()=>preview(i-1);
             return button;
         }));
         finish();
@@ -417,8 +426,9 @@ const presentation=(()=>{
         $("prev").onclick=()=>visit((index+views().length-1)%views().length);
         $("play").onclick=play;$("end").onclick=stop;
         $("material").onchange=e=>selectMaterial(e.target.value);
-        $("texture").onchange=e=>{shade=e.target.value===""?-1:Number(e.target.value);comparing=false;finish(true);study.collapse();};
+        $("texture").onchange=e=>{preview(e.target.value===""?-1:Number(e.target.value));study.collapse();};
         $("retain").onchange=()=>{
+            editLog.store("Keep shared finishes",{...palette(),retain:!$("retain").checked},palette,restorePalette);
             if($("retain").checked)finish(true);
             else{
                 kept.clear();
@@ -427,6 +437,7 @@ const presentation=(()=>{
             retain();
         };
         $("resetFinishes").onclick=()=>{
+            editLog.store("Reset finishes",palette(),palette,restorePalette);
             kept.clear();for(const mat of materials.values())textures.restore(mat);
             selectMaterial(selected,-1);retain();
         };
@@ -438,12 +449,12 @@ const presentation=(()=>{
         $("capture").onsubmit=e=>{
             e.preventDefault();const name=$("viewName").value.trim();
             if(!name||views().length>=maxViews)return;
-            personal.push(currentPose(name));index=views().length-1;
+            cameraEdit("Save viewpoint");personal.push(currentPose(name));index=views().length-1;
             persist();rebuild();$("viewDialog").close();
         };
         $("removeView").onclick=()=>{
             if(index<fixed.length)return;
-            stop();personal.splice(index-fixed.length,1);persist();
+            stop();cameraEdit("Remove viewpoint");personal.splice(index-fixed.length,1);persist();
             index=0;rebuild();visit(0);status("Removed from this browser.");
         };
         $("downloadReview").onclick=()=>{
@@ -498,9 +509,10 @@ const presentation=(()=>{
         selectMaterial(state.selected,state.shade);comparing=state.comparing;finish();retain();
         library.refresh();
     }
-    function preview(id){
+    function preview(id,keep=false){
         if(!materials.has(selected)||(!materials.get(selected).uv&&id>=colors.length))return;
-        if(editor.active()&&id!==shade)editLog.store("Change shared finish",palette(),palette,restorePalette);
+        if(id!==shade||comparing||keep&&!$("retain").checked)editLog.store("Change shared finish",palette(),palette,restorePalette);
+        if(keep)$("retain").checked=true;
         shade=id;comparing=false;finish(true);
     }
     function snapshot(){

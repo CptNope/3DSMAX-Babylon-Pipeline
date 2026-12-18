@@ -109,9 +109,13 @@
             toggle.style.color=on?"#175948":"#384544";
         }
         toggle.onclick=()=>{
+            const before=enabled;
             if(failed&&visual.preset()==="evening"){
                 failed=requested=false;enabled=true;
             }else enabled=!enabled;
+            if(enabled!==before)editLog.store("Toggle baked lighting",before,()=>workspace.baked(),v=>{
+                workspace.baked(v);document.dispatchEvent(new Event("workspacebake"));
+            });
             workspace.baked(enabled);
             render();
         };

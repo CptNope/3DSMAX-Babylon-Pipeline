@@ -5,10 +5,17 @@ const editLog=(()=>{
     const past=[],future=[];
     let restoring=false;
     function update(){
-        for(const id of ["undoEdit","objectUndo","assetUndo"])$(id).disabled=!past.length;
-        for(const id of ["redoEdit","objectRedo","assetRedo"])$(id).disabled=!future.length;
+        for(const id of ["undoEdit","objectUndo","assetUndo","reviewUndo","filmUndo","sequenceUndo"])$(id).disabled=!past.length;
+        for(const id of ["redoEdit","objectRedo","assetRedo","reviewRedo","filmRedo","sequenceRedo"])$(id).disabled=!future.length;
         $("undoEdit").title=past.length?"Undo "+past.at(-1).label+" (Ctrl+Z)":"Undo (Ctrl+Z)";
         $("redoEdit").title=future.length?"Redo "+future.at(-1).label+" (Ctrl+Shift+Z)":"Redo (Ctrl+Shift+Z)";
+        for(const id of ["review","film","sequence"]){
+            $(id+"Undo").title=$("undoEdit").title;$(id+"Redo").title=$("redoEdit").title;
+        }
+        for(const [redo,id] of [[false,"reviewUndo"],[true,"reviewRedo"]]){
+            const label=inspection.localEdit(redo);
+            if(label){$(id).disabled=false;$(id).title=(redo?"Redo ":"Undo ")+label;}
+        }
     }
     function clear(){past.length=future.length=0;update();}
     function store(label,state,read,apply){
@@ -19,24 +26,26 @@ const editLog=(()=>{
     }
     function step(redo=false){
         const from=redo?future:past,to=redo?past:future;
-        if(!from.length||busy||library.dragging()||sceneObjects.dragging())return;
+        if(busy||library.dragging()||sceneObjects.dragging()||navigating)return;
+        if(inspection.stepPoint(redo)||!from.length)return;
+        if(inspection.context()==="explode")inspection.close();
         const entry=from.at(-1),state=entry.read();
         film.pauseDock();
         restoring=true;
         try{
             entry.apply(entry.state);entry.state=state;
-            from.pop();to.push(entry);update();
+            from.pop();to.push(entry);update();reviewTools.sync();
         }finally{restoring=false;}
     }
     function init(){
-        for(const id of ["undoEdit","objectUndo","assetUndo"])$(id).onclick=()=>step();
-        for(const id of ["redoEdit","objectRedo","assetRedo"])$(id).onclick=()=>step(true);
+        for(const id of ["undoEdit","objectUndo","assetUndo","reviewUndo","filmUndo","sequenceUndo"])$(id).onclick=()=>step();
+        for(const id of ["redoEdit","objectRedo","assetRedo","reviewRedo","filmRedo","sequenceRedo"])$(id).onclick=()=>step(true);
         clear();
     }
     function list(){
         return {index:past.length,items:[...past,...future.slice().reverse()].map(e=>e.label)};
     }
-    return {init,store,clear,step,list};
+    return {init,store,clear,step,list,update};
 })();
 
 const editor=(()=>{
@@ -229,21 +238,7 @@ const editor=(()=>{
     function init(){
         editLog.init();dragTimeline();
         $("hierarchy").ontoggle=()=>{if(enabled&&!$("hierarchy").open)$("hierarchy").open=true;};
-        const propertyValues=new Map();
-        const read=el=>el.type==="checkbox"?el.checked:el.value;
-        for(const id of ["look","shade","lightPreset"]){
-            const el=$(id);
-            for(const event of ["focus","pointerdown"])el.addEventListener(event,()=>propertyValues.set(el,read(el)));
-            el.addEventListener("change",()=>{
-                if(!enabled||!propertyValues.has(el)||propertyValues.get(el)===read(el))return;
-                editLog.store("Change scene settings",propertyValues.get(el),()=>read(el),value=>{
-                    if(el.type==="checkbox")el.checked=value;else el.value=value;
-                    propertyValues.set(el,value);
-                    el.dispatchEvent(new Event("change"));
-                });
-                propertyValues.set(el,read(el));
-            });
-        }
+        reviewTools.init();
         $("editorTool").onclick=open;$("editorExit").onclick=exit;
         $("editorFull").hidden=!document.fullscreenEnabled;$("editorFull").onclick=fullscreen;
         document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)full=false;});

@@ -50,9 +50,9 @@ const film=(()=>{
     }
     let previous="";
     const snapshot=()=>JSON.stringify({shots,custom});
-    function change(){
-        custom=true;
-        if(timeline?.editor&&previous&&previous!==snapshot()){
+    function change(reset=false){
+        custom=!reset;
+        if(previous&&previous!==snapshot()){
             editLog.store("Edit camera sequence",previous,snapshot,state=>{
                 ({shots,custom}=JSON.parse(state));
                 draw();
@@ -488,7 +488,7 @@ const film=(()=>{
         $("filmFormat").onchange=update;
         $("filmClose").onclick=()=>$("filmDialog").close();
         $("filmAdd").onclick=()=>{shots.push(make(Math.max(0,$("shots").selectedIndex%refs.length)));change();draw();$("filmList").lastChild.scrollIntoView();};
-        $("filmReset").onclick=()=>{custom=false;sync();draw();};
+        $("filmReset").onclick=()=>{custom=false;sync();change(true);draw();};
         $("filmPlay").onclick=()=>start(false);$("filmRecord").onclick=()=>start(true);
         $("filmCancel").onclick=()=>finish(true);
         document.addEventListener("keydown",e=>{if(live&&e.key==="Escape")stopLive();else if(run&&e.key==="Escape"){e.preventDefault();finish(true);}});
@@ -497,7 +497,7 @@ const film=(()=>{
     function write(data){sync();if(custom&&usable(shots))data.sequence=shots;}
     function restore(sequence){
         refs=views();custom=!!sequence;shots=custom?sequence.map(s=>({...s})):refs.map((_,i)=>make(i));
-        update();
+        if($("filmDialog").open)draw();else update();
     }
     return {init,load,tick,write,restore,dock,selectDock,pauseDock,timelineSize,running:()=>!!timeline&&(!timeline.editor||timeline.last!==null)||!!run||!!live,fixed:()=>!!run?.height};
 })();

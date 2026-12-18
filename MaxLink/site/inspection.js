@@ -5,6 +5,7 @@ const inspection=(()=>{
     let kind="",measuring=false,plan,previous,guideText,zoom=1,drag=null,base=0;
     let meshes=[],pickable=new Set(),levels=[],offsets=[],savedOrbit,clip=null,reversed=false;
     let points=[],lines=[],linesDirty=false,frameKey="",sliderPending=false;
+    let redoPoints=[];
     const touches=new Map();
     let pinch=null,exact=null,fitted=false;
     const modes=["plan","section","explode","measure"];
@@ -56,10 +57,17 @@ const inspection=(()=>{
         });
     }
     function instructions(){
+        editLog.update();
+        $("keepMeasure").disabled=points.length<dimensions.needed(dimensions.kind());
         $("undoPoint").disabled=$("clearMeasure").disabled=!points.length;
         if(route){refreshRoute();return;}
         if(measuring){
             const section=kind==="section";
+            if(dimensions.kind()!=="distance"){
+                const area=dimensions.kind()==="area";
+                message((area?(section?"Section area":"Horizontal area"):"Path length")+" · "+points.length+" points · Tap corners, then Keep");
+                return;
+            }
             message(points.length===0?"Pick the first point"+(isPlan()?" in plan":section?" on the cut plane":" on the model"):
                 points.length===1?"Pick the second point":(isPlan()?"Plan distance":section?"Section distance":"3D distance")+" · Pick again to start over");
         }else if(isPlan())message("Drag to pan · Pinch or scroll to zoom · Tap a floor to walk there");
@@ -72,6 +80,7 @@ const inspection=(()=>{
         $("planZoom").hidden=!isPlan();
         $("floors").hidden=!isPlan()||measuring;
         $("axis").hidden=$("reverse").hidden=kind!=="section"||measuring;
+        $("measureMore").hidden=!measuring;
         $("units").hidden=$("clearMeasure").hidden=$("undoPoint").hidden=!measuring;
         $("distanceField").hidden=$("resetCut").hidden=measuring;
         $("reverse").setAttribute("aria-pressed",String(reversed));
@@ -221,7 +230,7 @@ const inspection=(()=>{
     function drawOverlay(){
         if(!kind||navigating)return;
         if(sliderPending){sliderPending=false;adjust();}
-        if(!clip&&!points.length)return;
+        if(!clip&&!points.length&&!measuring)return;
         const width=canvas.clientWidth,height=canvas.clientHeight;
         const camera=scene.activeCamera,transform=scene.getTransformMatrix();
         const next=[width,height,...transform.m].join(",");
@@ -250,7 +259,8 @@ const inspection=(()=>{
             }
         }
         const dim=$("dimension"),label=$("length");
-        if(!points.length)return;
+        if(measuring)dimensions.render(project,width,height,points);
+        if(!points.length||dimensions.kind()!=="distance")return;
         const [a,b]=points.map(project);
         const hidden=[a,b].some(p=>p&&(p.z<0||p.z>1));
         dim.toggleAttribute("hidden",hidden);
@@ -268,7 +278,7 @@ const inspection=(()=>{
         }
     }
     function clear(){
-        points=[];$("dimension").setAttribute("hidden","");$("length").hidden=true;
+        points=[];redoPoints=[];$("surveyOverlay").hidden=true;$("dimension").setAttribute("hidden","");$("length").hidden=true;
         frameKey="";instructions();
     }
     function prepareExplosion(){
@@ -346,13 +356,14 @@ const inspection=(()=>{
         scene.clipPlane=null;clip=null;lines=[];offsets=[];sliderPending=false;
         visual.edges();
         $("cutLines").hidden=true;
+        cutUndo=[];cutRedo=[];priorCut=null;
         kind="";measuring=false;drag=pinch=exact=null;touches.clear();clear();controls();
         $("pad").hidden=scene.activeCamera!==walk||!matchMedia("(pointer: coarse)").matches;
         message(guideText);
     }
     function activate(name){
         if(!active||navigating||busy)return;
-        pins.cancel();study.close();
+        reviewTools.close();reviewTools.endZone();pins.cancel();study.close();
         if(name==="measure"&&(isPlan()||kind==="section")&&!route){
             measuring=!measuring;clear();controls();return;
         }
@@ -369,7 +380,7 @@ const inspection=(()=>{
         if(isPlan())startPlan();
         if(kind==="section"){$("axis").value="x";$("amount").value="500";}
         if(kind==="explode")prepareExplosion();
-        adjust();
+        adjust();priorCut=cutState();
     }
     function planPoint(x,y){
         const rect=canvas.getBoundingClientRect();
@@ -377,7 +388,7 @@ const inspection=(()=>{
             plan.position.z+(2*(y-rect.top)/rect.height-1)*plan.orthoTop);
     }
     function pick(x,y){
-        let point;
+        let point,hit;
         if(isPlan()){
             point=planPoint(x,y);
             if(!measuring){
@@ -409,11 +420,19 @@ const inspection=(()=>{
                 const t=ray.intersectsPlane(scene.clipPlane);
                 if(t!=null&&t>0)point=ray.origin.add(ray.direction.scale(t));
                 else return message("Orbit to face the section plane, then pick a point.");
-            }else point=scene.pick(px,py,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&pickable.has(m))?.pickedPoint;
+            }else{
+                hit=scene.pick(px,py,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&pickable.has(m));
+                point=hit?.pickedPoint;
+            }
         }
         if(!point){message("Pick a visible surface on the model.");return;}
-        if(points.length===2)clear();
-        points.push(point.clone());frameKey="";instructions();
+        if(dimensions.kind()==="distance"&&points.length===2)clear();
+        if(points.length>=100)return message("Keep or clear the current measurement first.");
+        const screen=canvas.getBoundingClientRect();
+        point=dimensions.snap(point,clip?.axis,lines,hit,x-screen.left,y-screen.top);
+        if(dimensions.kind()==="area"&&!clip&&points.length)point.y=points[0].y;
+        if(points.length&&V.Distance(points.at(-1),point)<.0001)return message("Pick a different point.");
+        redoPoints=[];points.push(point.clone());frameKey="";instructions();
     }
     function init(){
         plan=new B.FreeCamera("Floor plan",new V(0,10,0),scene);
@@ -430,10 +449,13 @@ const inspection=(()=>{
             close();commit(stops);
         };
         $("clearMeasure").onclick=clear;
-        $("undoPoint").onclick=()=>{
-            const remaining=points.slice(0,-1);
-            clear();points=remaining;instructions();
+        $("undoPoint").onclick=()=>stepPoint(false);
+        $("dimensionMode").onchange=clear;
+        $("keepMeasure").onclick=()=>{
+            if(dimensions.keep(points))clear();
+            else message("Remove a saved measurement before adding another.");
         };
+        $("listMeasure").onclick=dimensions.list;
         $("units").onchange=()=>{frameKey="";};
         $("amount").oninput=()=>{exact=null;sliderPending=true;};
         $("distanceValue").onchange=enterDistance;
@@ -444,9 +466,12 @@ const inspection=(()=>{
             reversed=!reversed;$("reverse").setAttribute("aria-pressed",String(reversed));slice();
         };
         $("floors").onchange=()=>{clear();slice();};
+        for(const id of ["amount","distanceValue","axis","floors","resetCut","reverse"]){
+            $(id).addEventListener(["resetCut","reverse"].includes(id)?"click":"change",recordCut);
+        }
         $("zoomIn").onclick=()=>zoomPlan(1.25);$("zoomOut").onclick=()=>zoomPlan(.8);
         $("fitPlan").onclick=recenter;
-        document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+        document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("reviewDialog").open)close();});
         canvas.addEventListener("wheel",e=>{
             if(!isPlan())return;
             e.preventDefault();zoomPlan(e.deltaY<0?1.12:1/1.12,{x:e.clientX,y:e.clientY});
@@ -494,5 +519,36 @@ const inspection=(()=>{
         for(const type of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(type,finishPointer);
         canvas.addEventListener("dblclick",e=>{if(kind)e.stopImmediatePropagation();},true);
     }
-    return {init,loaded,close,mapRoute};
+    // A temporary cut has its own history, discarded when the tool exits.
+    let cutUndo=[],cutRedo=[],priorCut=null;
+    const cutState=()=>({axis:$("axis").value,floor:$("floors").selectedIndex,amount:$("amount").value,exact,reversed});
+    function recordCut(){
+        if(!kind||measuring||route||!priorCut)return;
+        const next=cutState();
+        if(JSON.stringify(next)===JSON.stringify(priorCut))return;
+        cutUndo.push(priorCut);if(cutUndo.length>30)cutUndo.shift();
+        priorCut=next;cutRedo=[];editLog.update();
+    }
+    function localEdit(redo){
+        if(measuring)return (redo?redoPoints:points).length?"measurement point":"";
+        return (redo?cutRedo:cutUndo).length?kind+" adjustment":"";
+    }
+    function stepPoint(redo){
+        if(!measuring&&localEdit(redo)){
+            (redo?cutUndo:cutRedo).push(priorCut);
+            priorCut=(redo?cutRedo:cutUndo).pop();
+            $("axis").value=priorCut.axis;$("floors").selectedIndex=priorCut.floor;
+            $("amount").value=priorCut.amount;
+            ({exact,reversed}=priorCut);sliderPending=false;
+            $("reverse").setAttribute("aria-pressed",String(reversed));
+            adjust();editLog.update();return true;
+        }
+        if(!measuring||!(redo?redoPoints:points).length)return false;
+        if(redo)points.push(redoPoints.pop());else redoPoints.push(points.pop());
+        $("dimension").setAttribute("hidden","");$("length").hidden=true;
+        frameKey="";instructions();return true;
+    }
+    return {init,loaded,close,mapRoute,stepPoint,localEdit,context:()=>measuring?"measure":kind,
+        saved:dimensions.saved,restoreSaved:dimensions.restore,redraw:()=>{frameKey="";instructions();}};
+
 })();

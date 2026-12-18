@@ -773,6 +773,23 @@ const sceneObjects=(()=>{
     function assemblies(){
         return rows.map(row=>[...row.whole.map(p=>p.mesh),...(row.overlays||[])]);
     }
-    return {snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
+    function surface(hit){
+        const m=hit.pickedMesh,overlay=extras.get(m);
+        const vertex=m.getIndices()?.[hit.faceId*3]??hit.faceId*3;
+        const iFor=row=>row.pieces.findIndex(p=>p.source===m&&(p.start===undefined||vertex>=p.start&&vertex<p.end));
+        const row=overlay?.row||rows.find(r=>!r.copyOf&&iFor(r)>=0);
+        if(!row)return null;
+        const i=overlay?.i??iFor(row);
+        return {name:row.name,i,source:row.pieces[i].source};
+    }
+    function paintPart({name,i},id){
+        const row=rows.find(r=>r.name===name);
+        if(!row?.pieces[i]||entry(row).deleted)return;
+        const e=entry(row),finishes={...e.finishes};
+        if(id<0)delete finishes[i];else finishes[i]=id;
+        change(new Map(edits).set(name,{...e,finishes}),false,null,"Finish · "+name);
+    }
+    const partFinish=({name,i})=>edits.get(name)?.finishes?.[i]??-1;
+    return {surface,partFinish,paintPart,snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
         refresh:()=>{if(activeTab())update();else{detach();if(editor.active())tree();}},cancel:()=>{tap=null;move=false;detach();}};
 })();

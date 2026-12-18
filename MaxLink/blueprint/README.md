@@ -166,7 +166,9 @@ The generated walkway uses an original 8 by 4 inch clay paving pattern. The gara
 
 ## Navigate
 
-Blueprint House opens in review mode. Use **Plan**, **Section**, **Explode** and **Measure** above the model. Open **Assets** for furniture and finishes. On narrow screens, choose **Options** for layers, sun studies, notes and lighting.
+Blueprint House opens in review mode. Use **Plan**, **Section**, **Explode** and **Measure** above the model. Choose **Material** to sample a surface, **Lights** to place a point light or **Visibility** to isolate a layer, floor or room. **?** opens help for the active tool. [Read the review guide](../docs/inspection.md) for snapping, areas and saving your edits. Open **Assets** for furniture and finishes. On narrow screens, choose **Options** for sun studies, notes and lighting.
+
+To check the review controls after a build, serve the output on localhost and run `node tests/review.cjs http://127.0.0.1:8000/blueprint/tour/` from MaxLink using Chrome and the port of your server. Repeat with `tests/review-touch.cjs` for simulated phone layouts.
 
 Choose **Present** for a clean view and **Show tools** to return. [Open directly in presentation mode](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/#present=1). This example contains one design revision. [Compare revisions in Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard#compare=1).
 

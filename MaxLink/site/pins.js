@@ -72,6 +72,10 @@ const pins=(()=>{
         }
         refresh();
     }
+    function checkpoint(){
+        const read=()=>structuredClone(rows);
+        editLog.store("Edit review notes",read(),read,value=>{rows=value;persist();});
+    }
     function init(){
         scene.onAfterRenderObservable.add(redraw);
         $("pinMode").onclick=()=>{
@@ -101,13 +105,13 @@ const pins=(()=>{
             e.preventDefault();
             const text=$("pinText").value.trim();
             if(!text){$("pinText").value="";$("pinText").reportValidity();return;}
-            draft.text=text;
+            checkpoint();draft.text=text;
             if(!rows.includes(draft))rows.push(draft);
             persist();$("pinDialog").close();
         };
         $("pinDelete").onclick=()=>{
             if(!rows.includes(draft)||!confirm("Delete this note from this browser?"))return;
-            rows=rows.filter(row=>row!==draft);persist();$("pinDialog").close();
+            checkpoint();rows=rows.filter(row=>row!==draft);persist();$("pinDialog").close();
         };
         $("savePins").onclick=()=>{
             const data={version:1,hash:current.hash,notes:rows};
@@ -127,6 +131,7 @@ const pins=(()=>{
                 const merged=new Map([...rows,...data.notes.map(clean)].map(n=>[JSON.stringify(n),n]));
                 if(merged.size>limit)throw Error("Up to 80 notes per model.");
                 const count=merged.size-rows.length;
+                if(count)checkpoint();
                 rows=[...merged.values()];persist();
                 if(!count)message("No new notes.");
             }catch(err){message(err instanceof SyntaxError?"Choose a MaxLink notes file.":err.message);}

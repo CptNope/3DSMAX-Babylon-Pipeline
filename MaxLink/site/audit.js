@@ -64,8 +64,9 @@ const audit=(()=>{
             count.textContent=data.layers[name].length;
             label.append(box,document.createTextNode(name),count);
             box.onchange=()=>{
+                reviewTools.layerEdit();
                 if(box.checked)hidden.delete(name);else hidden.add(name);
-                updateLayers();
+                updateLayers();reviewTools.sync();
             };
             $("layerRows").append(label);
         }
@@ -190,6 +191,7 @@ const audit=(()=>{
         for(const key of ["prior","delta","latest"])$(key+"View").onclick=()=>render(key);
         $("changeFocus").onchange=focus;
         $("showAll").onclick=()=>{
+            reviewTools.layerEdit();
             hidden.clear();
             for(const input of $("layerRows").querySelectorAll("input"))input.checked=true;
             updateLayers();

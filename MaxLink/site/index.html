@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxLink / Scene review</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
-<script defer src="vendor/engine-12.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
+<script defer src="vendor/engine-13.js"></script><script defer src="study.js"></script><script defer src="pins.js"></script><script defer src="textures.js"></script>
 <script defer src="audit.js"></script><script defer src="client.js"></script><script defer src="visual.js"></script><script defer src="render.js"></script><script defer src="film.js"></script>
 <script defer src="asset-rules.js"></script><script defer src="objects.js"></script><script defer src="library.js"></script>
-<script defer src="presentation.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="editor.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
+<script defer src="presentation.js"></script><script defer src="review.js"></script><script defer src="inspection.js"></script><script defer src="geometry.js"></script><script defer src="editor.js"></script><script defer src="viewer.js"></script><script defer src="immersive.js"></script>
 <script defer src="workspace.js"></script>
 <script defer src="projects.js"></script>
 </head>
@@ -249,6 +249,14 @@
 <button id="editorTool" title="Open full-screen editor"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zM8 4v16m8-16v16"/></svg>Editor</button>
 <button id="videoTool"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/></svg>Video</button>
 </div>
+<div id="reviewRow" role="group" aria-label="Scene tools">
+<button id="pickFinish" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 15 16 4q3-3 5 0t-1 4L9 19l-6 2zM11 6l7 7"/></svg>Material</button>
+<button id="editLights" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18c0-5-4-5-4-10a7 7 0 0 1 14 0c0 5-4 5-4 10zM10 21h4"/></svg>Lights</button>
+<button id="isolate" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Visibility</button>
+<button id="reviewUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="m9 5-6 6 6 6M3 11h12a5 5 0 0 1 0 10h-4"/></svg></button>
+<button id="reviewRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="m15 5 6 6-6 6m6-6H9a5 5 0 0 0 0 10h4"/></svg></button>
+<button id="toolHelp" aria-label="Help for current tool" title="Help for current tool (?)">?</button>
+</div>
 <div id="routeBar" hidden><span id="routeInfo" role="status"></span><button id="routeUndo">Undo</button><button id="routeFinish">Use route</button></div>
 <div id="toolOptions" hidden>
 <select id="floors" aria-label="Plan level" hidden></select>
@@ -261,6 +269,11 @@
 <button id="undoPoint" hidden>Undo</button>
 <button id="clearMeasure" hidden>Clear</button>
 <button id="closeTool" aria-label="Exit architecture tools">Done</button>
+<div id="measureMore" hidden>
+<select id="dimensionMode" aria-label="Measurement type"><option value="distance">Distance</option><option value="path">Path</option><option value="area">Area</option></select>
+<select id="snapMeasure" aria-label="Measurement snap"><option value="off">Free</option><option value="geometry">Geometry</option><option value="grid">10 cm grid</option></select>
+<button id="keepMeasure">Keep</button><button id="listMeasure">Saved</button>
+</div>
 <input id="amount" aria-label="Cut height or separation" type="range" min="0" max="1000" value="500">
 </div>
 </div>
@@ -268,6 +281,34 @@
 <canvas id="cutLines" hidden aria-hidden="true"></canvas>
 <svg id="dimension" hidden aria-hidden="true"><path/><circle r="5"/><circle r="5"/></svg>
 <output id="length" hidden></output>
+<canvas id="surveyOverlay" hidden aria-hidden="true"></canvas>
+<section id="reviewCard" hidden aria-label="Scene tool">
+ <div class="reviewHead"><b id="reviewTitle"></b><button id="reviewFold" aria-expanded="true">Minimize</button><button id="reviewClose">Done</button></div>
+ <div id="materialCard" hidden>
+  <div id="pickedName">Pick a surface</div>
+  <select id="finishScope" aria-label="Apply finish to"><option value="part">This part only</option><option value="shared">Shared material</option></select>
+  <select id="pickedFinish" aria-label="New finish"></select>
+  <div id="finishChips"></div>
+ </div>
+ <div id="lightCard" hidden>
+  <div class="reviewLine"><select id="lightChoice" aria-label="Selected light"></select><button id="lightAdd">+ Place</button><button id="lightMove">Move</button></div>
+  <div id="lightFields">
+   <label>Power <input type="range" id="lampPower" min="0" max="3200" step="25"><output for="lampPower"></output></label>
+   <label>Colour <input type="range" id="lampKelvin" min="2000" max="8000" step="100"><output for="lampKelvin"></output></label>
+   <label>Radius <input type="range" id="lampRadius" min="1" max="60"><output for="lampRadius"></output></label>
+   <div class="reviewLine" id="lightXYZ"><label>X<input id="lampX" type="number" step=".1"></label><label>Y<input id="lampY" type="number" step=".1"></label><label>Z<input id="lampZ" type="number" step=".1"></label></div>
+   <div class="reviewLine"><button id="lightToggle">Switch off</button><button id="lightDelete">Remove</button></div>
+  </div>
+ </div>
+ <div id="visibilityCard" hidden>
+  <label>Focus <select id="focusZone" aria-label="Focus on a floor or room"></select></label>
+  <div class="reviewLine"><button id="hideRoof">Roof off</button><button id="hideFurniture">Unfurnished</button><button id="resetLayers">Show all</button></div>
+  <div id="soloLayers"></div>
+ </div>
+ <small id="reviewHint" role="status"></small>
+</section>
+<button id="exitZone" hidden>Show whole building</button>
+<dialog id="reviewDialog" aria-labelledby="reviewHeading"><div class="dialogTitle"><h2 id="reviewHeading"></h2><button id="reviewDismiss">Close</button></div><div id="reviewBody"></div></dialog>
 <div id="markers"></div><div id="groupMarkers" hidden aria-hidden="true"></div><output id="objectMarker" hidden></output>
 <button id="stopLive" hidden>Stop recording</button>
 <div id="filming" hidden><span id="filmTime"></span><button id="filmCancel">Cancel</button></div>
@@ -317,14 +358,14 @@
 <input id="workspaceName" maxlength="70" autocomplete="off">
 <label><input type="checkbox" id="workspaceNotes"> Include private review notes</label>
 <div class="inline"><button class="primary" id="workspaceDownload">Download JSON</button><button id="workspaceSave">Save in browser</button></div>
-<p>Includes the layout, objects, selection sets, finishes, lighting, cameras and timeline. Use the same model revision to reopen it. Model files, video and local HDR images stay separate.</p>
+<p>Includes objects, finishes, added lights, visibility, saved measurements, cameras and timeline. Use the same model revision to reopen it. Model files, video and local HDR images stay separate.</p>
 <div class="workspaceLoad"><select id="workspaceList" aria-label="Saved configurations"></select><button id="workspaceLoad">Load</button><button id="workspaceRemove">Delete</button></div>
 <div class="inline"><button id="workspaceImport">Open JSON file</button><button id="workspaceRevert" disabled>Undo load</button></div>
 <input hidden type="file" accept=".json,application/json" id="workspaceInput">
 <div id="workspaceFeedback" role="status"></div>
 </dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">
-<div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><button id="filmClose">Close</button></div>
+<div class="dialogTitle"><h2 id="filmTitle">Camera sequence</h2><div class="inline"><button id="filmUndo" aria-label="Undo">↶</button><button id="filmRedo" aria-label="Redo">↷</button><button id="filmClose">Close</button></div></div>
 <div class="inline" id="filmActions"><button id="timelineOpen">Timeline</button><button id="mapRoute">Map walkthrough</button><button id="liveRecord">Record as I walk</button></div>
 <p>Map a path to replace the shot list and add saved views. Times are in seconds. Live walking records at viewer size.</p>
 <div id="filmList"></div>
@@ -340,7 +381,7 @@
 <button id="clipAdd" hidden title="Add the selected viewpoint">+ Shot</button>
 <button id="clipRemove" hidden>Remove</button>
 <button id="timelineFloat" hidden>Undock</button>
-<button id="timelineDone">Back to shots</button>
+<button id="sequenceUndo" aria-label="Undo">↶</button><button id="sequenceRedo" aria-label="Redo">↷</button><button id="timelineDone">Back to shots</button>
 </div>
 <input id="timelineSeek" type="range" aria-label="Scrub camera" min="0" step=".01">
 <div id="timelineScroll"><div id="timelineTrack"></div></div>

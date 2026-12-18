@@ -225,7 +225,7 @@ const optics=(()=>{
   });
   scene.onDisposeObservable.addOnce(release);
  }
- return {install,roomStatus:()=>roomLabel||"Pause for live reflections",
+ return {install,invalidate:()=>{revision++;},roomStatus:()=>roomLabel||"Pause for live reflections",
   polish:name=>mirrorReady&&plane?.name===name&&!scene.clipPlane?{...plane,mirror,frames}:null,
   plate:()=>plateReady&&!scene.clipPlane?plate:null,settled:()=>!renderTools.cinematic()||failed||done,
   state:()=>({frames,captures,receivers:receivers.size,plane:mirrorReady?plane.name:null,plateReady,failed})};

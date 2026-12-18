@@ -4,7 +4,15 @@
 
 Try a layout review in the sample. Select **Plan**, then **Measure**. Tap the two sides of the path across the pool. Switch to **Feet** if desired. Select **Measure** again to return to Plan and tap the path to look around from eye level.
 
-The tools use the exported GLB in the local preview and on a hosted website. **Done** or **Escape** clears the inspection. Choosing a viewpoint, starting a tour, opening **VR & phone** or loading a revision also closes it. Pause sync before a long review if the project is still changing. Measurements and temporary geometry stay in the browser and are excluded from saved viewpoints, shared links and website exports.
+The tools use the exported GLB in the local preview and on a hosted website. **Done** or **Escape** clears the inspection. Choosing a viewpoint, starting a tour, opening **VR & phone** or loading a revision also closes it. Pause sync before a long review if the project is still changing. Use **Keep** and save the project to reopen measurements. A viewpoint link does not include your edits.
+
+## Try a design change
+
+- **Material** samples a surface in the model. Change **This part only** on an editable piece or choose **Shared material** to update every use of that finish. Individual overrides win. Choose **Original finish** in the same scope to clear the override. Textured finishes need UV coordinates.
+- **Lights** lets you place up to two point lights. Tap a surface to place the first 30 cm from it. Use **Move** to reposition it, or enter world coordinates in metres. Y is height. Compare warm and cool bulbs by changing Kelvin, adjust flux in lumens and use radius to soften highlights. These previews do not add shadows or change baked lighting.
+- **Visibility** can hide groups, isolate a layer with **Solo**, or restore everything with **Show all**. Groups depend on the export. Blueprint includes approximate room and storey cuts. Cut planes affect the image only. Leave the cut to walk through the building.
+- **?** opens help for the current tool. Use Undo and Redo or Ctrl/Command + Z and Ctrl/Command + Shift + Z for project edits including finishes, lights, layers, kept measurements, objects, notes, views and camera sequence edits. While drawing a measurement, undo works on the current points first. Plan, Section and Explode also have temporary adjustment histories that clear when you leave the tool. Navigation and loading a project are outside this history.
+- Save a project to keep your added lights, measurements and visibility settings. The review controls do not edit the source Max scene.
 
 ## Navigate a plan
 
@@ -40,7 +48,7 @@ Level_2_Roof
 
 With at least two distinct level numbers, each part uses the nearest matching name on itself or an ancestor. Numbers control relative spacing. Untagged parts stay at the lowest group. Keep the Floor or Walkable prefix on walking surfaces by placing the level name on the parent. Check the exported node names if your exporter flattens the hierarchy.
 
-## Check a distance
+## Check distances, paths and areas
 
 | Mode | What the two picks measure |
 | --- | --- |
@@ -50,4 +58,8 @@ With at least two distinct level numbers, each part uses the nearest matching na
 
 Drag to move the view between picks. The line follows the camera. **Undo** removes the last point. **Clear** removes both points and a third tap starts another dimension. Choose metres, millimetres, decimal feet or inches.
 
-Verify a known length after export. A 900 mm door opening should measure approximately 0.900 m or 2.95 ft. A large discrepancy can indicate incorrect export scale. Picks have no edge or vertex snapping. Use the source model for construction dimensions.
+Verify a known length after export. A 900 mm door opening should measure approximately 0.900 m or 2.95 ft. A large discrepancy can indicate incorrect export scale. For a multi-segment length choose **Path**. **Area** closes the shape from the last pick to the first. Trace the perimeter in order without crossing lines. In 3D the area is horizontal. Use Section for a wall elevation.
+
+Use **Free**, **10 cm grid** or **Geometry**. Geometry looks for a nearby edge or vertex of the hit triangle in 3D, or a nearby cut line in Plan or Section. It may snap to triangulation inside a face and cannot find omitted cut lines. The grid rounds coordinates and can move a point off a surface.
+
+Choose **Keep** to retain a measurement, then **Saved** to review or remove it. Up to 50 measurements of 100 points each can be saved. Marks appear when Measure is open and stay at their world positions when objects move. Use the source model for construction dimensions.

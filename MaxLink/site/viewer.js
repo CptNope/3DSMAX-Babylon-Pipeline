@@ -375,6 +375,7 @@ async function load(data){
     $("assetToggle").disabled=false;
     library.load(data,first);
     editor.loaded(data,first);
+    reviewTools.loaded();
     $("loading").hidden=true;
     $("vr").disabled=false;
 }

@@ -19,14 +19,21 @@ def source(name):
     return file
 
 
-def review_layers(doc):
+def review_layers(doc, objects=()):
     """Group the public mesh batches without exposing Max node names or handles."""
     layers = {}
+    # Group complete assemblies, even when their components share materials
+    # with furniture. Door braces and vehicle glass must follow their owners.
+    props = [i for i, node in enumerate(doc["nodes"]) if node.get("name") == "Prop" and "mesh" in node]
+    owners = {props[i]: row["label"] for row in objects for i in row["props"]}
     for index, node in enumerate(doc["nodes"]):
         if "mesh" not in node:
             continue
         name = node["name"]
-        if name.startswith("Swing "):
+        owner = owners.get(index, "")
+        if owner.startswith("Yard "):
+            layer = "Landscape"
+        elif owner.startswith("Garage ") or name.startswith("Swing "):
             layer = "Doors and gates"
         elif name.endswith(" roof"):
             layer = "Roof"
@@ -37,6 +44,9 @@ def review_layers(doc):
             layer = "Landscape"
         elif name=="Prop" and doc["meshes"][node["mesh"]].get("name","").startswith(("Orchard ", "Border ", "Azure SUV", "Asphalt", "Broom finish")):
             layer = "Landscape"
+        elif owner.startswith(("Outdoor lamp", "Light", "Ceiling fan", "Main bath ", "Hall bath ",
+                               "Downstairs bath ", "Kitchen Corner", "Kitchen Sink", "Living Hearth", "Living Flue")):
+            layer = "Fixtures and trim"
         elif name.startswith(("Prop", "Furniture ")):
             layer = "Furniture and decor"
         elif name.startswith(("Floor ", "Walkable_", "Steps ", "Stairs ")):
@@ -229,7 +239,7 @@ body.presenting #view:focus{outline:none}
             enriched["bakedLight"]["hash"] != enriched["hash"] or
             any("uri" in item for key in ("buffers", "images") for item in doc.get(key, []))):
         raise ValueError("Invalid furnished model")
-    enriched["audit"] = {"layers": review_layers(doc)}
+    enriched["audit"] = {"layers": review_layers(doc, enriched["objects"])}
     (tour / "model.json").write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf8")
     library = output / "library"
     library.mkdir()

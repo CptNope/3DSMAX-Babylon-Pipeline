@@ -18,7 +18,7 @@ const workspace=(()=>{
     function capture(notes){
         const review=presentation.snapshot();film.write(review);
         const data={format:"MaxLink",version:1,hash:current.hash,name:label(),saved:new Date().toISOString(),
-            settings:Object.fromEntries(controls.map(k=>[k,value($(k))])),baked:bake,hidden:audit.hidden(),
+            tools:reviewTools.snapshot(),settings:Object.fromEntries(controls.map(k=>[k,value($(k))])),baked:bake,hidden:audit.hidden(),
             sunSite:study.site(),scheme:$("scheme").value,layout:library.snapshot(),objects:sceneObjects.snapshot(),
             review,notes:notes?pins.read():null};
         return structuredClone(data);
@@ -66,6 +66,7 @@ const workspace=(()=>{
             data.notes=data.notes.map(pins.clean);
         }
         sceneObjects.validate(data.objects,data.layout);
+        reviewTools.validate(data.tools);
     }
     function apply(data){
         if(!editor.active())library.close();
@@ -82,6 +83,7 @@ const workspace=(()=>{
         library.restore(data.layout);
         sceneObjects.restore(data.objects);
         presentation.restore(data.review);film.restore(data.review.sequence);
+        reviewTools.restore(data.tools);
         if(data.notes!==null)pins.restore(data.notes);
         renderTools.restore();visual.restoreSettings();
         bake=data.baked;document.dispatchEvent(new Event("workspacebake"));

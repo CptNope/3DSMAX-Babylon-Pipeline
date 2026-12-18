@@ -121,6 +121,10 @@ const study=(()=>{
         $("siteCancel").onclick=()=>$("siteDialog").close();
         $("siteForm").onsubmit=e=>{
             e.preventDefault();
+            const read=()=>({...site});
+            editLog.store("Change sun study site",read(),read,value=>{
+                site={...value};if(visible()){play(false);graph();}
+            });
             for(const k of Object.keys(site))site[k]=k==="day"?$(k).value:$(k).valueAsNumber;
             $("siteDialog").close();graph();
         };
