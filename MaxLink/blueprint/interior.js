@@ -238,7 +238,7 @@ const interior=(()=>{
         for(const mat of owner.materials){
             textile(mat);
             if(mat.name==="Ivory canvas")mat.albedoColor.set(2.53,1.53,.83);
-            if(mat.name==="Linen cushions")mat.albedoColor.set(1.35,.93,.57);
+            if(mat.name==="Linen cushions")mat.albedoColor.set(1.59,1.17,.85);
 
             if(mat.name==="Earth")mat.albedoColor.scaleInPlace(.33);
             if(mat.name==="Juniper")mat.albedoColor.set(.18,.091,.051);
@@ -263,6 +263,7 @@ const interior=(()=>{
                 mat.twoSidedLighting=true;
                 mat.emissiveColor.set(.14,.115,.095);
             }
+            if(mat.name==="Terry cotton")mat.albedoColor.set(1.95,1.37,.83);
             if(mat.name==="Hand towel rail")mat.albedoColor.set(.87,.79,.67);
             if(["Rain shower set","Nickel paper holder"].includes(mat.name)){
                 mat.environmentIntensity=1.72;
@@ -271,7 +272,7 @@ const interior=(()=>{
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
             if(mat.name==="Sage coverlet"){
-                mat.albedoColor.set(.71,.54,.33);mat.environmentIntensity=.68;mat.roughness=.94;
+                mat.albedoColor.set(.48,.32,.21);mat.environmentIntensity=.68;mat.roughness=.94;
             }
             if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
                 mat.emissiveTexture=mat.albedoTexture;
@@ -292,8 +293,8 @@ const interior=(()=>{
                 mat.roughness=.96;
                 mat.environmentIntensity=.48;
             }
-            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.04,.77,.45);
-            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.87,.55);
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(.86,.57,.35);
+            if(mat.name==="Oatmeal wool")mat.albedoColor.set(.89,.62,.41);
             if(mat.name==="Natural linen"){
                 mat.albedoColor.set(.83,.87,.89);
                 if(mat.bumpTexture)mat.bumpTexture.level=.16;
@@ -307,7 +308,10 @@ const interior=(()=>{
                 mat.roughness=.82;
             }
             if(mat.name==="Cast iron stove"){mat.environmentIntensity=.46;mat.roughness=.86;}
-            if(mat.name==="Linen sofa")mat.albedoColor.set(.86,.81,.72);
+            if(mat.name==="Linen sofa")mat.albedoColor.set(.94,.92,.88);
+            if(mat.name==="Wicker porch chair")mat.albedoColor.set(1.47,1.31,1.13);
+            if(mat.name==="Stoneware trio")mat.albedoColor.set(.75,.72,.75);
+            if(mat.name==="Privacy glass"||mat.name==="Cabin glass")mat.environmentIntensity=.58;
             if(mat.name==="Fiddle leaf fig")mat.albedoColor.set(.68,.73,.54);
             if(mat.name==="Azure SUV")mat.environmentIntensity=.92;
         }

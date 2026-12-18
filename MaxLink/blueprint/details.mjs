@@ -2,6 +2,9 @@
 // Model each part in Y-up coordinates with +Z facing the viewer.
 import {leafAtlas,treeAtlas} from './planting.mjs';
 import {grounds} from './grounds.mjs';
+import {carriage} from './carriage.mjs';
+import {cabin} from './automotive.mjs';
+import {wetroom} from './wetroom.mjs';
 import fs from 'node:fs';
 import sharp from 'sharp';
 import * as T from 'three';
@@ -90,8 +93,9 @@ export async function detail(doc,objects,placed){
    for(const x of [-5.5,5.5])for(const y of [32.2,37])
     gasket.push(rod([x,y,-98.33],[x,y,-98.49],.17));
    rail.push(box(20,.68,.68,0,39.6,-96.95,.28));
-   return [mesh(finish('Satin roof rails',0x999b9d,.32,.78),...rail),
-    mesh(finish('Rubber trim',0x222329,.78),...gasket),plate];
+   const glazing=cabin(doc,body,{mesh,box,finish,rod,rail,gasket});
+   return [mesh(finish('Satin roof rails',0xbfc1c4,.25,.71),...rail),
+    mesh(finish('Rubber trim',0x18191e,.78),...gasket),plate,...glazing];
   }
   if(id==='dresser'){
    // A recessed dark carcass behind paired, bevelled drawer fronts.
@@ -256,6 +260,16 @@ export async function detail(doc,objects,placed){
   lampUV.setElement(i,[i<lampUV.getCount()-globe.index.count ? .25 : .75,.5]);
  for(const [name,x] of [['Outdoor lamp',-28],['Outdoor lamp 2',28]])
   place(name,x,-5.68,71.35,0,cage,pane);
+ // Shallow barn lights under the garage eave. Reuse the carriage light's
+ // two swatches, keeping the shade dark and only the lower lens luminous.
+ const lens=round(4.65,4.43,.27,0,.12,2.8,32);
+ const barn=mesh(bronze,rod([0,4.1,-8.4],[0,4.1,-7.6],2.23,2,24),
+   curve([[0,4,-7.7],[0,5.75,-3.2],[0,6.1,1.8],[0,4,2.8]],.39),
+   round(1.02,1.66,2.84,0,3.19,2.8),round(1.71,5.2,1.52,0,1.11,2.8,32),
+   round(5.22,5.23,.36,0,.38,2.8,32),lens);
+ const bellUV=barn.listPrimitives()[0].getAttribute('TEXCOORD_0');
+ for(let i=0;i<bellUV.getCount();i++)bellUV.setElement(i,[i<bellUV.getCount()-lens.index.count ? .25 : .75,.5]);
+ for(const [i,n] of [578,638,698].entries())place('Outdoor lamp '+(6+i),162.95,n,94,half,barn);
  // Steam-bent open backs and pale drop-in seats.
  const rail=new T.Shape();
  rail.absarc(0,0,10.25,.14,Math.PI-.14,false);
@@ -286,19 +300,11 @@ export async function detail(doc,objects,placed){
    box(39.6,1.35,25.2,0,4.4,0,.18)];
  for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,17.4,2.6,x,8.7,z,.14));
  const coffee=mesh(espresso,...stack);
- place('Living Table',-110,112,.77,half,coffee);place('Family Table',-4,238,0,0,coffee);
+ place('Living Table',-110,112,.77,half,coffee);place('Family Table',-4,235,0,0,coffee);
  // Loose pillows have their own finish and move with the catalog sofa.
  const cushion=cream.clone().setName('Linen cushions');
- const pillow=(s)=>{
-  const g=new RoundedBoxGeometry(15.8,15.2,5.9,5,2.92),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i)/8,y=p.getY(i)/7.6;
-   p.setZ(i,p.getZ(i)*(1.25-.49*(x*x+y*y)));
-  }
-  g.computeVertexNormals();
-  return g.rotateX(-.28).rotateZ(-.32*s).rotateY(-.45*s);
- };
- const throws=mesh(cushion,pillow(1).translate(25,23.8,0),pillow(-1).scale(.92,.95,.86).translate(-26,23.4,-1.6));
+ const throws=mesh(cushion,...[-1,1].map(s=>sham(15.5,14.4,6.2,s)
+   .rotateX(-.38).rotateZ(-.16*s).rotateY(-.39*s).translate(26.9*s,24.1,3.35)));
  // Two thrown ceramic forms complete the five-piece dresser group.
  // Turn the lip and hollow the neck so the opening survives a high angle.
  function vessel(x,z,r,h){
@@ -306,8 +312,8 @@ export async function detail(doc,objects,placed){
    [.43,1],[.35,.99],[.33,.78],[.71,.57],[.80,.21],[0,.13]];
   return new T.LatheGeometry(profile.map(([u,v])=>new T.Vector2(u*r,v*h)),24).translate(x,0,z);
  }
- const ceramics=[mesh(finish('Chalk stoneware',0xe2d7be,.63),vessel(5.7,6.35,2.45,8.3)),
-  mesh(finish('Ash glaze',0x736962,.44),vessel(-3.2,6.4,2.16,6.1))];
+ const ceramics=[mesh(finish('Chalk stoneware',0xd9d1c6,.63),vessel(3.4,6.35,2.38,9.4)),
+  mesh(finish('Ash glaze',0x736962,.44),vessel(-2.85,6.4,2.52,7.65))];
  // The primary bed faces east. The padded headboard spans the north-south wall.
  const head=mesh(wool,box(63,12,86,0,8,0,1.8),
    ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
@@ -401,6 +407,7 @@ export async function detail(doc,objects,placed){
   objects.set(label,{label,parts:[],props:[]});
   place(label,...args);
  }
+ await carriage(doc,{mesh,box,add,finish});
  // A recessed mortar bed closes the light leaks between the two rings of
  // arch bricks. Stop at the spring line so the firebox stays open.
  const pointing=finish('Arch mortar',0x86695b,.95);
@@ -415,6 +422,21 @@ export async function detail(doc,objects,placed){
   scene.addChild(doc.createNode('Fireplace pointing '+name).setMesh(mesh(pointing,
     ring.rotateY(angle).translate(cx,base,cz))));
  }
+ // Remove only the legacy raised iron plate. The stove feet already
+ // land on the brickwork, which should continue up to the firebox.
+ const ironPart=root.listNodes().find(n=>n.getName()==='Fireplace iron').getMesh().listPrimitives()[0];
+ const ironPos=ironPart.getAttribute('POSITION'),ironIndex=ironPart.getIndices(),ironFaces=ironIndex.getArray();
+ const pad=i=>{
+  const [x,y,z]=ironPos.getElement(i,[]).map(v=>v/inch);
+  return x>=-186.51&&x<=-159.49&&y>.06&&y<1.28&&z>=-126.01&&z<=-69.99;
+ };
+ const rest=[];
+ for(let i=0;i<ironFaces.length;i+=3){
+  const tri=ironFaces.subarray(i,i+3);
+  if(!tri.every(pad))rest.push(...tri);
+ }
+ if(ironFaces.length-rest.length!==324)throw Error('Check stove hearth '+(ironFaces.length-rest.length));
+ ironIndex.setArray(new ironFaces.constructor(rest));
  const slate=[];
  for(let x=0;x<3;x++)for(let j=0;j<4;j++)
   slate.push(box(14.34,.32,19.8,7.24+14.51*x,.16,19.98*(j-1.5),.09));
@@ -506,16 +528,7 @@ export async function detail(doc,objects,placed){
   curve([[0,38,-10],[0,44,-10],[0,47.4,-8],[0,47.7,-4],[0,46,-2],[0,44.6,-2]],.58),
   round(.86,.78,1.9,0,44.3,-2),rod([-4.32,37.19,-10.05],[4.32,37.19,-10.05],.28));
  add('Kitchen Sink and tap',140.35,238.12,0,-Math.PI/4,sink,tap);
- // Framed shower beside the slipper bath and traditional wall lights on the veranda.
- const glass=finish('Shower screen',0xc3d6dc,.12).setAlphaMode('BLEND').setBaseColorFactor([.61,.72,.76,.16]).setDoubleSided(true);
- const rails=[];
- for(const x of [-17.5,0,17.5])rails.push(box(.6,82,.5,x,41,17.7));
- for(const z of [-17.5,17.5])rails.push(box(.6,82,.5,-17.6,41,z));
- for(const y of [1,81])rails.push(box(36,.85,.6,0,y,17.75),box(.6,.85,35,-17.6,y,0));
- rails.push(rod([3,32,18.7],[3,47,18.7],.38),
-  ...[32,47].map(y=>rod([3,y,17.65],[3,y,18.7],.27)));
- add('Main bath Shower',43,212.9,120.3,half,mesh(steel,...rails),mesh(glass,
-  box(35.2,80,.18,0,41,17.7),box(.18,80,35,-17.6,41,0)));
+ wetroom({add,mesh,box,rod,curve,round,steel,finish,cream});
  // Bath schedule. Loop the same washstand profile and diverter kit through
  // the measured bathrooms with the fittings facing into each room.
  const china=mesh(basin,new T.LatheGeometry([[.01,0],[.56,.24],[.8,1],[.92,2.4],[1,3.4],
@@ -526,26 +539,13 @@ export async function detail(doc,objects,placed){
    round(1,1.22,1,0,.5,-8),...handles(0,-8,3.6));
  add('Hall bath Basin and tap',106.2,140.8,156.22,Math.PI,china,fittings);
  add('Main bath Basin and tap',43.25,297.4,156.22,0,china,fittings);
- // Form the shallow shower tray and a slotted linear drain.
- const tray=mesh(basin,box(35.5,1.1,35.4,0,.55,0,.33),
-  ...[-1,1].map(s=>box(.68,1.48,35.45,s*17.4,.74,0,.21)),
-  ...[-1,1].map(s=>box(34.65,1.48,.68,0,.74,s*17.36,.21)));
- const grate=mesh(steel,box(15,.14,1.82,0,1.15,11,.06));
- const slots=mesh(iron,...Array.from({length:21},(_,i)=>box(.18,.045,1.3,(i-10)*.69,1.23,11)));
- add('Main bath Shower tray',43.1,212.96,120.26,0,tray,grate,slots);
  const flush=mesh(steel,box(8.8,5.4,.36,0,0,.16,.16),
    ...[-1,1].map(s=>round(1.23,1.23,.18,0,0,0,32).rotateX(half).translate(s*1.62,0,.41)));
  const seals=mesh(iron,...[-1,1].map(s=>round(1.34,1.34,.09,0,0,0,32).rotateX(half).translate(s*1.62,0,.36)));
  add('Main bath Flush plate',76,309.18,155,0,flush,seals);
- for(const label of ['Hall bath Towel','Main bath Towel','Hall bath Shower fittings',
-   'Downstairs bath Shower fittings','Main bath Shower fittings']){
+ for(const label of ['Hall bath Towel','Hall bath Shower fittings','Downstairs bath Shower fittings']){
   objects.set(label,{label,parts:[],props:[]});
  }
- // Let mipmaps filter fine grout lines at a distance. Individual slivers
- // of geometry used to break up into dotted lines through the glass.
- const grout=finish('Pearl grout',0xbeb7aa,.94);
- add('Main bath Shower tile joints',43.1,195.66,120.5,0,
-   mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),sprays:await treeAtlas(doc),finish,rod,box,removeBox,mat});
  return {throws,ceramics,fitHardware};
 

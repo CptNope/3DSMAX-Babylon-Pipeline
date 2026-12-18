@@ -4,7 +4,7 @@
 const optics=(()=>{
  const B=BABYLON,receivers=new Set(),states=new WeakMap();
  const finishes=new Set(["Maple boards","wooden_floor_02","Warm quartz","marble_01",
-  "Brushed steel refrigerator","Steel gas range","Azure SUV","Polished nickel"]);
+  "Brushed steel refrigerator","Steel gas range","Azure SUV","Cabin glass","Privacy glass","Polished nickel"]);
  const glass=m=>["Window glass","Review glass","Shower screen"].includes(m.name);
  let mirror,plane,matched=false,mirrorReady=false;
  let cube,plate,taa,owner,revision=0,failed=false,frames=0,stable=0;

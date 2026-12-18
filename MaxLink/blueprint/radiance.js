@@ -13,7 +13,7 @@ const radiance=(()=>{
     // including instances that share a material but have different scales.
     const fabrics=new Map([
         ["Cotton ticking",5],["Natural linen",8],["Ivory canvas",5],["Linen cushions",5],
-        ["Linen sofa",5],["Stonewashed flax",4],["Oatmeal wool",6],["Sage coverlet",6]
+          ["Linen sofa",5],["Stonewashed flax",4],["Oatmeal wool",6],["Sage coverlet",6],["Terry cotton",4]
     ]);
     const varying="varying vec4 mlLocal;";
     const definitions=`
@@ -246,7 +246,7 @@ if(mlBounce.x>0.5){
         skyColor*=mix(vec3(1.),vec3(1.14,1.04,.94),broad);
         finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.21*mlSun.w;
     }
-    if(mlFinish== -3.){
+    if(mlFinish== -3. || mlFinish== -7.){
         // Tinted panes and polished paint reflect the sky above a soft
         // tree line. Rough rubber and the underside get no added sky.
         vec3 incident=normalize(p-vEyePosition.xyz);
@@ -258,7 +258,11 @@ if(mlBounce.x>0.5){
         float paint=smoothstep(.007,.048,surfaceAlbedo.b-surfaceAlbedo.r);
         finalColor.rgb+=surfaceAlbedo*paint*vec3(.15,.48,.92)*(.3+.7*horizon);
         float fresnel=pow(1.-clamp(dot(-incident,normalW),0.,1.),3.);
-        finalColor.rgb+=skyTint*horizon*smoothPanel*(.045+.19*fresnel);
+        if(mlFinish== -7.){
+            finalColor.rgb*=.57;
+            finalColor.a=mix(finalColor.a,1.,fresnel);
+            finalColor.rgb+=skyTint*horizon*(.055+.29*fresnel);
+        }else finalColor.rgb+=skyTint*horizon*smoothPanel*(.045+.19*fresnel);
     }else if(mlFinish== -2.){
         float wear=mlNoise(p.xz*.74)+.42*mlNoise(p.xz*4.3);
         finalColor.rgb*=.76+.32*wear;
@@ -274,12 +278,13 @@ if(mlBounce.x>0.5){
     // The garage is outside the diffuse grid. Evaluate its three downward
     // bell lights analytically on the east elevation, in metres.
     if(night>.5 && north>13.3 && north<19.15 && abs(p.x-3.96)<.19 && normalW.x>.6){
-        float down=2.32-p.y;
+        float down=2.39-p.y;
         float dz=abs(north-16.205);
         dz=min(dz,abs(dz-1.524));
-        float spread=.27+.57*max(0.,down);
-        float wash=exp(-dz*dz/(spread*spread)-2.15*abs(down))*smoothstep(-.035,.105,down);
-        finalColor.rgb+=surfaceAlbedo*vec3(1.,.5,.19)*wash*(.95+4.*mlArea);
+        float spread=.24+.51*max(0.,down);
+        float wash=exp(-dz*dz/(spread*spread)-3.12*abs(down))*smoothstep(-.045,.083,down);
+        if(mlFinish==-6.)finalColor.rgb*=vec3(1.05,1.,.83);
+        finalColor.rgb+=surfaceAlbedo*vec3(1.,.43,.085)*wash*(2.42+4.*mlArea);
     }
     if(mlIndirect>0. && mlBounce.z<.5){
         // Expose for the room. Use the broad sky term to lift white
@@ -450,9 +455,11 @@ if(mlSlab.z>0.){
         float topLight=smoothstep(1.4,2.,vPositionW.y)*smoothstep(3.,4.,vPositionW.x);
         through=mix(through,vec3(1.,.95,.83),daylight*(.035+upper*.51+topLight*.23));
     }else{
-        // Tempered shower glass picks up broader highlights than clear panes.
-        cover=min(.85,cover+.09);
-        through=mix(through,vec3(.89,.88,.82),.18);
+        // Keep the daylight transmitted through the thin shower panel.
+        // The opaque capture omits the bright window facing the glass.
+        cover=clamp(reflectance,.04,.86);
+        float daylight=(1.-mlBounce.y)*(1.-reflectance);
+        through+=daylight*vec3(.39,.32,.23)*max(vec3(0.),1.-through);
     }
     finalColor.rgb=mix(through,finalColor.rgb,cover);
     finalColor.a=.84;
@@ -486,7 +493,8 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlSlab",1/engine.getRenderWidth(),1/engine.getRenderHeight(),
                 plate?(glass===2 ? .010 : .006):polished?-polished.type:0,
                 polished?polished.y:Math.max(1.001,ior));
-            const sky=(name==="Zinc roof"||name==="Azure SUV")&&landscape.sky();
+            const carPane=name==="Cabin glass"||name==="Privacy glass";
+            const sky=(name==="Zinc roof"||name==="Azure SUV"||carPane)&&landscape.sky();
             const ground=(name==="Floor • Lawn"||name==="Asphalt"||name==="Broom finish concrete")&&landscape.shade();
             if(map)buffer.setTexture("mlBehind",plate||polished?.mirror||sky||ground||map);
             buffer.updateFloat4("mlOptics",((ior-1)/(ior+1))**2,fabrics.get(name)||0,captured?1:0,
@@ -496,7 +504,7 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
             buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
-            buffer.updateFloat("mlFinish",name==="Clapboard"?-6:name==="Painted pickets"?-5:name==="Broom finish concrete"?-4:
+            buffer.updateFloat("mlFinish",carPane?-7:name==="Clapboard"?-6:name==="Painted pickets"?-5:name==="Broom finish concrete"?-4:
                 name==="Azure SUV"?-3:name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Orchard leaves"||name==="Foliage"?3:name==="Fiddle leaf fig"?2:
                 name==="Hearth brick"||name==="Fireplace clay"||name==="brick_wall_001"?1:0);
             if(map){

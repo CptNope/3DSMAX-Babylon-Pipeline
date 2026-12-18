@@ -96,6 +96,7 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  }
  for(const [label,east,north,base,width,depth,height,angle] of placements){
   if(id==='guest'&&label==='Bedroom 2 Bed')continue;
+  if(placed.has(label)&&(id==='porchlight'||label==='Main bath Towel'||label==='Main bath Shower fittings'))continue;
   const row=objects.get(label);
   if(!row||placed.has(label))throw Error('Invalid replacement '+label);
   const a=angle*Math.PI/180;

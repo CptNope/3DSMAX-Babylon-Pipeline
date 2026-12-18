@@ -16,6 +16,9 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    const ready=()=>p.waitForFunction(()=>typeof current!=='undefined'&&current?.showcase==='blueprint'&&
       !busy&&scene.isReady()&&$('bakedLight')?.getAttribute('aria-pressed')==='true');
    await ready();
+   const tint=await p.evaluate(()=>['Cabin glass','Privacy glass'].map(name=>
+    active.meshes.find(m=>m.material?.name===name)?.material.alpha));
+   assert.ok(tint[0]>0&&tint[0]<.6&&tint[1]>.8&&tint[1]<1,'Keep separate front and privacy glass in HDR');
    const info=await p.evaluate(()=>{
     const find=name=>active.materials.find(m=>m.name===name);
     return {studio:renderTools.studio(),plugin:!!find('Lime plaster').pluginManager.getPlugin('Blueprint bounce'),

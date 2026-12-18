@@ -17,7 +17,7 @@ const assert=require("node:assert/strict");
     .map(o=>[o.label,o.props.map(i=>active.meshes.filter(m=>m.name==="Prop")[i].material.name)])
   }));
   console.log(result.hash,JSON.stringify(result.materials));
-  assert.equal(result.finishes,30);assert.equal(result.count,208);
+  assert.equal(result.finishes,30);assert.equal(result.count,212);
   assert.equal(new Map(result.materials).get("Living armchair")[0],"Natural linen");
   assert.equal(new Map(result.materials).get("Yard Blue SUV")[0],"Azure SUV");
   const materials=new Map(result.materials);

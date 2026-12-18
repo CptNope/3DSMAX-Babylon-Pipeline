@@ -116,7 +116,31 @@ for(const [kind,x,north,width,height] of orchard){
 assert.equal(crowns.size,1);
 const vehicle=data.objects.find(o=>o.label==='Yard Blue SUV').props.map(i=>props[i]);
 const parts=vehicle.map(n=>n.getMesh().listPrimitives()[0]);
-assert.deepEqual(parts.map(p=>p.getMaterial().getName()),['Azure SUV','Satin roof rails','Rubber trim','Plate enamel']);
+assert.deepEqual(parts.map(p=>p.getMaterial().getName()),['Azure SUV','Satin roof rails','Rubber trim','Plate enamel',
+ 'Cabin glass','Privacy glass','Seat leather']);
+for(const m of parts.slice(4,6).map(p=>p.getMaterial())){
+ assert.equal(m.getAlphaMode(),'BLEND');
+ assert.equal(m.getExtras().maxLinkGlass,'light','Keep authored glass in HDR');
+}
+assert.ok(parts[4].getMaterial().getBaseColorFactor()[3]<parts[5].getMaterial().getBaseColorFactor()[3]);
+// distance() works in local space. A transverse ray must encounter
+// the correct glazing without a second, solid skin at the same point.
+for(const [z,pane] of [[7,4],[-27,5]]){
+ const ray=new Ray(new V(50*inch,57*inch,z*inch),new V(-1,0,0));
+ assert.equal(distance(ray,[vehicle[0]]),Infinity);
+ assert.ok(distance(ray,[vehicle[pane]])<21*inch);
+}
+const leaves=data.objects.filter(o=>o.label.startsWith('Garage ')&&o.label.endsWith(' leaf'));
+assert.equal(leaves.length,4);
+for(const leaf of leaves){
+ const [panel,frame]=leaf.props.map(i=>props[i]);
+ assert.deepEqual(panel.getWorldMatrix(),frame.getWorldMatrix());
+ const ray=new Ray(new V(0,20*inch,5*inch),new V(0,0,-1));
+ assert.ok(distance(ray,[panel])-distance(ray,[frame])>1.65*inch,'Raised X brace');
+ const upper=new Ray(new V(0,67*inch,5*inch),new V(0,0,-1));
+ assert.equal(distance(upper,[frame]),Infinity);
+ assert.ok(distance(upper,[panel])<4*inch);
+}
 const standalone=await io.read(file('vendor/bp-suv.glb'));
 const library=standalone.getRoot().listNodes();
 assert.equal(library.length,vehicle.length);

@@ -66,7 +66,7 @@ export async function surfaces(doc){
  const glaze=mat('Pearl grout'),side=256,grid=Buffer.alloc(side*side*3);
  for(let i=0;i<side*side;i++){
   const x=i%64,y=Math.floor(i/side)%64,edge=Math.min(x,63-x,y,63-y);
-  const v=edge===0?163:edge===1?220:edge===2?251:243;
+  const v=edge===0?146:edge===1?202:edge===2?255:240+Math.round(5*Math.sin(i*.036+Math.sin(x*.37)));
   grid[3*i]=v;grid[3*i+1]=v;grid[3*i+2]=v-3;
  }
  const tileMap=doc.createTexture().setMimeType('image/png')
@@ -75,8 +75,8 @@ export async function surfaces(doc){
  const panel=root.listMeshes().find(m=>m.getName()==='Pearl grout').listPrimitives()[0];
  const tileUV=panel.getAttribute('TEXCOORD_0').getArray();
  for(let i=0;i<tileUV.length;i+=2){
-  tileUV[i]*=39/16;
-  tileUV[i+1]=tileUV[i+1]*39/16+.125;
+  tileUV[i]*=39/15;
+  tileUV[i+1]=tileUV[i+1]*39/15+.125;
  }
  const linen=mat('rough_linen');
  for(const name of ['Ivory canvas','Linen cushions','Oatmeal wool','Cotton ticking','Stonewashed flax','Sage coverlet']){

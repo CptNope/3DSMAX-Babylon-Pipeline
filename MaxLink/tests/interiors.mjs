@@ -57,6 +57,13 @@ for(const {label} of fans){
 }
 const holder=bounds(parts('Hall bath Paper holder'));
 assert.ok(holder.min.x/.0254>126.9&&holder.max.x/.0254<132.65,'Paper holder clearance');
+const enclosure=parts('Main bath Shower');
+assert.deepEqual(enclosure.map(n=>primitive(n).getMaterial().getName()),['Polished nickel','Shower screen','Glass edge']);
+const panes=primitive(enclosure[1]);
+assert.equal(panes.getMaterial().getAlphaMode(),'BLEND');
+assert.equal(panes.getIndices().getCount(),12,'One surface per pane');
+assert.ok(bounds(parts('Main bath Shower tray')).max.y/.0254<121,'Low threshold');
+assert.ok(bounds(parts('Main bath Shower fittings')).max.y/.0254<204,'Overhead shower clearance');
 for(const label of ['Hall bath Towel','Main bath Towel']){
  const [fabric,posts]=parts(label);
  assert.equal(primitive(posts).getMaterial().getName(),'Polished nickel');
