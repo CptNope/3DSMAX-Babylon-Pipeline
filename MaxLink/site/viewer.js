@@ -99,18 +99,33 @@ function lighting(){
     // shadow map is retired, wait for the new shader before drawing again.
     if(shadows)for(const material of scene.materials)material.allowShaderHotSwapping=false;
     shadows?.dispose();shadows=null;
-    if(!$("shade").checked || !active || navigating||audit.running())return;
-    const cinematic=renderTools.cinematic();
-    shadows=new B.ShadowGenerator(cinematic?4096:1536,sun);
+    const portable=renderTools.portableMap();
+    if(!$("shade").checked||!active||(navigating&&!portable)||audit.running())return;
+    const cinematic=!portable&&renderTools.cinematic();
+    const size=portable||(cinematic?4096:1536);
+    shadows=new B.ShadowGenerator(size,sun);
     shadows.usePercentageCloserFiltering=true;
     shadows.bias=.00035;shadows.normalBias=.012;
-    if(cinematic){
+    if(portable){
+        // Both eyes reuse one filtered map. Door, light and object edits
+        // invalidate it, while head motion never moves the texel grid.
+        sun.shadowFrustumSize=34;
+        shadows.filteringQuality=B.ShadowGenerator.QUALITY_MEDIUM;
+        shadows.bias=.00055*1024/portable;
+        shadows.normalBias=.024*1024/portable;
+    }else if(cinematic){
         shadows.bias=.00012;shadows.normalBias=.004;
         shadows.filteringQuality=B.ShadowGenerator.QUALITY_HIGH;
         if(typeof photo!=="undefined")photo.soften(shadows);
     }
     library.cast(shadows);sceneObjects.cast(shadows);
-    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && castsOpaqueShadow(m))shadows.addShadowCaster(m,false);
+    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && castsOpaqueShadow(m)){
+        // The landscape supplies broad tree shade. Keep walls, doors and
+        // large furnishings, skipping small props when rebuilding on touch.
+        if(portable&&(/^(Trunks|Canopy|Fence )/.test(m.name)||/^(Orchard |Border )/.test(m.material?.name)||
+            (/^Prop( |$)/.test(m.name)&&m.getBoundingInfo().boundingSphere.radiusWorld<.55)))continue;
+        shadows.addShadowCaster(m,false);
+    }
 }
 function refreshGeometry(){
     const next=active.meshes.filter(m=>m.isVisible&&m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));

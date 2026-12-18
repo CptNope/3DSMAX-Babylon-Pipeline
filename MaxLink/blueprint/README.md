@@ -110,7 +110,13 @@ At the living room chair, look for the woven thread pattern. It follows the obje
 
 Run `node tests/interiors.mjs ../pages-output/blueprint/tour` to check appliance clearance, the downloadable hardware, pendant height, curtain finishes, stair rail slope, contact between books, table and rug, dresser parts and the new coverlet.
 
-Run `node tests/lighting.cjs http://127.0.0.1:8090/blueprint/tour/` against the built site to check the probe channels, finish maps, daylight and evening switching, Review and the touch fallback.
+### Sun shadows on phones and Quest
+
+Blueprint starts with **Cast shadows** on WebGL 2 phones. In **MaxLink render**, enable direct sun and adjust the bearing and elevation in Daylight or Golden hour. The handheld view uses a 1024 px map. Split view shares a 768 px map across both eyes. In Quest, Balanced uses 1024 px and Full detail uses 1536 px. Choose Performance to skip the sun shadow pass. Baked light remains available in every mode.
+
+The shadow map stays fixed to the house as you walk. Moving the sun or opening a door refreshes it. The portable modes prioritize the building, doors and larger furniture. Trees use soft projected shade and small props can lack individual shadows. Fixture shadow maps pause during immersive viewing.
+
+Run `node tests/lighting.cjs http://127.0.0.1:8090/blueprint/tour/` against the built site to check the probe channels, finish maps, daylight and evening switching, Review, touch, handheld and split view. Run `node tests/blueprint-xr.cjs` with the same URL to check the three quality settings in headset emulation.
 
 ## Path-traced stills
 

@@ -27,7 +27,27 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
       mosaic:!!find('Ivory hex mosaic')?.bumpTexture,linen:!!find('Ivory canvas')?.bumpTexture};
    });
    assert.deepEqual(info,{studio:!touch,plugin:!touch,seams:true,pores:true,quartz:true,mosaic:true,linen:true});
-   assert.deepEqual(await p.evaluate(()=>[+$("bearing").value,+$("elevation").value,renderTools.liveSun()]),[157.5,40,!touch]);
+   assert.deepEqual(await p.evaluate(()=>[+$("bearing").value,+$("elevation").value,renderTools.liveSun()]),[157.5,40,true]);
+   if(touch){
+    assert.deepEqual(await p.evaluate(()=>{
+     const width=shadows.getShadowMap().getSize().width,map=shadows.getShadowMap(),old=sun.direction.clone();
+     $("bearing").value=70;$("bearing").dispatchEvent(new Event("input"));
+     const changed=V.Distance(sun.direction,old)>.2&&map===shadows.getShadowMap();
+     $("shade").click();
+     const off=!shadows&&!renderTools.liveSun();
+     $("shade").click();
+     return [width,changed,off,!!shadows,renderTools.liveSun(),$("beamPanel").hidden];
+    }),[1024,true,true,true,true,false]);
+    await p.setViewportSize({width:720,height:420});
+    for(const [mode,size] of [["hand",1024],["split",768]]){
+     await p.evaluate(mode=>{$("sensor").checked=false;beginPhone(mode)},mode);
+     await p.waitForFunction(mode=>phone===mode&&scene.isReady(),mode);
+     assert.deepEqual(await p.evaluate(()=>[renderTools.liveSun(),shadows.getShadowMap().getSize().width,
+      shadows.getShadowMap().refreshRate,!!indirect.level()]),[true,size,0,false]);
+     await p.evaluate(()=>exitPhone());
+     await ready();
+    }
+   }
    assert.equal(loads.length,touch?0:1);
    if(!touch){
     const shadow=await p.evaluate(()=>{
@@ -121,7 +141,7 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    }
    await p.waitForFunction(()=>scene.meshes.every(m=>m.name!=='Vanity reflection'||!m.isVisible));
    assert.deepEqual(errors,[]);
-   console.log('PASS',touch?'touch fallback':'Studio volume, glazing, day/evening and Review',info);
+   console.log('PASS',touch?'touch, handheld and split shadows':'Studio volume, glazing, day/evening and Review',info);
    await p.close();
   }
  }finally{await browser.close()}

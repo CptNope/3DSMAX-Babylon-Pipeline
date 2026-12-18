@@ -5,7 +5,7 @@ const assert=require("node:assert/strict");
  const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
  try{
   const emu=fs.readFileSync(path.resolve(__dirname,"../node_modules/iwer/build/iwer.min.js"),"utf8");
-  for(const profile of ["metaQuest2","metaQuestPro"]){
+  for(const [profile,quality,size] of [["metaQuest2","balanced",1024],["metaQuestPro","native",1536],["metaQuest2","fast",0]]){
    const p=await browser.newPage({viewport:{width:640,height:480}});
    const errors=[];
    p.setDefaultTimeout(95000);
@@ -16,18 +16,26 @@ const assert=require("node:assert/strict");
     await p.goto(process.argv[2]+"#view=2&contact=0&room=0");
     await p.waitForFunction(()=>typeof current!=="undefined"&&current?.showcase==="blueprint"&&!busy&&scene.isReady()&&renderTools.liveSun());
     await p.click("#vr");await p.waitForFunction(()=>readyXR);
+    await p.selectOption("#quality",quality);
     await p.selectOption("#travel","walk");await p.click("#quest");
     await p.waitForFunction(()=>xr?.baseExperience.state===B.WebXRState.IN_XR&&xr.input.controllers.length===2&&!renderTools.studio());
-    assert(await p.evaluate(()=>navigating&&!shadows&&!renderTools.liveSun()&&!indirect.level()&&!indirect.area()));
+    const state=()=>p.evaluate(()=>{
+     const map=shadows?.getShadowMap();
+     return [navigating,renderTools.liveSun(),map?.getSize().width||0,map?.refreshRate??0,
+      !!map?.renderList.some(m=>m.name==="Shell roof"),!!indirect.level(),!!indirect.area()];
+    });
+    const expected=[true,!!size,size,0,!!size,false,false];
+    assert.deepEqual(await state(),expected);
     const start=await p.evaluate(()=>{
      deviceTest.controllers.left.updateAxes("thumbstick",0,-.85);
      return xr.baseExperience.camera.position.asArray();
     });
     await p.waitForFunction(a=>V.Distance(V.FromArray(a),xr.baseExperience.camera.position)>.04,start);
+    assert.deepEqual(await state(),expected);
     await p.evaluate(()=>xr.baseExperience.exitXRAsync());
     await p.waitForFunction(()=>!navigating&&scene.activeCamera===walk&&renderTools.liveSun()&&!!shadows);
     assert.deepEqual(errors,[]);
-    console.log("PASS",profile,"walk, XR lighting fallback and desktop restoration");
+    console.log("PASS",profile,quality,"walk, sun shadows and desktop restoration");
    }finally{await p.close();}
   }
  }finally{await browser.close();}

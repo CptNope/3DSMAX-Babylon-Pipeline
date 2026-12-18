@@ -41,7 +41,33 @@ function section(n,depth,profile){
  const shape=new T.Shape(profile.map(p=>new T.Vector2(...p)));
  return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false}).translate(0,0,-n-depth);
 }
+// Slide both ends of the west clapboard lap behind the chimney. Preserve
+// the chart layout, vertex order and vertical board spacing of the bake.
+function chimneyLap(doc){
+ const p=doc.getRoot().listNodes().find(n=>n.getName()==='Shell siding').getMesh().listPrimitives()[0];
+ const pos=p.getAttribute('POSITION'),uv=p.getAttribute('TEXCOORD_0'),idx=p.getIndices().getArray();
+ const ends=new Map();
+ for(let i=0;i<idx.length;i+=3){
+  const ids=idx.subarray(i,i+3);
+  if(!ids.every(j=>{
+   const [x,y]=pos.getElement(j,[]);
+   return x/inch>=-194.751&&x/inch<=-193.999&&y/inch>=119.99&&y/inch<=240.01;
+  }))continue;
+  for(const j of ids){
+   const n=-pos.getElement(j,[])[2]/inch;
+   if(Math.abs(n-125.237)<.002)ends.set(j,109.2);
+   if(Math.abs(n-126.737)<.002)ends.set(j,111);
+  }
+ }
+ if(ends.size!==24)throw Error('Check chimney siding lap '+ends.size);
+ for(const [j,n] of ends){
+  const [x,y,z]=pos.getElement(j,[]),[u,v]=uv.getElement(j,[]);
+  pos.setElement(j,[x,y,-n*inch]);
+  if(Math.abs(u+z/inch/48)<.001)uv.setElement(j,[n/48,v]);
+ }
+}
 export function roof(doc){
+ chimneyLap(doc);
  const p=doc.getRoot().listNodes().find(n=>n.getName()==='Shell roof').getMesh().listPrimitives()[0];
  const a=p.getAttribute('POSITION'),normal=p.getAttribute('NORMAL'),idx=p.getIndices().getArray();
  // The short west hip pitches east, while the adjoining front plane pitches north.
@@ -78,17 +104,30 @@ export function roof(doc){
   box(178.4,339,116.12,.8,286,8.2),
   box(279,281.95,109.75,8,11.9,1.5),
   box(234.5,281.98,109.75,80.9,11.96,1.5),
-  box(186.1,242,110,16.2,92,1.8),
+  box(183.1,242,110,22.2,92,1.8),
   box(186,242,115,16,92,8.25),
   box(193.95,242,127.55,1.4,92,27.35),
   section(275.8,1.2,[[194,109.5],[282.9,109.5],[282.9,111.25],[194,140.95]]),
   section(288,1,[[194,140.35],[283,110.65],[283,116.25],[194,145.95]]),
   section(276,1,[[178,109],[195,109],[195,119.1],[178,119.1]]),
   box(-192.4,-44.5,113,.8,89,6),
+  // Return the horizontal soffit into the re-entrant corners of the T.
+  box(0,-6,232,388,12,1.4),
+  ...[-1,1].map(s=>box(s*145.75,202,232,96.5,12,1.4)),
+  box(-184,340,114.8,12,300,1.2),
+  // West lean-to, with a 1:3 closure tucked under the end fascia.
+  section(483.5,1.5,[[-178,110],[-98,110],[-98,145.2],[-178,118.5]]),
+  // Raked garage soffits follow the 5:12 pitch at both gable ends.
+  ...[484,772].flatMap(n=>[-1,1].map(s=>section(n,n===484?1:12,
+   [[8,174.55],[8+s*158,108.72],[8+s*158,107.62],[8,173.45]]))),
   // Box the exposed ends of the rear wing and garage soffits.
   box(-103.6,351,232,12.8,286,1.4),box(104,491.5,232,12,9,1.4),
   box(-144,635,109.2,12,298,1.25),box(160,636,109.2,12,296,1.25)
  ]);
+ // Turn zinc up the two chimney cheeks and lap it over the standing seam.
+ patch(doc,'Joinery roof',[],[-1,1].map(s=>section(193.7,12.35,
+  [[15,338.5],[15.25,338.5],[15.25,335],[18.25,332],[18.25,331.5],[14.9,334.85]]
+   .map(([n,h])=>[s*n,h])).rotateY(Math.PI/2).translate(0,0,-98)));
  const cylinder=(top,base,lo,hi)=>new T.CylinderGeometry(top,base,hi-lo,32).translate(-6,(lo+hi)/2,-462.5);
  const fittings=[cylinder(5,5,338,382),cylinder(6.2,6.2,381.5,382.5),
   cylinder(8.5,8.5,384,384.55),cylinder(.8,8.5,384.55,388),cylinder(5.5,7,348,351)];

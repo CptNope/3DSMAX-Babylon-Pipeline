@@ -28,7 +28,7 @@ const landscape=(()=>{
             last=now;
             const light=sun.direction;
             const direct=renderTools.liveSun()&&light.y<-.08;
-            const parts=[],key=[direct,...(direct?light.asArray():[])];
+            const parts=[],key=[direct,renderTools.portableMap(),...(direct?light.asArray():[])];
             for(const mesh of scene.meshes){
                 const name=mesh.material?.name;
                 if((name!=="Orchard bark"&&name!=="Azure SUV")||!mesh.isVisible||!mesh.isEnabled())continue;
@@ -56,7 +56,7 @@ const landscape=(()=>{
                     if(direct){
                         const h=Math.hypot(m[4],m[5],m[6])*1.5;
                         const dx=h*light.x/(-light.y),dz=h*light.z/(-light.y);
-                        const fade=clamp((Math.hypot(x,z+6)-10)/7);
+                        const fade=renderTools.portableMap()?1:clamp((Math.hypot(x,z+6)-10)/7);
                         const k=fade*clamp(-light.y*4);
                         patch(x+dx,z+dz,r*1.15+.38*Math.hypot(dx,dz),r*.97,Math.atan2(dz,dx),.78*k);
                     }

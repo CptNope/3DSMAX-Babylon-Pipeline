@@ -5,6 +5,14 @@ const renderTools=(()=>{
     let architecture=false,capturing=false,grade=false,cinema=false,initialized=false,model=null,prior=null;
     const coarse=matchMedia("(pointer: coarse)");
     const supported=()=>engine.webGLVersion>=2&&!coarse.matches;
+    // Only the measured Blueprint scene has a fixed, camera-independent
+    // sun frustum. Null keeps the standard renderer. Zero opts out in XR.
+    function portableMap(){
+        if(current?.showcase!=="blueprint"||(!coarse.matches&&!navigating))return null;
+        if(engine.webGLVersion<2)return 0;
+        if(navigating&&!phone)return {fast:0,balanced:1024,native:1536}[$("quality").value]??0;
+        return phone==="split"?768:1024;
+    }
     const feedback=t=>$("renderNote").textContent=t;
     const highEnd=()=>supported()&&engine.getCaps().maxTextureSize>=4096&&current?.device!=="Quest";
     function controls(){
@@ -20,7 +28,7 @@ const renderTools=(()=>{
             $("bouncePanel").hidden=!high||!highEnd();
             $("bounceValue").textContent=$("bounceLevel").value+"%";
         }
-        $("beamPanel").hidden=$("renderQuality").value==="review"||!supported();
+        $("beamPanel").hidden=!portableMap()&&($("renderQuality").value==="review"||!supported());
         $("sunAngles").hidden=!$("directSun").checked;
         for(const k of ["bearing","elevation"])$(k+"Value").textContent=$(k).value+"°";
         const clear=["day","golden"].includes($("lightPreset").value);
@@ -30,7 +38,8 @@ const renderTools=(()=>{
         $("sunHint").textContent=paused?"Live sunlight paused.":!clear?"Choose Daylight or Golden hour for direct sun.":
             !$("shade").checked?"Enable Cast shadows for window light.":"Direction is clockwise from model north (−Z).";
     }
-    const liveSun=(id=visual.preset())=>grade&&!navigating&&!study.visible()&&supported()&&
+    const liveSun=(id=visual.preset())=>!study.visible()&&!audit.running()&&
+        (portableMap()?$("toolOptions").hidden&&["hdr","original"].includes($("look").value):grade&&!navigating&&supported())&&
         $("directSun").checked&&$("shade").checked&&["day","golden"].includes(id);
     function applySun(id){
         if(!liveSun(id))return;
@@ -42,7 +51,7 @@ const renderTools=(()=>{
         // panes transmit it, while walls, furniture and mullions cut the beam.
         const warmth=Math.max(0,1-alt/.8);
         if(id==="day")sun.diffuse.set(1,.97-.14*warmth,.91-.26*warmth);
-        sun.intensity*=Math.min(1,Math.sin(alt)*9)*(id==="day"?1.62:1.22);
+        sun.intensity*=Math.min(1,Math.sin(alt)*9)*(portableMap()?1:id==="day"?1.62:1.22);
     }
     function restore(){
         $("autoResolution").onchange?.();
@@ -59,9 +68,9 @@ const renderTools=(()=>{
             params.set("samples",$("refine").value);
             params.set("transmit",+$("paneLight").checked);
         }
-        if($("renderQuality").value!=="review"){
+        if($("renderQuality").value!=="review"||portableMap()){
             params.set("beams",+$("directSun").checked);
-            if($("directSun").checked)params.set("cast",+$("shade").checked);
+            if($("directSun").checked||portableMap())params.set("cast",+$("shade").checked);
             params.set("bearing",$("bearing").value);
             params.set("elevation",$("elevation").value);
         }
@@ -82,8 +91,10 @@ const renderTools=(()=>{
             if(v&&Number.isInteger((+v-el.min)/Number(el.step))&&+v>=+el.min&&+v<=+el.max)el.value=v;
         }
         const blueprintSun=current?.showcase==="blueprint"&&$("renderQuality").value==="studio";
-        $("directSun").checked=supported()&&(params.has("beams")?params.get("beams")==="1":high||blueprintSun);
-        if($("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
+        const mobile=!!portableMap();
+        $("directSun").checked=(supported()||mobile)&&(params.has("beams")?params.get("beams")==="1":mobile||high||blueprintSun);
+        if(mobile||$("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
+        if(mobile){visual.illuminate();lighting();}
         if(high&&!params.has("contact"))$("contact").checked=true;
         restore();
     }
@@ -284,5 +295,5 @@ const renderTools=(()=>{
         $("shots").addEventListener("change",()=>releaseLens(false));
         engine.onResizeObservable.add(fitLens);
     }
-    return {init,link,readLink,restore,applySun,liveSun,resetLens:()=>releaseLens(false),matchLens:lens,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
+    return {init,link,readLink,restore,applySun,liveSun,portableMap,resetLens:()=>releaseLens(false),matchLens:lens,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
 })();
