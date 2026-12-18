@@ -71,7 +71,7 @@ const reviewTools=(()=>{
             groups.get(family).append(new Option(label,String(i)));
             if(i<5){
                 const chip=button("",()=>paint(i));
-                chip.value=String(i);chip.title=label;chip.setAttribute("aria-label",label);
+                chip.value=String(i);chip.title=label;chip.setAttribute("aria-label","Apply "+label+" to picked surface");
                 chip.style.backgroundColor=color;$("finishChips").append(chip);
             }
         });
@@ -205,8 +205,10 @@ const reviewTools=(()=>{
         $("beamFields").hidden=$("lampAim").hidden=!spot;
         $("lightXYZ").hidden=!!light.fixture;
         $("lampAnchor").hidden=!light.fixture;
-        $("lampAnchor").textContent=light.fixture?"Linked to "+ceilingName(light.fixture)+". Move detaches the light.":"";
-        $("lightToggle").disabled=!light.on&&!available();
+        const missing=light.fixture&&!sceneObjects.fixture(light.fixture);
+        $("lampAnchor").textContent=missing?"Fixture unavailable. Use Move to place a free light.":
+            light.fixture?"Linked to "+ceilingName(light.fixture)+". Move detaches the light.":"";
+        $("lightToggle").disabled=!!missing||!light.on&&!available();
         if(spot)for(const [id,key] of [["lampBeam","beam"],["lampSoft","soft"],["lampPan","pan"],["lampTilt","tilt"]]){
             $(id).value=light[key];$(id).nextElementSibling.textContent=light[key]+(key==="soft"?"%":"°");
         }
@@ -423,7 +425,8 @@ const reviewTools=(()=>{
     }
     function snapshot(){
         const sheets=drawings.snapshot();
-        return {lights:structuredClone(lights),zone,dimensions:inspection.saved(),...(sheets?{sheets}:{})};
+        return {lights:structuredClone(lights),zone,dimensions:inspection.saved(),...(sheets?{sheets}:{}),
+            ...($("reviewChanged").hidden?{}:{needsReview:true})};
     }
     function validate(s){
         if(s===undefined)return;
@@ -441,11 +444,25 @@ const reviewTools=(()=>{
             throw Error("Invalid lights, room cut or measurements.");
     }
     function restore(s){
-        close();crop("",false);restoreLights({lights:s?.lights||[],selection:0});
+        close();crop("",false);
+        $("reviewChanged").hidden=s?.needsReview!==true;
+        const next=structuredClone(s?.lights||[]);
+        for(const light of next){
+            if(light.fixture&&!sceneObjects.fixture(light.fixture)){
+                light.on=false;$("reviewChanged").hidden=false;
+            }
+        }
+        restoreLights({lights:next,selection:0});
         inspection.restoreSaved(s?.dimensions||[]);drawings.restore(s?.sheets);
         if(s?.zone)crop(s.zone,false);
     }
-    function loaded(){restore();}
+    function loaded(previous){
+        // Keep world-space review edits across live updates to the same project.
+        // Bind to the new object rows, never the previous Babylon mesh instances.
+        if(previous&&(previous.dimensions.length||previous.lights.length||previous.sheets?.dimensions.length))
+            previous.needsReview=true;
+        restore(previous);
+    }
     // Open a review tool from a static walkthrough link without applying edits.
     function openLink(){
         if(!current?.static||busy||navigating||film.running()||editor.active()||client.presenting())return;
@@ -517,6 +534,7 @@ const reviewTools=(()=>{
     }
     function init(){
         initFinishes();initLights();initVisibility();initHistory();
+        $("reviewChecked").onclick=()=>$("reviewChanged").hidden=true;
         for(const id of Object.keys(options))$(id).onclick=()=>open(id);
         $("reviewFold").onclick=()=>fold(!$("reviewCard").classList.contains("folded"));
         $("reviewClose").onclick=close;$("toolHelp").onclick=help;

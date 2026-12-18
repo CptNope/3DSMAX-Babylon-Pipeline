@@ -1,12 +1,15 @@
 """Build the procedural sample and the licensed walkthrough from public inputs only."""
 import argparse
 import hashlib
+import re
 import struct
 import json
 import shutil
 import subprocess
 import tempfile
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import bridge
 import example
@@ -26,6 +29,74 @@ OVERVIEW = ("index.html", "overview.css", "overview.js", "approach.jpg", "living
             "kitchen.jpg", "nook.jpg", "site.jpg", "bedroom.jpg", "before.jpg", "changes.jpg", "after.jpg",
             "garage.jpg", "primary.jpg", "bath.jpg",
             "sheet-plan.jpg", "sheet-elevation.jpg", "plan.jpg", "designs.jpg", "side-by-side.jpg", "client-review.jpg", "room-cut.jpg", "sun.jpg", "editor.jpg", "stereo.jpg", "poster.jpg", "tour.mp4")
+
+
+# A previously cached script must not be paired with markup from a newer build.
+# Apply this only after all per-project customizations have finished.
+_RUNTIME_URL = re.compile(
+    r'(<(?:script|link)\b[^>]*?\b(?:src|href)=["\'])([.\w/-]+\.(?:js|css))(?:\?[^"\']*)?(["\'])',
+    re.IGNORECASE,
+)
+
+
+def version_runtime(destination):
+    root = destination.resolve()
+    versions = {}
+    for page in sorted(root.rglob("*.html")):
+        def stamp(match):
+            prefix, name, quote = match.groups()
+            asset = (page.parent / name).resolve()
+            if not asset.is_relative_to(root) or not asset.is_file():
+                raise ValueError(f"Missing runtime dependency {name} in {page.name}")
+            if asset not in versions:
+                versions[asset] = hashlib.sha256(asset.read_bytes()).hexdigest()[:16]
+            return f"{prefix}{name}?v={versions[asset]}{quote}"
+
+        html = page.read_text(encoding="utf8")
+        updated = _RUNTIME_URL.sub(stamp, html)
+        if updated != html:
+            page.write_text(updated, encoding="utf8")
+    print("Verified and versioned", len(versions), "runtime dependencies")
+
+
+class PageFiles(HTMLParser):
+    """Verify literal links in the final HTML, including lazy-loaded images."""
+
+    def __init__(self, root, page):
+        super().__init__()
+        self.root, self.page = root, page
+
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if key not in {"src", "href", "poster"} or not value:
+                continue
+            url = urlsplit(value)
+            if url.scheme or url.netloc or not url.path:
+                continue
+            target = (self.page.parent / unquote(url.path)).resolve()
+            if target.is_dir():
+                target = (target / "index.html").resolve()
+            if not target.is_relative_to(self.root) or not target.is_file():
+                raise ValueError(f"Broken local link {value} in {self.page.relative_to(self.root)}")
+
+
+def check_release(destination):
+    root = destination.resolve()
+    for page in root.rglob("*.html"):
+        checker = PageFiles(root, page)
+        checker.feed(page.read_text(encoding="utf8"))
+        checker.close()
+    for folder in ("", "garden", "quest", "blueprint/tour"):
+        site = root / folder
+        manifest = json.loads((site / "model.json").read_bytes())
+        if manifest.get("file") != "scene.glb" or not manifest.get("static"):
+            raise ValueError(f"Expected a published scene in {site}")
+        digest = hashlib.sha256()
+        with (site / "scene.glb").open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != manifest.get("hash"):
+            raise ValueError(f"Scene does not match model.json in {site}")
 
 
 def publish_overview(destination):
@@ -155,3 +226,5 @@ if __name__ == "__main__":
     publish_blueprint(destination, ASSETS, VENDOR)
     publish_overview(destination)
     default_project(destination)
+    version_runtime(destination)
+    check_release(destination)

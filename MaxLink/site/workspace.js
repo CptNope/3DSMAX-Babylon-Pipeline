@@ -111,14 +111,19 @@ const workspace=(()=>{
         const list=$("workspaceList");
         list.replaceChildren();
         try{
+            let unreadable=0;
             for(const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix())).sort().reverse()){
-                const data=JSON.parse(localStorage.getItem(k));
-                list.add(new Option(data.name+" · "+new Date(data.saved).toLocaleString(),k));
+                try{
+                    const data=JSON.parse(localStorage.getItem(k));
+                    check(data?.format==="MaxLink"&&data.hash===current.hash&&typeof data.name==="string"&&Number.isFinite(Date.parse(data.saved)));
+                    list.add(new Option(data.name+" · "+new Date(data.saved).toLocaleString(),k));
+                }catch{unreadable++;}
             }
+            if(unreadable)say("Skipped "+unreadable+" unreadable browser save"+(unreadable===1?"":"s")+". Other saves are available.");
         }catch{say("Browser storage unavailable. Use Download JSON.");}
         const empty=!list.length;
         if(empty)list.add(new Option("No browser saves yet",""));
-        if(selected)list.value=selected;
+        if(selected&&[...list.options].some(o=>o.value===selected))list.value=selected;
         list.disabled=$("workspaceLoad").disabled=$("workspaceRemove").disabled=empty;
         $("workspaceRevert").disabled=!prior;
     }
@@ -144,7 +149,7 @@ const workspace=(()=>{
     dialog.oncancel=e=>{if(loading)e.preventDefault();};
     $("workspaceSave").onclick=()=>{
         try{
-            const json=serialize(),id=prefix()+Date.now();
+            const json=serialize(),id=prefix()+Date.now()+"-"+crypto.getRandomValues(new Uint32Array(1))[0];
             localStorage.setItem(id,json);refresh(id);say("Saved a new configuration in this browser.");
         }catch(err){say(err.name==="QuotaExceededError"?"Browser storage is full. Download JSON instead.":err.message);}
     };
@@ -158,13 +163,17 @@ const workspace=(()=>{
         }catch(err){say(err.message);}
     };
     $("workspaceLoad").onclick=()=>{
-        try{load(JSON.parse(localStorage.getItem($("workspaceList").value)));}
-        catch{say("Cannot read this browser save.");}
+        try{
+            const saved=localStorage.getItem($("workspaceList").value);
+            if(!saved){refresh();say("This save is no longer available. Choose another version.");return;}
+            load(JSON.parse(saved));
+        }catch{refresh();say("Cannot read this browser save.");}
     };
     $("workspaceRemove").onclick=()=>{
         const k=$("workspaceList").value;
         if(k.startsWith(prefix())&&confirm("Delete this browser save?")){
-            localStorage.removeItem(k);refresh();say("Deleted this browser save.");
+            try{localStorage.removeItem(k);refresh();say("Deleted this browser save.");}
+            catch{say("Could not delete the save. Check browser storage access.");}
         }
     };
     $("workspaceRevert").onclick=()=>{if(prior)load(structuredClone(prior));};

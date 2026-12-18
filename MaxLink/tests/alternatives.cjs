@@ -99,6 +99,10 @@ const fs=require("node:fs/promises"),path=require("node:path"),os=require("node:
  await click("dbSwap");await p.setInputFiles("#dbFile",response);
  await p.waitForFunction(()=>$("dbNotice").textContent.startsWith("Imported 3"));
  await p.setInputFiles("#dbFile",response);await p.waitForFunction(()=>$("dbNotice").textContent.startsWith("Imported 0"));
+ const conflict=structuredClone(result);
+ conflict.items[2].kind="withdrawn";
+ await p.setInputFiles("#dbFile",{name:"conflict.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(conflict))});
+ await p.waitForFunction(()=>$("dbNotice").textContent.startsWith("Conflicting feedback"));
  await click("dbClient");assert.match(await p.innerText("#dbDecision"),/Approved/);
  await p.fill("#dbWho","Studio");await p.selectOption("#dbAction","changes");
  await p.fill("#dbText","Test a dimmer fixture.");await click("dbPost");

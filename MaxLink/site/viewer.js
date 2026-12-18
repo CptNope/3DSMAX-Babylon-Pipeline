@@ -342,6 +342,7 @@ async function tryPatch(data){
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
     const first=!current || projectKey(data)!==projectKey(current);
+    const previousReview=first?null:reviewTools.snapshot();
     audit.close();inspection.close();study.close();pins.cancel();
     let action="Loaded";
     const surfaces=first?null:await tryPatch(data);
@@ -375,7 +376,7 @@ async function load(data){
     $("assetToggle").disabled=false;
     library.load(data,first);
     editor.loaded(data,first);
-    reviewTools.loaded();
+    reviewTools.loaded(previousReview);
     $("loading").hidden=true;
     $("vr").disabled=false;
 }
@@ -388,7 +389,12 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
-    if(library.dragging()||sceneObjects.dragging()||document.body.classList.contains("mapping"))return true;
+    if(library.dragging()||sceneObjects.dragging()||document.body.classList.contains("mapping")||renderTools.saving())return true;
+    if(follow&&current&&!current.static&&inspection.hasDraft()){
+        $("sync").textContent="Finish measurement to sync";
+        return true;
+    }
+    if(document.querySelector("#reviewCard input[type=number]:focus,#reviewCard input:active"))return true;
     return busy||!follow||navigating||current?.static||document.querySelector("dialog[open]:not(.dockedTimeline)")||presentation.running()||film.running()||audit.running();
 }
 async function poll(){

@@ -548,7 +548,7 @@ const inspection=(()=>{
         $("dimension").setAttribute("hidden","");$("length").hidden=true;
         frameKey="";instructions();return true;
     }
-    return {init,loaded,close,mapRoute,levels:()=>levels.slice(),stepPoint,localEdit,context:()=>measuring?"measure":kind,
+    return {init,loaded,close,mapRoute,hasDraft:()=>measuring&&points.length>0,levels:()=>levels.slice(),stepPoint,localEdit,context:()=>measuring?"measure":kind,
         saved:dimensions.saved,restoreSaved:dimensions.restore,redraw:()=>{frameKey="";instructions();}};
 
 })();

@@ -217,14 +217,25 @@ const alternatives=(()=>{
     function transact(write,run){
         return new Promise((resolve,reject)=>{
             const req=indexedDB.open("maxlink-alternatives",1);
+            let blocked=false;
+            req.onblocked=()=>{
+                blocked=true;
+                reject(Error("Another tab is using an older design database. Close it and reopen Compare."));
+            };
             req.onupgradeneeded=()=>req.result.createObjectStore("versions",{keyPath:"id"}).createIndex("scope","scope");
             req.onerror=()=>reject(Error("Allow site storage to save design options."));
             req.onsuccess=()=>{
-                const db=req.result,tx=db.transaction("versions",write?"readwrite":"readonly");
+                const db=req.result;
+                if(blocked){db.close();return;}
+                db.onversionchange=()=>db.close();
+                let tx;
+                try{tx=db.transaction("versions",write?"readwrite":"readonly");}
+                catch(err){db.close();reject(err);return;}
                 let result;
                 tx.oncomplete=()=>{db.close();resolve(result);};
                 tx.onabort=()=>{db.close();reject(tx.error||Error("Changes were not saved."));};
-                run(tx.objectStore("versions"),v=>result=v,err=>{reject(err);tx.abort();});
+                const fail=err=>{reject(err);tx.abort();};
+                try{run(tx.objectStore("versions"),v=>result=v,fail);}catch(err){fail(err);}
             };
         });
     }
@@ -257,7 +268,12 @@ const alternatives=(()=>{
             req.onsuccess=()=>{
                 const saved=req.result;
                 if(!saved||saved.scope!==scope)return fail(Error("This option is no longer available."));
-                const known=new Set(saved.items.map(i=>i.id));
+                const known=new Map(saved.items.map(i=>[i.id,i]));
+                for(const row of added){
+                    const original=known.get(row.id);
+                    if(original&&Object.keys(row).some(k=>JSON.stringify(row[k])!==JSON.stringify(original[k])))
+                        return fail(Error("Conflicting feedback for an existing entry. No changes imported."));
+                }
                 saved.items.push(...added.filter(i=>!known.has(i.id)));
                 if(saved.items.length>300)return fail(Error("Maximum of 300 entries per design."));
                 store.put(saved);done(saved.items);
@@ -330,6 +346,7 @@ clientSheet(document.getElementById("designBoard"),${safe},[]);
         assert(data?.format==="MaxLink designs"&&data.version===1&&data.hash===current.hash&&
             Array.isArray(data.options)&&[1,2].includes(data.options.length),"Choose an archive for this model revision.");
         const entries=[];
+        assert(data.options.length===1||data.options[0]?.id!==data.options[1]?.id,"Select two different designs.");
         for(const d of data.options){
             assert(d&&typeof d.id==="string"&&/^[a-f0-9]{32}$/.test(d.id)&&
                 typeof d.name==="string"&&d.name.trim()&&d.name.length<=60&&
@@ -485,7 +502,11 @@ clientSheet(document.getElementById("designBoard"),${safe},[]);
         if(working)return;
         root.inert=working=true;
         try{await action();}
-        catch(e){el("Notice").textContent=failure(e);}
+        catch(e){
+            const label=el("Notice");
+            label.textContent=e instanceof SyntaxError?"Cannot read the JSON file. Choose a complete MaxLink download.":failure(e);
+            label.scrollIntoView({block:"nearest"});
+        }
         finally{root.inert=working=false;}
     }
     async function refreshDraft(text){

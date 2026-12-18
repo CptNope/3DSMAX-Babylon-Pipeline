@@ -6,6 +6,14 @@ Try a layout review in the sample. Select **Plan**, then **Measure**. Tap the tw
 
 The tools use the exported GLB in the local preview and on a hosted website. **Done** or **Escape** clears the inspection. Choosing a viewpoint, starting a tour, opening **VR & phone** or loading a revision also closes it. Pause sync before a long review if the project is still changing. Use **Keep** and save the project to reopen measurements. A viewpoint link does not include your edits.
 
+## Keep review work during live updates
+
+While a measurement is in progress, MaxLink waits to sync. Use **Keep** to retain it or clear the draft to resume. When a revision arrives for the same project, MaxLink keeps your saved measurements, drawing settings, dimension chains and review lights. Opening a different project clears that review state.
+
+Check the positions again when the revision notice appears. Dimensions stay at their original coordinates, so they can miss a wall that moved. If a fixture disappears, its light switches off. Use **Move** to place the light elsewhere. Save a project file before a major design change.
+
+A damaged browser save is skipped so other saves can still open. Importing the same client feedback twice is safe. If an incoming record changes an existing comment or approval under the same ID, MaxLink rejects the batch. Keep both files and compare the records before importing again.
+
 ## Try a design change
 
 - **Material** samples a surface in the model. Change **This part only** on an editable piece or choose **Shared material** to update every use of that finish. Individual overrides win. Choose **Original finish** in the same scope to clear the override. Textured finishes need UV coordinates.

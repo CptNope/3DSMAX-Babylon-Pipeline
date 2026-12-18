@@ -8,7 +8,7 @@ module.exports=async function syncTest(browser,url,dir,python){
     page.on("request",r=>{if(r.url().endsWith(".glb"))downloads.push(r.url());});
     page.setDefaultTimeout(30000);
     page.on("console",m=>{if(m.text().includes("geometry update failed"))console.log(m.text());});
-    const send=async(project,name,red,edit=0)=>{
+    const send=async(project,name,red,edit=0,beforeRefresh)=>{
         const hash=execFileSync(python,["-B","-c",`
 import bridge,example,hashlib,json,struct,sys
 from pathlib import Path
@@ -52,6 +52,7 @@ temp.write_bytes(data)
 temp.replace(dest)
 print(hashlib.sha256(data).hexdigest())
 `,project,name,String(red),String(edit)],{cwd:dir,encoding:"utf8"}).trim();
+        if(beforeRefresh)await beforeRefresh();
         await page.waitForFunction(([project,hash])=>!busy&&current?.project===project&&
             current.hash===hash,[project,hash]);
     };
@@ -70,7 +71,24 @@ print(hashlib.sha256(data).hexdigest())
             $("sun").value="2.35";$("sun").dispatchEvent(new Event("input"));
         });
         const count=downloads.length;
-        await send("source-a","Limestone",.7);
+        await page.evaluate(()=>reviewTools.restore({
+            lights:[{xyz:[0,2,0],k:3400,power:90,radius:8,on:true,type:"spot",beam:35,tilt:0,pan:0,soft:15}],
+            dimensions:[],zone:""
+        }));
+        await page.click("#planTool");await page.click("#measureTool");
+        const box=await page.locator("#view").boundingBox();
+        await page.mouse.click(box.x+box.width*.43,box.y+box.height*.6);
+        await send("source-a","Limestone",.7,0,async()=>{
+            await page.waitForFunction(()=>$("sync").textContent.includes("Finish measurement"));
+            assert(await page.evaluate(()=>inspection.hasDraft()));
+            await page.mouse.click(box.x+box.width*.62,box.y+box.height*.6);
+            await page.click("#keepMeasure");
+        });
+        const reviewState=()=>page.evaluate(()=>reviewTools.snapshot());
+        assert.equal((await reviewState()).lights[0].beam,35);
+        assert.equal((await reviewState()).dimensions.length,1);
+        assert(await page.isVisible("#reviewChanged"));
+        await page.click("#reviewChecked");assert(await page.isHidden("#reviewChanged"));
         assert.equal(downloads.length,count);
         assert(await page.evaluate(()=>active===window.lastContainer));
         assert.equal(await page.innerText("#finishName"),"Walnut");
@@ -83,8 +101,13 @@ print(hashlib.sha256(data).hexdigest())
         await page.click("#compare");
         await send("source-a","Marble",.6);
         assert.equal(await page.inputValue("#material"),"Marble");
+        assert.equal((await reviewState()).dimensions.length,1);
+        assert.equal(await page.evaluate(()=>scene.lights.filter(l=>l instanceof B.SpotLight).length),1);
         assert.equal(await page.innerText("#finishName"),"Walnut");
         await send("source-b","Marble",.3);
+        assert.deepEqual(await reviewState(),{lights:[],zone:"",dimensions:[]});
+        assert(await page.isHidden("#reviewChanged"));
+        console.log("PASS • draft measurement blocks sync until kept, same-project review edits retained, other projects isolated");
         assert.equal(await page.isChecked("#retain"),false);
         assert.equal(await page.evaluate(()=>sun.intensity),1.55);
         assert(!/Entry detail/.test(await page.innerText("#shots")));

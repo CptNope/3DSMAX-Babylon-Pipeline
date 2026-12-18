@@ -874,6 +874,8 @@ body.authoring #stage{height:100%;width:100%}
 #reviewRow,#measureMore,.reviewHead,.reviewLine,#finishChips,#soloLayers>div{display:flex;align-items:center;gap:6px}
 #reviewRow,#reviewCard,#exitZone{pointer-events:auto;background:#fff;color:var(--ink);border:1px solid #d3dcde;border-radius:8px;padding:3px}
 #reviewRow{gap:1px}
+#reviewChanged{display:flex;align-items:center;gap:6px;pointer-events:auto;background:#fff5dc;color:#684409;border-radius:6px;padding:3px 6px 3px 10px;font-size:13px;max-width:100%}
+#tools #reviewChanged button{flex:none}
 #reviewRow button:hover:not([disabled],[aria-pressed=true]),#reviewCard button:hover:not(:disabled){background-color:#e6f3f3}
 #tools #reviewUndo{margin-left:3px;border-left:1px solid var(--line);border-radius:0}
 #tools #toolHelp{font-size:17px;font-weight:bold}
