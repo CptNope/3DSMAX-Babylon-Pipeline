@@ -5,11 +5,17 @@ const inspection=(()=>{
     let kind="",measuring=false,plan,previous,guideText,zoom=1,drag=null,base=0;
     let meshes=[],pickable=new Set(),levels=[],offsets=[],savedOrbit,clip=null,reversed=false;
     let points=[],lines=[],linesDirty=false,frameKey="",sliderPending=false;
+    const touches=new Map();
+    let pinch=null,exact=null,fitted=false;
     const modes=["plan","section","explode","measure"];
     const isPlan=()=>kind==="plan";
     const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
     const bounds=m=>m.getBoundingInfo().boundingBox;
-    const format=d=>$("units").value==="ft"?(d/.3048).toFixed(2)+" ft":d.toFixed(3)+" m";
+    function format(d){
+        const unit=$("units").value;
+        const [scale,places]={m:[1,3],ft:[.3048,2],mm:[.001,0],in:[.0254,2]}[unit];
+        return (d/scale).toFixed(places)+" "+unit;
+    }
     const unit=(axis,side)=>new V(axis==="x"?side:0,axis==="y"?side:0,axis==="z"?side:0);
     function message(text){$("guide").textContent=text;}
     function mapRoute(limit,commit){
@@ -50,11 +56,14 @@ const inspection=(()=>{
         });
     }
     function instructions(){
+        $("undoPoint").disabled=$("clearMeasure").disabled=!points.length;
+        if(route){refreshRoute();return;}
         if(measuring){
-            message(points.length===0?"Pick the first point"+(isPlan()?" in plan":" on the model"):
-                points.length===1?"Pick the second point":(isPlan()?"Plan distance":"3D distance")+" · Pick again to start over");
-        }else if(isPlan())message("Drag to pan · Zoom with + / − · Tap a floor to walk there");
-        else if(kind==="section")message("Slide the cut · Drag to orbit · Flip to see the other side");
+            const section=kind==="section";
+            message(points.length===0?"Pick the first point"+(isPlan()?" in plan":section?" on the cut plane":" on the model"):
+                points.length===1?"Pick the second point":(isPlan()?"Plan distance":section?"Section distance":"3D distance")+" · Pick again to start over");
+        }else if(isPlan())message("Drag to pan · Pinch or scroll to zoom · Tap a floor to walk there");
+        else if(kind==="section")message("Slide or enter a cut position · Flip to change sides · Measure on the cut");
         else if(kind==="explode")message("Move the slider to separate parts by height · Drag to orbit");
     }
     function controls(){
@@ -62,10 +71,13 @@ const inspection=(()=>{
         $("toolOptions").hidden=!kind;
         $("planZoom").hidden=!isPlan();
         $("floors").hidden=!isPlan()||measuring;
-        $("axis").hidden=$("reverse").hidden=kind!=="section";
-        $("units").hidden=$("clearMeasure").hidden=!measuring;
+        $("axis").hidden=$("reverse").hidden=kind!=="section"||measuring;
+        $("units").hidden=$("clearMeasure").hidden=$("undoPoint").hidden=!measuring;
+        $("distanceField").hidden=$("resetCut").hidden=measuring;
+        $("reverse").setAttribute("aria-pressed",String(reversed));
         $("amount").hidden=$("amountLabel").hidden=measuring;
         $("amount").setAttribute("aria-label",kind==="explode"?"Vertical separation":isPlan()?"Plan cut above floor":"Section position");
+        $("distanceValue").setAttribute("aria-label",$("amount").getAttribute("aria-label")+" in metres");
         document.body.classList.toggle("measuring",measuring);
         document.body.classList.toggle("planning",isPlan());
         // Do not capture a temporary orthographic camera or displaced objects as a saved stop.
@@ -92,14 +104,25 @@ const inspection=(()=>{
     }
     function fitPlan(){
         if(!isPlan())return;
-        const aspect=Math.max(.01,canvas.clientWidth/Math.max(1,canvas.clientHeight));
-        const half=Math.max(extent.z,extent.x/aspect,.1)*.66/zoom;
+        const height=Math.max(1,canvas.clientHeight),aspect=Math.max(.01,canvas.clientWidth/height);
+        // The floating controls occupy the upper part of the plan on a
+        // phone. Frame the model in the space left below them.
+        const inset=Math.min(height*.4,Math.max(0,$("tools").getBoundingClientRect().bottom-canvas.getBoundingClientRect().top+6));
+        const half=Math.max(extent.z*height/(height-inset),extent.x/aspect,.1)*.56/zoom;
         plan.orthoLeft=-half*aspect;plan.orthoRight=half*aspect;
         plan.orthoTop=half;plan.orthoBottom=-half;
+        if(fitted)plan.position.z=center.z-half*inset/height;
         frameKey="";
     }
-    function zoomPlan(factor){
+    function zoomPlan(factor,from,to=from){
+        const anchor=from&&planPoint(from.x,from.y);
+        fitted=false;
         zoom=clamp(zoom*factor,.4,35);fitPlan();
+        if(anchor)plan.position.addInPlace(anchor.subtract(planPoint(to.x,to.y)));
+    }
+    function recenter(){
+        plan.position.x=center.x;plan.position.z=center.z;
+        fitted=true;zoom=1;fitPlan();
     }
     function startPlan(){
         previous=scene.activeCamera;
@@ -108,7 +131,7 @@ const inspection=(()=>{
         plan.position.set(center.x,bottom+extent.y+Math.max(2,extent.length()),center.z);
         plan.rotation.set(-Math.PI/2,0,0);
         plan.maxZ=Math.max(100,extent.length()*5);
-        zoom=1;fitPlan();
+        recenter();
         $("floors").selectedIndex=0;
         if(floors.length){
             // Prefer the largest tagged surface instead of the first tread or threshold.
@@ -122,16 +145,45 @@ const inspection=(()=>{
         }
         $("amount").value="480";
     }
+    function limits(){
+        if(isPlan())return [.01,2.5];
+        if(kind==="explode")return [0,Math.max(extent.y,extent.length()*.26)*1.6];
+        const axis=$("axis").value;
+        return [center[axis]-extent[axis]/2,center[axis]+extent[axis]/2];
+    }
+    function distance(){
+        const [min,max]=limits(),field=$("distanceValue");
+        const d=exact??(isPlan()?Math.max(.01,+$("amount").value*.0025):min+(max-min)*Number($("amount").value)/1000);
+        field.min=(Math.floor(min*100)/100).toFixed(2);
+        field.max=(Math.ceil(max*100)/100).toFixed(2);
+        field.value=d.toFixed(2);
+        $("amountLabel").textContent=(isPlan()?"+":"")+field.value+" m";
+        $("amount").setAttribute("aria-valuetext",$("amountLabel").textContent);
+        return d;
+    }
+    function enterDistance(){
+        const [min,max]=limits(),field=$("distanceValue");
+        if(Number.isFinite(field.valueAsNumber)){
+            exact=clamp(field.valueAsNumber,min,max);
+            const start=isPlan()?0:min;
+            $("amount").value=String(Math.round(1000*(exact-start)/(max-start||1)));
+        }
+        sliderPending=false;adjust();
+    }
+    function resetCut(){
+        exact=null;sliderPending=false;reversed=false;
+        $("reverse").setAttribute("aria-pressed","false");
+        $("amount").value=isPlan()?"480":kind==="explode"?"600":"500";
+        adjust();
+    }
     function slice(){
         const axis=isPlan()?"y":$("axis").value;
-        const fraction=Number($("amount").value)/1000;
         const sign=reversed?-1:1;
         base=levels[$("floors").selectedIndex]?.y??bottom;
-        const coordinate=isPlan()?base+Math.max(.01,fraction*2.5):center[axis]+extent[axis]*(fraction-.5);
+        const coordinate=(isPlan()?base:0)+distance();
         clip={axis,coordinate,sign};
         scene.clipPlane=new B.Plane(...unit(axis,sign).asArray(),-coordinate*sign);
         visual.edges();
-        $("amountLabel").textContent=(isPlan()?"+":"")+(isPlan()?coordinate-base:coordinate).toFixed(2)+" m";
         linesDirty=true;
         frameKey="";
     }
@@ -148,7 +200,7 @@ const inspection=(()=>{
             if(!positions||mesh.material?.alpha<.5 ||mesh.material?.subSurface?.isRefractionEnabled||mesh.hasThinInstances)continue;
             const count=indices?.length||positions.length/3;
             budget-=count/3;
-            if(budget<0){lines=[];break;}
+            if(budget<0)break;
             const m=mesh.getWorldMatrix(),vertices=[V.Zero(),V.Zero(),V.Zero()];
             for(let i=0;i+2<count;i+=3){
                 for(let k=0;k<3;k++){
@@ -221,24 +273,40 @@ const inspection=(()=>{
     }
     function prepareExplosion(){
         savedOrbit={target:orbit.target.clone(),radius:orbit.radius};
+        const groups=new Map();
+        for(const parts of sceneObjects.assemblies()){
+            const visible=parts.filter(m=>pickable.has(m));
+            if(!visible.length)continue;
+            const y=Math.min(...visible.map(m=>bounds(m).minimumWorld.y));
+            for(const m of visible)groups.set(m,y);
+        }
         const entries=meshes.map(m=>{
             let tag;
             for(let n=m;n;n=n.parent){
                 const match=/^Level[_ -](-?\d+)(?:[_ -]|$)/i.exec(n.name);
                 if(match){tag=Number(match[1]);break;}
             }
-            return {mesh:m,position:m.position.clone(),height:bounds(m).centerWorld.y,tag};
+            return {mesh:m,position:m.position.clone(),height:groups.get(m)??bounds(m).centerWorld.y,tag};
         });
         const tagged=entries.filter(e=>e.tag!==undefined).map(e=>e.tag);
         const explicit=new Set(tagged).size>=2;
-        const values=explicit?tagged:entries.map(e=>e.height);
+        const house=current.showcase==="blueprint"&&!explicit;
+        // Keep the yard and ground-level objects on their support plane.
+        // Tall trees and the car must not determine the storey spacing.
+        const values=explicit?tagged:house?[0,extent.y]:entries.map(e=>e.height);
         let lo=Infinity,hi=-Infinity;
         for(const v of values){lo=Math.min(lo,v);hi=Math.max(hi,v);}
         const factors=new Map();
         for(const e of entries){
+            if(house&&groups.has(e.mesh)){
+                const level=levels.filter(l=>l.y<=e.height+.15).at(-1);
+                factors.set(e.mesh,level?.y>2 ? .5 : 0);
+                continue;
+            }
             const amount=explicit?(e.tag??lo):e.height;
             const t=(amount-lo)/Math.max(hi-lo,1e-6);
-            factors.set(e.mesh,explicit?t:Math.round(t*4)/4);
+            const floor=house&&floors.includes(e.mesh);
+            factors.set(e.mesh,floor?(bounds(e.mesh).maximumWorld.y>2 ? .5 : 0):explicit?t:Math.round(t*4)/4);
         }
         // Compute all shifts in the original parent coordinate frames. Nested
         // mesh nodes inherit only the difference from their nearest moved ancestor.
@@ -255,11 +323,10 @@ const inspection=(()=>{
     }
     function adjust(){
         if(kind==="explode"){
-            const gap=Math.max(extent.y,extent.length()*.26)*1.6*Number($("amount").value)/1000;
+            const gap=distance();
             for(const e of offsets)e.mesh.position.copyFrom(e.position).addInPlace(e.delta.scale(gap));
             orbit.setTarget(savedOrbit.target.add(new V(0,gap*.46,0)));
             orbit.radius=savedOrbit.radius+gap*.75;
-            $("amountLabel").textContent=gap.toFixed(2)+" m";
         }else if(isPlan()||kind==="section")slice();
     }
     function close(){
@@ -279,14 +346,14 @@ const inspection=(()=>{
         scene.clipPlane=null;clip=null;lines=[];offsets=[];sliderPending=false;
         visual.edges();
         $("cutLines").hidden=true;
-        kind="";measuring=false;drag=null;clear();controls();
+        kind="";measuring=false;drag=pinch=exact=null;touches.clear();clear();controls();
         $("pad").hidden=scene.activeCamera!==walk||!matchMedia("(pointer: coarse)").matches;
         message(guideText);
     }
     function activate(name){
         if(!active||navigating||busy)return;
         pins.cancel();study.close();
-        if(name==="measure"&&isPlan()){
+        if(name==="measure"&&(isPlan()||kind==="section")&&!route){
             measuring=!measuring;clear();controls();return;
         }
         const same=kind===name;
@@ -336,7 +403,13 @@ const inspection=(()=>{
             }
         }else{
             const rect=canvas.getBoundingClientRect();
-            point=scene.pick(x-rect.left,y-rect.top,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&pickable.has(m))?.pickedPoint;
+            const px=x-rect.left,py=y-rect.top;
+            if(kind==="section"){
+                const ray=scene.createPickingRay(px,py,B.Matrix.IdentityReadOnly,scene.activeCamera);
+                const t=ray.intersectsPlane(scene.clipPlane);
+                if(t!=null&&t>0)point=ray.origin.add(ray.direction.scale(t));
+                else return message("Orbit to face the section plane, then pick a point.");
+            }else point=scene.pick(px,py,m=>m.isVisible&&m.isEnabled()&&m.isPickable&&pickable.has(m))?.pickedPoint;
         }
         if(!point){message("Pick a visible surface on the model.");return;}
         if(points.length===2)clear();
@@ -347,6 +420,7 @@ const inspection=(()=>{
         plan.mode=B.Camera.ORTHOGRAPHIC_CAMERA;plan.minZ=.01;
         scene.onAfterRenderObservable.add(drawOverlay);
         new ResizeObserver(fitPlan).observe(canvas);
+        new ResizeObserver(()=>{if(fitted)fitPlan();}).observe($("tools"));
         for(const name of modes)$(name+"Tool").onclick=()=>activate(name);
         for(const id of ["walk","orbit","reset","vr","play","prev","next"])$(id).addEventListener("click",close,true);
         $("closeTool").onclick=close;
@@ -356,40 +430,68 @@ const inspection=(()=>{
             close();commit(stops);
         };
         $("clearMeasure").onclick=clear;
+        $("undoPoint").onclick=()=>{
+            const remaining=points.slice(0,-1);
+            clear();points=remaining;instructions();
+        };
         $("units").onchange=()=>{frameKey="";};
-        $("amount").oninput=()=>{sliderPending=true;};
-        $("axis").onchange=()=>{reversed=false;$("amount").value="500";slice();};
-        $("reverse").onclick=()=>{reversed=!reversed;slice();};
+        $("amount").oninput=()=>{exact=null;sliderPending=true;};
+        $("distanceValue").onchange=enterDistance;
+        $("distanceValue").onkeydown=e=>{if(e.key==="Enter")e.currentTarget.blur();};
+        $("resetCut").onclick=resetCut;
+        $("axis").onchange=()=>{clear();resetCut();};
+        $("reverse").onclick=()=>{
+            reversed=!reversed;$("reverse").setAttribute("aria-pressed",String(reversed));slice();
+        };
         $("floors").onchange=()=>{clear();slice();};
         $("zoomIn").onclick=()=>zoomPlan(1.25);$("zoomOut").onclick=()=>zoomPlan(.8);
+        $("fitPlan").onclick=recenter;
         document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
         canvas.addEventListener("wheel",e=>{
             if(!isPlan())return;
-            e.preventDefault();zoomPlan(e.deltaY<0?1.12:1/1.12);
+            e.preventDefault();zoomPlan(e.deltaY<0?1.12:1/1.12,{x:e.clientX,y:e.clientY});
         },{passive:false});
+        function pair(){
+            const [a,b]=touches.values();
+            return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+        }
         canvas.addEventListener("pointerdown",e=>{
             if((!isPlan()&&!measuring)||e.button!==0)return;
+            if(isPlan()&&e.pointerType==="touch"){
+                touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                canvas.setPointerCapture(e.pointerId);
+                if(touches.size>=2){drag=null;pinch=pair();return;}
+            }
             if(!e.isPrimary){drag=null;return;}
             drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
             if(isPlan())canvas.setPointerCapture(e.pointerId);
         });
         canvas.addEventListener("pointermove",e=>{
+            if(touches.has(e.pointerId)){
+                touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                if(pinch){
+                    const next=pair();
+                    zoomPlan(next.d/pinch.d,pinch,next);pinch=next;return;
+                }
+            }
             if(!drag||drag.id!==e.pointerId)return;
             const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
             if(!drag.moved&&Math.hypot(dx,dy)<5)return;
             drag.moved=true;
             if(isPlan()){
+                fitted=false;
                 plan.position.x-=2*plan.orthoRight*dx/canvas.clientWidth;
                 plan.position.z-=2*plan.orthoTop*dy/canvas.clientHeight;
                 drag.x=e.clientX;drag.y=e.clientY;
             }
         });
-        canvas.addEventListener("pointerup",e=>{
+        function finishPointer(e){
+            if(touches.delete(e.pointerId))pinch=touches.size>=2?pair():null;
             if(!drag||drag.id!==e.pointerId)return;
             const tap=!drag.moved;drag=null;
-            if(tap)pick(e.clientX,e.clientY);
-        });
-        canvas.addEventListener("pointercancel",()=>{drag=null;});
+            if(tap&&e.type==="pointerup")pick(e.clientX,e.clientY);
+        }
+        for(const type of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(type,finishPointer);
         canvas.addEventListener("dblclick",e=>{if(kind)e.stopImmediatePropagation();},true);
     }
     return {init,loaded,close,mapRoute};

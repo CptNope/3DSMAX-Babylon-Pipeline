@@ -9,7 +9,12 @@ const renderTools=(()=>{
     const highEnd=()=>supported()&&engine.getCaps().maxTextureSize>=4096&&current?.device!=="Quest";
     function controls(){
         const high=$("renderQuality").value==="cinematic";
-        $("qualityHint").textContent=high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":"";
+        const paused=!$("toolOptions").hidden||study.visible()||audit.running()||navigating||
+            !["hdr","original"].includes($("look").value);
+        $("qualityHint").textContent=paused?"Use HDR or Original outside inspection, study and VR modes to see render effects.":
+            !highEnd()?"Cinematic needs a desktop with WebGL 2 and 4K texture support.":
+            high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":
+            $("renderQuality").value==="review"?"Choose Studio or Cinematic for live sunlight.":"";
         if($("bouncePanel")){
             photo.controls();
             $("bouncePanel").hidden=!high||!highEnd();
@@ -19,7 +24,10 @@ const renderTools=(()=>{
         $("sunAngles").hidden=!$("directSun").checked;
         for(const k of ["bearing","elevation"])$(k+"Value").textContent=$(k).value+"°";
         const clear=["day","golden"].includes($("lightPreset").value);
-        $("sunHint").textContent=!clear?"Choose Daylight or Golden hour for direct sun.":
+        for(const id of ["bearing","elevation","useStudySun"])$(id).disabled=paused||!clear||!$("shade").checked;
+        $("enableSun").hidden=paused||clear&&$("shade").checked;
+        $("enableSun").textContent=clear?"Enable cast shadows":$("shade").checked?"Use daylight":"Use daylight and shadows";
+        $("sunHint").textContent=paused?"Live sunlight paused.":!clear?"Choose Daylight or Golden hour for direct sun.":
             !$("shade").checked?"Enable Cast shadows for window light.":"Direction is clockwise from model north (−Z).";
     }
     const liveSun=(id=visual.preset())=>grade&&!navigating&&!study.visible()&&supported()&&
@@ -95,6 +103,7 @@ const renderTools=(()=>{
         const high=enable&&$("renderQuality").value==="cinematic"&&highEnd();
         if(enable===grade&&high===cinema)return;
         grade=enable;cinema=high;
+        controls();
         const config=scene.imageProcessingConfiguration;
         config.toneMappingEnabled=grade;
         config.toneMappingType=cinema?1:0; // Babylon ACES / standard
@@ -108,9 +117,11 @@ const renderTools=(()=>{
         const i=Number($("shots").value),v=model?.translation?.cameras[i];
         if(!$('shots').value||!v||!Number.isInteger(i)||navigating||busy||film.running())return feedback("Choose a named view first.");
         if(prior){releaseLens();return;}
+        inspection.close();
+        const previous=presentation.currentPose("Previous");
         presentation.visit(i);
         const camera=scene.activeCamera;
-        prior={i,camera,fov:camera.fov,pose:presentation.currentPose("Previous")};
+        prior={i,camera,fov:camera.fov,pose:previous};
         // Aerial survey cameras may call for natural perspective. Restore
         // the user's own vertical correction when leaving the matched shot.
         if(v.twoPoint===false){
@@ -195,6 +206,15 @@ const renderTools=(()=>{
             controls();feedback("");
             if(!study.visible())visual.illuminate();
         }
+        $("renderPanel").addEventListener("toggle",controls);
+        $("enableSun").onclick=()=>{
+            if(!["day","golden"].includes($("lightPreset").value)){
+                $("lightPreset").value="day";
+                $("lightPreset").dispatchEvent(new Event("change"));
+            }
+            if(!$("shade").checked)$("shade").click();
+            controls();
+        };
         $("renderQuality").onchange=()=>{
             if($("renderQuality").value==="cinematic"&&highEnd()){
                 $("directSun").checked=$("shade").checked=$("contact").checked=true;

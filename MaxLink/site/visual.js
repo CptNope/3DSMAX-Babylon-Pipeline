@@ -194,6 +194,8 @@ const visual=(()=>{
         return new Blob(["#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y "+h+" +X "+w+"\n",pixels]);
     }
     function tune(id=preset()){
+        $("envLevelValue").textContent=Number($("envLevel").value).toFixed(2);
+        $("envAngleValue").textContent=$("envAngle").value+"°";
         if(!environment||style()!=="hdr")return;
         environment.rotationY=Number($("envAngle").value)*Math.PI/180;
         scene.environmentIntensity=Number($("envLevel").value)*(id==="evening" ? .5 : 1);

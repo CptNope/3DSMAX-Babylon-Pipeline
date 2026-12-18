@@ -28,6 +28,12 @@ module.exports=async function inspection(browser,url){
     assert.equal(await p.innerText("#length"),expected.toFixed(3)+" m");
     await p.selectOption("#units","ft");
     await p.waitForFunction(t=>$("length").textContent===t,(expected/.3048).toFixed(2)+" ft");
+    await p.selectOption("#units","mm");
+    await p.waitForFunction(t=>$("length").textContent===t,(expected*1000).toFixed(0)+" mm");
+    await p.click("#undoPoint");
+    assert(await p.isHidden("#length"));
+    await p.mouse.click(x+90,y);
+    await p.waitForSelector("#length");
     await p.selectOption("#units","m");await p.click("#clearMeasure");
     assert(await p.isHidden("#length"));
     await p.click("#measureTool");
@@ -46,6 +52,15 @@ module.exports=async function inspection(browser,url){
       await p.click("#reverse");
       assert.equal(await p.evaluate(a=>scene.clipPlane.normal[a],axis),-1);
     }
+    await p.selectOption("#axis","y");
+    await p.fill("#distanceValue","1.12");await p.press("#distanceValue","Enter");
+    assert.equal(await p.evaluate(()=>scene.clipPlane.d),-1.12);
+    await p.click("#measureTool");
+    assert.equal(await p.getAttribute("#sectionTool","aria-pressed"),"true");
+    await p.mouse.click(x-45,y);await p.mouse.click(x+45,y);
+    await p.waitForSelector("#length");
+    await p.click("#measureTool");await p.click("#resetCut");
+    assert(await p.evaluate(()=>Math.abs(scene.clipPlane.d+center.y)<.0001));
     const initial=await positions();
     await p.click("#explodeTool");
     assert(await p.evaluate(()=>!scene.clipPlane));
@@ -90,7 +105,16 @@ module.exports=async function inspection(browser,url){
   try{
     await phone.goto(url,{timeout:160000});
     await phone.waitForFunction(()=>current&&!busy);
-    await phone.tap("#planTool");await phone.tap("#measureTool");
+    await phone.tap("#planTool");
+    const span=await phone.evaluate(()=>scene.activeCamera.orthoRight);
+    const cdp=await phone.context().newCDPSession(phone);
+    const pinch=(type,dx)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:dx?
+      [{id:1,x:180-dx,y:350},{id:2,x:180+dx,y:350}]:[]});
+    await pinch("touchStart",28);await pinch("touchMove",60);await pinch("touchEnd",0);
+    await phone.waitForFunction(w=>scene.activeCamera.orthoRight<w*.7,span);
+    await phone.tap("#fitPlan");
+    assert(await phone.evaluate(w=>Math.abs(scene.activeCamera.orthoRight-w)<.001,span));
+    await phone.tap("#measureTool");
     const rect=await phone.locator("#view").boundingBox();
     for(const fraction of [.4,.6])await phone.touchscreen.tap(rect.x+fraction*rect.width,rect.y+rect.height*.55);
     await phone.waitForSelector("#length");

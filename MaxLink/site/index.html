@@ -53,6 +53,7 @@
 <label>Height <input type="range" id="elevation" min="1" max="89" step="1" value="24" aria-label="Sun elevation"><output for="elevation" id="elevationValue">24°</output></label>
 <button id="useStudySun" type="button">Use last Sun Study position</button>
 <small id="sunHint" role="status"></small>
+<button id="enableSun" type="button" hidden>Use daylight</button>
 </div>
 </div>
 <small id="renderSource"></small>
@@ -62,8 +63,8 @@
 <small id="renderNote" role="status"></small>
 </details>
 <details id="lightSettings"><summary>Environment lighting</summary>
-<label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"></label>
-<label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"></label>
+<label>Intensity <input id="envLevel" type="range" min="0" max="2" value=".3" step=".05"><output id="envLevelValue" for="envLevel"></output></label>
+<label>Rotation <input id="envAngle" type="range" min="0" max="360" value="0"><output id="envAngleValue" for="envAngle"></output></label>
 <label><input id="glass" type="checkbox" checked> Enhance unconverted glazing</label>
 <label><input id="contact" type="checkbox"> Contact shadows</label>
 <label><input id="room" type="checkbox"> Room reflections</label>
@@ -252,12 +253,15 @@
 <div id="toolOptions" hidden>
 <select id="floors" aria-label="Plan level" hidden></select>
 <select id="axis" aria-label="Section axis" hidden><option value="x">X axis</option><option value="y">Y axis</option><option value="z">Z axis</option></select>
-<input id="amount" aria-label="Cut height or separation" type="range" min="0" max="1000" value="500">
-<output id="amountLabel" for="amount"></output>
+<label id="distanceField"><input id="distanceValue" aria-label="Distance in metres" type="number" step=".01" inputmode="decimal"><span>m</span></label>
+<output id="amountLabel" for="amount" class="cutReadout"></output>
 <button id="reverse" hidden>Flip</button>
-<select id="units" aria-label="Distance units" hidden><option value="m">Metres</option><option value="ft">Feet</option></select>
+<button id="resetCut" title="Reset the cut or separation">Reset</button>
+<select id="units" aria-label="Distance units" hidden><option value="m">Metres</option><option value="ft">Feet</option><option value="mm">Millimetres</option><option value="in">Inches</option></select>
+<button id="undoPoint" hidden>Undo</button>
 <button id="clearMeasure" hidden>Clear</button>
 <button id="closeTool" aria-label="Exit architecture tools">Done</button>
+<input id="amount" aria-label="Cut height or separation" type="range" min="0" max="1000" value="500">
 </div>
 </div>
 <canvas id="routeLines" hidden aria-hidden="true"></canvas>
@@ -276,7 +280,7 @@
 <input id="time" type="range" min="0" max="1435" step="5" value="900" aria-label="Local time"></div>
 <output for="time" id="clock"></output></div>
 </section>
-<div id="planZoom" hidden><button id="zoomIn" aria-label="Zoom plan in">+</button><button id="zoomOut" aria-label="Zoom plan out">−</button></div>
+<div id="planZoom" hidden><button id="zoomIn" aria-label="Zoom plan in">+</button><button id="zoomOut" aria-label="Zoom plan out">−</button><button id="fitPlan" aria-label="Fit plan to view">Fit</button></div>
 <button id="mouseLook" hidden type="button" title="Press F to capture the mouse, Esc to release">Lock mouse · F</button>
 <div id="pad" hidden aria-label="Movement controls">
 <button data-dz="1" aria-label="Move forward">↑</button><button data-dx="-1" aria-label="Strafe left">←</button>

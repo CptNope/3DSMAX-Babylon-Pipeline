@@ -293,6 +293,39 @@ body.stereo #stage::after{content:"";position:absolute;left:50%;width:2px;top:0;
 #length{position:absolute;pointer-events:none;font-size:14px;line-height:1.4;padding:5px 9px;border-radius:5px;background:#104e5c;color:#fff;transform:translate(-50%,-115%);white-space:nowrap}
 #planZoom{position:absolute;bottom:12px;right:12px}
 #planZoom button{font-size:23px;min-width:38px}
+#planZoom #fitPlan{font-size:14px;font-weight:600;padding-inline:12px}
+#tools #toolOptions{gap:4px;align-items:center}
+#toolOptions #distanceField{display:flex;align-items:center;margin:0;gap:2px;border:1px solid var(--line);border-radius:5px;padding:0 6px;background:#fff;font-size:13px;color:#536568}
+#distanceField:focus-within{outline:2px solid var(--teal)}
+#toolOptions #distanceValue{border:0;outline:none;min-width:0;width:72px;height:32px;padding:2px 0;text-align:right;font:inherit;color:var(--ink);font-variant-numeric:tabular-nums}
+#tools #amount{width:184px;max-width:none;min-width:120px;height:32px;margin:0 8px;accent-color:var(--teal);touch-action:none}
+@media(min-width:761px) and (pointer:fine){
+ #tools #amount{order:-1}
+ #tools #floors,#tools #axis{order:-2}
+}
+#tools .cutReadout{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;pointer-events:none}
+#tools #axis,#tools #floors,#tools #units{font-size:13px;min-width:0;color:var(--ink)}
+#tools #reverse[aria-pressed=true]{padding:0 6px;color:white;background:var(--teal)}
+#tools #toolOptions button:disabled{opacity:.45}
+@media(max-width:760px),(pointer:coarse){
+ #tools #toolOptions{width:min(100%,410px);justify-content:space-between}
+ #tools #amount{flex:1 0 calc(100% - 20px);height:34px;margin:0 10px}
+ #tools #toolOptions button{flex:0 0 auto;min-height:38px;padding:0 7px}
+ #tools #distanceValue{width:58px;font-size:16px;height:36px;appearance:textfield}
+ #tools #distanceValue::-webkit-inner-spin-button{appearance:none}
+ #tools #axis,#tools #floors,#tools #units{flex:1 1 70px;max-width:128px;height:38px}
+ #tools #toolOptions:has(#units:not([hidden])) button{flex:1 0 auto}
+}
+@media(max-width:375px){
+ #tools #toolOptions{gap:2px}
+ #tools #toolOptions button{padding-inline:5px}
+ #tools #distanceField{padding-inline:3px}
+ #tools #distanceValue{width:54px}
+}
+@media(max-height:480px) and (min-width:600px){
+ #tools #toolOptions{width:auto;max-width:100%}
+ #tools #amount{flex:1 1 144px}
+}
 body.phone #tools,body.playing #tools{display:none}
 body.measuring canvas{cursor:crosshair}
 body.planning canvas{cursor:grab}
@@ -371,7 +404,9 @@ aside:has(#textureBox:not([hidden])) #finishes{border:0}
 #sunAngles output{text-align:right;font-variant-numeric:tabular-nums;min-width:36px}
 #sunAngles button{width:100%;margin:5px 0;font-size:12px}
 #lightSettings{margin-top:10px;font-size:13px}
-#lightSettings label input[type=range]{width:56%}
+#lightSettings label input[type=range]{flex:1;min-width:45px;width:40%}
+#lightSettings output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+#sunAngles #enableSun{background:var(--teal);color:#fff}
 #lightSettings small,#lookStatus{display:block;font-size:13px;color:var(--secondary)}
 #lookStatus:empty{display:none}
 .inline{display:flex;align-items:center;gap:4px}

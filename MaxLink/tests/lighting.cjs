@@ -32,6 +32,11 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    const matched=await p.evaluate(()=>{
     const previous=$('verticals').checked;
     const states=[];
+    presentation.visit(2);
+    walk.position.x+=.34;
+    const eye=walk.position.clone();
+    $('matchLens').click();$('matchLens').click();
+    if(V.Distance(eye,walk.position)>.001)throw Error("Lost the camera offset");
     for(const upright of [true,false]){
      $('verticals').checked=upright;
      presentation.visit(9);$('matchLens').click();

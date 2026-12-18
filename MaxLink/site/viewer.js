@@ -76,6 +76,15 @@ canvas.ondblclick=()=>{
 };
 $("orbit").onclick=()=>mode(orbit);$("walk").onclick=()=>mode(walk);$("reset").onclick=reset;
 $("more").onclick=()=> $("more").setAttribute("aria-expanded",$("panel").classList.toggle("show"));
+// Dismiss the narrow-screen drawer when returning to the scene.
+document.addEventListener("pointerdown",e=>{
+    if($("panel").classList.contains("show")&&!e.target.closest("#panel,#more,dialog"))study.collapse();
+},true);
+document.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&$("panel").classList.contains("show")&&!document.querySelector("dialog[open]")){
+        study.collapse();$("more").focus();
+    }
+});
 $("sun").oninput=()=>{if(study.visible())study.render();else visual.illuminate();};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function lighting(){

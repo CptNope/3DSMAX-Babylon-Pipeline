@@ -768,6 +768,11 @@ const sceneObjects=(()=>{
         change(new Map(data.edits),true);editLog.clear();
         choose(data.selection);
     }
-    return {snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,extras:()=>[...extras.keys()],dragging:()=>!!drag,
+    // Shared furniture batches cannot move by subrange. Only group the
+    // meshes a single editor row owns, including copied or refinished parts.
+    function assemblies(){
+        return rows.map(row=>[...row.whole.map(p=>p.mesh),...(row.overlays||[])]);
+    }
+    return {snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
         refresh:()=>{if(activeTab())update();else{detach();if(editor.active())tree();}},cancel:()=>{tap=null;move=false;detach();}};
 })();
