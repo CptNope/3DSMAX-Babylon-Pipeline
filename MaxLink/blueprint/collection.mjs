@@ -45,15 +45,16 @@ const labels={
  pedsink:['Pedestal sink','Bath','basin bathroom tap'],
  toilet2pc:['Two-piece toilet','Bath','ceramic WC bathroom']
 };
-export async function collection(doc,io,folder,catalog,assemblies){
+export async function collection(doc,io,folder,catalog,assemblies,libraryOnly){
  const entries={};
  for(const [key,label] of Object.entries(labels)){
-  const spec=catalog[key],mesh=doc.getRoot().listMeshes().find(m=>m.getName()===spec.name);
+  const original=libraryOnly.get(key);
+  const spec=catalog[key],mesh=original?.mesh??doc.getRoot().listMeshes().find(m=>m.getName()===spec.name);
   const file='bp-'+key;
   const dims=[spec.placements[0][4],spec.placements[0][6],spec.placements[0][5]];
   const target=new Document(),scene=target.createScene();
   const parts=assemblies.get(key)??[mesh];
-  const copies=copyToDocument(target,doc,parts);
+  const copies=copyToDocument(target,original?.src??doc,parts);
   for(const part of parts){
    const copy=copies.get(part);
    if(!assemblies.has(key)){

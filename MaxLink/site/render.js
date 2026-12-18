@@ -70,9 +70,10 @@ const renderTools=(()=>{
         }
         for(const k of ["bearing","elevation"]){
             const v=params.get(k),el=$(k);
-            if(v&&Number.isInteger(+v)&&+v>=+el.min&&+v<=+el.max)el.value=v;
+            if(v&&Number.isInteger((+v-el.min)/Number(el.step))&&+v>=+el.min&&+v<=+el.max)el.value=v;
         }
-        $("directSun").checked=supported()&&(params.has("beams")?params.get("beams")==="1":high);
+        const blueprintSun=current?.showcase==="blueprint"&&$("renderQuality").value==="studio";
+        $("directSun").checked=supported()&&(params.has("beams")?params.get("beams")==="1":high||blueprintSun);
         if($("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
         if(high&&!params.has("contact"))$("contact").checked=true;
         restore();

@@ -34,7 +34,7 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
    .map(a=>hash(a.getArray()))];
 });
 const placed=new Set();
-const assemblies=new Map();
+const assemblies=new Map(),libraryOnly=new Map();
 const {throws,fitHardware}=await detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
@@ -48,6 +48,12 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  const bytes=fs.readFileSync(path);
  if(hash(bytes)!==sha256||fs.lstatSync(path).isSymbolicLink())throw Error('Unapproved prop '+id);
  const src=await io.readBinary(bytes),[mesh]=src.getRoot().listMeshes();
+ // The wall lamps in Bedroom 2 were rebuilt to match the elevation.
+ // Retain the original approved asset exclusively for the library download.
+ if(id==='swing'){
+  libraryOnly.set(id,{src,mesh});
+  continue;
+ }
  const imported=copyToDocument(doc,src,[mesh]).get(mesh).setName(name);
  const primitives=imported.listPrimitives();
  // Standardise the mounting axis for both the scene and library.
@@ -89,6 +95,7 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
   assemblies.set(id,parts);
  }
  for(const [label,east,north,base,width,depth,height,angle] of placements){
+  if(id==='guest'&&label==='Bedroom 2 Bed')continue;
   const row=objects.get(label);
   if(!row||placed.has(label))throw Error('Invalid replacement '+label);
   const a=angle*Math.PI/180;
@@ -165,8 +172,9 @@ await doc.transform(prune({keepAttributes:true}));
 await translateHouse(doc,data);
 await surfaces(doc);
 await finishing(doc);
-await collection(doc,io,folder,catalog,assemblies);
+await collection(doc,io,folder,catalog,assemblies,libraryOnly);
 await probes(doc,folder);
+data.fixtureHash=hash(fs.readFileSync(file('fixtures.json')));
 const bytes=await io.writeBinary(doc),check=await validator.validateBytes(bytes);
 if(check.issues.numErrors)throw Error(JSON.stringify(check.issues.messages.filter(m=>m.severity===0).slice(0,4)));
 const checked=await io.readBinary(bytes);

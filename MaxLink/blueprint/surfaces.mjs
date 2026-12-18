@@ -79,7 +79,7 @@ export async function surfaces(doc){
   tileUV[i+1]=tileUV[i+1]*39/16+.125;
  }
  const linen=mat('rough_linen');
- for(const name of ['Ivory canvas','Linen cushions','Oatmeal wool','Stonewashed flax','Sage coverlet']){
+ for(const name of ['Ivory canvas','Linen cushions','Oatmeal wool','Cotton ticking','Stonewashed flax','Sage coverlet']){
   mat(name).setNormalTexture(linen.getNormalTexture()).setNormalScale(.28);
  }
  mat('Sage coverlet').setBaseColorFactor([.29,.315,.217,1]);

@@ -55,6 +55,12 @@ set, wall-mounted toilet and paper holder are
 included in the CC BY-SA 4.0 adaptation. No model weights, private Max files,
 vendor furniture or original offline renders are distributed here.
 
+The bedroom facing the front stair uses a new modeled walnut platform,
+cotton bedding and a pair of black articulated reading lamps. The original
+sage bed and generated brass lamp remain available in the library.
+The grass, asphalt and broom-finished concrete maps, folded zinc surface
+and procedural twilight lighting are original additions to the web model.
+
 The furnished edition adds a graded driveway, an approach road, 32 editable
 trees, bathroom fittings and towels. It uses measured camera settings, selected
 numerical V-Ray finish parameters and new daylight and evening lightmaps.

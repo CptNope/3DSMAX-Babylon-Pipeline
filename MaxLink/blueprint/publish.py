@@ -139,6 +139,8 @@ def publish_blueprint(root, runtime, vendor):
         ('<a href="vendor/collection.txt"', '<a href="../library/" target="_blank" rel="noopener">Downloads</a><a href="vendor/collection.txt"'),
         ('<span id="firmLabel">', '<a href="../credits.txt" id="workLink">Credits</a><span id="firmLabel">'),
         ('</aside>', '<a href="../credits.txt" id="panelCredits">Blueprint credits and license</a></aside>'),
+        ('id="bearing" min="0" max="359" step="1" value="70"', 'id="bearing" min="0" max="359.5" step=".5" value="157.5"'),
+        ('id="elevation" min="1" max="89" step="1" value="24"', 'id="elevation" min="1" max="89" step="1" value="40"'),
         ('value="1.55" step=".05" id="sun"', 'value="2.25" step=".05" id="sun"'),
         ('</head>', '<script defer src="landscape.js"></script><script defer src="openings.js"></script><script defer src="house.js"></script><script defer src="interior.js"></script><script defer src="baked-light.js"></script></head>')])
     meadow = json.loads(source("meadow.json").read_text(encoding="utf8"))
@@ -153,10 +155,10 @@ def publish_blueprint(root, runtime, vendor):
         ("if(!m.isEnabled()||!m.getTotalVertices())continue;",
          'if(!m.isEnabled()||!m.getTotalVertices()||/^(Floor • Lawn|Trunks|Canopy|Fence |Floor • Walk )/.test(m.name)||/^(Orchard |Border |Asphalt|Broom finish|Azure SUV)/.test(m.material?.name))continue;'),
         ("presentation.load(data,first,surfaces);", "if(first)interior.install(active);presentation.load(data,first,surfaces);"),
-        ("sky.intensity=1.04", "sky.intensity=.535"),
+        ("sky.intensity=1.04", "sky.intensity=.57"),
         ("walk.minZ=.035;", "walk.fov=1.02;walk.minZ=.035;"),
         ("cinematic?4096:1536,sun", "cinematic?4096:innerWidth<800?1024:2048,sun"),
-        ("new V(.7,-1,-.42)", "new V(.93,-1,-.64)"),
+        ("new V(.7,-1,-.42)", "new V(-.29315,-.64279,-.70773)"),
         ("data.info.triangles<80000 && data.info.meshes<250", "true"),
         ("shadows.bias=.00035;shadows.normalBias=.012;",
          "sun.shadowFrustumSize=36;shadows.bias=.00034;shadows.normalBias=.01;shadows.getShadowMap().refreshRate=0;"),
@@ -168,7 +170,12 @@ def publish_blueprint(root, runtime, vendor):
         ('$("reset").onclick=reset', '$("reset").onclick=()=>presentation.visit(0)')])
     customize("visual.js", [
         ("contact.radius=.25;contact.totalStrength=1.05;", "contact.radius=.14;contact.totalStrength=.34;"),
-        ("sky.diffuse.set(.62,.70,.93)", "sky.diffuse.set(.91,.74,.83)")])
+        ("sky.diffuse.set(.62,.70,.93)", "sky.diffuse.set(.98,.76,.83)"),
+        ("sky.intensity*=.56", "sky.intensity*=.76"),
+        ("sun.diffuse.set(.46,.59,1);sun.specular.set(.48,.63,1)",
+         "sun.diffuse.set(.95,.68,.72);sun.specular.set(.97,.79,.86)")])
+    customize("workspace.js", [
+        ('bearing:"70",elevation:"24"', 'bearing:"157.5",elevation:"40"')])
     customize("immersive.js", [
         ("if(scene.activeCamera!==walk && preferred>=0)landing.value=String(preferred);",
          'if(scene.activeCamera!==walk)landing.value="view-1";')])
@@ -177,7 +184,8 @@ def publish_blueprint(root, runtime, vendor):
         ("const largest=floors.reduce", 'const largest=floors.find(m=>m.name.startsWith("Walkable_Start"))||floors.reduce'),
         ('(l.area?"Level "+(i+1):"Model base")+" · "+l.y.toFixed(2)+" m"',
          '(l.y>2?"Second floor":l.y>-.15?"Ground floor":l.y>-.6?"Garage":"Garden")')])
-    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Show tools":"Present"')])
+    customize("client.js", [('yes?"Exit":"Present"', 'yes?"Show tools":"Present"'),
+                            ('manual?photo.stops():cover*.6', 'manual?photo.stops():photo.adapt(cover,cam.position)')])
     customize("presentation.js", [
         ('const t=(animation.elapsed-(reduced?4500:1700))/(reduced?1:3500);',
          'const t=animation.elapsed>=4300?1:0;'),

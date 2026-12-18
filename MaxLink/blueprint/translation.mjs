@@ -56,7 +56,7 @@ export async function translateHouse(doc,data){
  }
  // Glass is pale on both reviewed atlases. Separate it from the metal
  // housing before switching on the lights, including in standalone GLBs.
- for(const name of ['Bell sconce','Carriage lantern','Walnut ceiling fan','Brass reading light','Recessed downlight']){
+ for(const name of ['Bell sconce','Carriage lantern','Walnut ceiling fan','Recessed downlight']){
   const mat=materials.find(m=>m.getName()===name);
   const {data,info}=await sharp(mat.getBaseColorTexture().getImage()).removeAlpha().raw()
     .toBuffer({resolveWithObject:true});

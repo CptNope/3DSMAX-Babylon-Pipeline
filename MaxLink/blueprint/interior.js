@@ -244,8 +244,8 @@ const interior=(()=>{
                 mat.environmentIntensity=.65;
             }
             if(mat.name==="Zinc roof"){
-                mat.environmentIntensity=.38;
-                mat.specularIntensity=.67;
+                mat.environmentIntensity=.84;
+                mat.specularIntensity=.93;
                 mat.albedoTexture.anisotropicFilteringLevel=4;
                 mat.bumpTexture.anisotropicFilteringLevel=4;
             }
@@ -265,7 +265,7 @@ const interior=(()=>{
             if(mat.name==="Polished nickel")mat.metallic=.78;
             if(mat.name==="Stonewashed flax")mat.environmentIntensity=.7;
             if(mat.name==="Sage coverlet"){
-                mat.albedoColor.set(.64,.46,.26);mat.environmentIntensity=.68;mat.roughness=.94;
+                mat.albedoColor.set(.71,.54,.33);mat.environmentIntensity=.68;mat.roughness=.94;
             }
             if(mat.name==="Glass bedside lamp"||mat.name==="Bronze floor lamp"){
                 mat.emissiveTexture=mat.albedoTexture;
@@ -281,15 +281,20 @@ const interior=(()=>{
                 mat.sheen.roughness=wool ? .78 : .58;
                 mat.sheen.color.set(.91,.79,.66);
             }
-            if(mat.name==="Stonewashed flax")mat.albedoColor.set(.94,.64,.42);
-            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.77,.49);
+            if(mat.name==="Cotton ticking"){
+                mat.albedoColor.set(2.06,1.51,.93);
+                mat.roughness=.96;
+                mat.environmentIntensity=.48;
+            }
+            if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.04,.77,.45);
+            if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.87,.55);
             if(mat.name==="Natural linen"){
                 mat.albedoColor.set(1.02,1.06,1.11);
                 if(mat.bumpTexture)mat.bumpTexture.level=.16;
                 mat.albedoTexture.anisotropicFilteringLevel=4;
             }
             if(mat.name==="Citrus centerpiece")mat.albedoColor.set(.86,.78,.69);
-            if(mat.name==="Oak dresser")mat.albedoColor.set(.88,.78,.67);
+            if(mat.name==="Oak dresser")mat.albedoColor.set(.96,.89,.83);
             if(["Carriage lantern","Bell sconce","Front load washer"].includes(mat.name)){
                 mat.environmentIntensity=1.36;
                 mat.roughness=.82;
@@ -304,7 +309,7 @@ const interior=(()=>{
         const zinc=owner.materials.find(m=>m.name==="Zinc roof");
         const patina=zinc.albedoColor.clone();
         const exterior=owner.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name));
-        const fixtures=owner.materials.filter(m=>["Walnut ceiling fan","Brass reading light","Recessed downlight"].includes(m.name));
+        const fixtures=owner.materials.filter(m=>["Walnut ceiling fan","Reading opal","Recessed downlight"].includes(m.name));
         const pendant=owner.materials.find(m=>m.name==="Pleated pendant");
         const coal=fire.clone();
         let pieces;
@@ -312,8 +317,8 @@ const interior=(()=>{
             const lit=e.detail==="evening";
             cladding.albedoColor.copyFrom(siding);
             zinc.albedoColor.copyFrom(patina);
-            if(lit)zinc.albedoColor.multiplyInPlace(new B.Color3(1.85,1.55,1.32));
-            if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.49,1.15,.95));
+            if(lit)zinc.albedoColor.multiplyInPlace(new B.Color3(1.2,1.14,1.18));
+            if(lit)cladding.albedoColor.multiplyInPlace(new B.Color3(1.51,1.08,.84));
             for(const fixture of exterior)fixture.emissiveColor.set(...(lit?[5.3,2.8,1.1]:[.32,.23,.13]));
             for(const fixture of fixtures)fixture.emissiveColor.set(...(lit?[3.4,2.12,1.08]:[.87,.69,.44]));
             pendant.emissiveColor.set(...(lit?[1.46,.87,.36]:[.28,.19,.105]));

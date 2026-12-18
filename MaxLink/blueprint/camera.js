@@ -37,5 +37,17 @@ const photo=(()=>{
   $("softness").onchange=()=>lighting();
   $("archStill").onclick=save;
  }
- return {defaults,controls,init,read,write,manual,stops,soften};
+ // Ease across the porch threshold in world space. Keep exposure continuous
+ // during movement instead of snapping to the closest named view.
+ function adapt(cover,eye){
+  if(!cover||!renderTools.studio())return cover*.6;
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const north=-eye.z,porch=clamp((eye.z+.2)/.64);
+  const base=.6-.53*porch;
+  if(visual.preset()!=="day")return cover*base;
+  const entry=clamp(2.25-Math.abs(eye.x))*clamp(3-Math.abs(north-3.4));
+  const guest=clamp(-eye.x+.05)*clamp(4.6-north)*clamp(eye.y-3);
+  return cover*(base+.34*Math.max(entry,guest));
+ }
+ return {defaults,controls,init,read,write,manual,stops,soften,adapt};
 })();

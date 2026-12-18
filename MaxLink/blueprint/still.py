@@ -161,6 +161,8 @@ for m in bpy.data.materials:
         bsdf.inputs['Sheen Weight'].default_value = .18
     if m.name in ('Window glass', 'Shower screen'):
         bsdf.inputs['Alpha'].default_value = .055 if m.name == 'Window glass' else .12
+    if m.name == 'Reading opal':
+        bsdf.inputs['Emission Strength'].default_value = 3.4 if args.evening else .87
     if m.name in ('Bronze sconce', 'Schoolhouse opal', 'Bell sconce', 'Carriage lantern'):
         bsdf.inputs['Emission Strength'].default_value = 9 if args.evening else 3
     if m.name in textiles:
@@ -256,8 +258,13 @@ else:
     bg.inputs['Strength'].default_value = .72
     light('Sun', 'SUN', (0,0,14), (1,.88,.75), 18, .011)
 
-# The exported garage fixture origins are above the replacement bell shades.
-# Center a small disk 3 cm below each lower rim. Preserve the shared bake data.
+# The build fits disk heights to the generated shade geometry for both
+# the interactive renderer and Cycles. Older tours have the raw schedule.
+calibrated = 'fixtureHash' in model
+fixture_path = args.tour / 'fixtures.json' if calibrated else Path(__file__).with_name('fixtures.json')
+schedule = fixture_path.read_bytes()
+if calibrated and hashlib.sha256(schedule).hexdigest() != model['fixtureHash']:
+    parser.error('Fixture positions do not match this Blueprint build')
 bells, sconces, lanterns = [], [], []
 for obj in scene.objects:
     if obj.type != 'MESH' or not obj.active_material:
@@ -269,18 +276,20 @@ for obj in scene.objects:
     if obj.active_material.name == 'Bell sconce':
         bounds = [obj.matrix_world @ Vector(v) for v in obj.bound_box]
         bells.append((obj.matrix_world.translation, min(p.z for p in bounds)))
-for xyz, power, radius in json.loads(Path(__file__).with_name('fixtures.json').read_bytes()):
+for xyz, power, radius in json.loads(schedule):
     bell = next((rim for center, rim in bells if (center - Vector(xyz)).length < .42), None)
     color = (1,.60,.34)
     if bell is not None:
-        xyz[2], radius = bell - .03, .075
         color = (1,.39,.11)
-        power *= .70
+        if not calibrated:
+            xyz[2], radius = bell - .03, .075
+            power *= .70
     elif any((p - Vector(xyz)).length < .24 for p in lanterns):
         color = (1,.43,.15)
-        power *= .45
-        radius = .085
-    elif any((p - Vector(xyz)).length < .36 for p in sconces):
+        if not calibrated:
+            power *= .45
+            radius = .085
+    elif not calibrated and any((p - Vector(xyz)).length < .36 for p in sconces):
         power *= .33
         radius = .085
     light('Fixture','AREA',xyz,color,power*(1.15 if args.evening else .27),radius)

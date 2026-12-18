@@ -37,8 +37,30 @@ export async function probes(doc,folder){
  }
  const scene=new BufferGeometry().setAttribute('position',new BufferAttribute(Float32Array.from(vertices),3));
  const bvh=new MeshBVH(scene),ray=new Ray();
- const lamps=JSON.parse(fs.readFileSync(new URL('fixtures.json',import.meta.url)))
-   .map(([[x,y,h],power])=>[new Vector3(x,h,-y),power/19]);
+ // Align the live grid and the Studio probe pass with the same shade rims.
+ // Do not move emitters in the archived fixed lightmap bake.
+ const schedule=JSON.parse(fs.readFileSync(new URL('fixtures.json',import.meta.url)));
+ for(const node of doc.getRoot().listNodes()){
+  const part=node.getMesh()?.listPrimitives()[0],name=part?.getMaterial()?.getName();
+  if(!['Bell sconce','Reading opal','Carriage lantern','Bronze sconce'].includes(name))continue;
+  const [x,h,z]=node.getTranslation(),pos=part.getAttribute('POSITION');
+  // Reading lights have a base pivot and their arms face east.
+  const reading=name==='Reading opal';
+  const rim=h+pos.getMin([])[1]*node.getScale()[1];
+  for(const row of schedule){
+   const [east,north,height]=row[0];
+   if(Math.hypot(x-east,z+north,(reading?rim:h)-height)>(reading ? .65 : name==='Carriage lantern' ? .24 : name==='Bronze sconce' ? .36 : .43))continue;
+   if(name==='Bell sconce'){
+    row[0][2]=rim-.03;row[1]*=.7;row[2]=.075;
+   }else if(reading){
+    row[0]=[x+6*.0254,-z,rim-.025];row[2]=.09;
+   }else{
+    row[1]*=name==='Carriage lantern'?.45:.33;row[2]=.085;
+   }
+  }
+ }
+ fs.writeFileSync(join(folder,'fixtures.json'),JSON.stringify(schedule));
+ const lamps=schedule.map(([[x,y,h],power])=>[new Vector3(x,h,-y),power/19]);
  const nx=48,ny=24,nz=68,raw={width:nx,height:ny*nz,channels:4};
  const rgba=Buffer.alloc(nx*ny*nz*4);
  const directions=Array.from({length:40},(_,i)=>{

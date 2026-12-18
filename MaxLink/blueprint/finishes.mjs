@@ -1,5 +1,6 @@
 // Procedural finishes for the public reconstruction. All distances in metres.
 import sharp from 'sharp';
+import {siteFinishes} from './site-finishes.mjs';
 
 async function texture(doc,name,pixels,width,height){
  // Reserve the index before encoding so parallel work cannot reorder GLB
@@ -34,7 +35,7 @@ async function zinc(doc,mat){
   base.fill(Math.round(c),i,i+3);
   const slope=.77*u*fold+.014*ripple,s=127/Math.hypot(1,slope);
   normal[i]=128+s*slope;normal[i+1]=128;normal[i+2]=128+s;
-  surface[i]=255;surface[i+1]=Math.round(146+7*ripple-19*fold);surface[i+2]=112;
+  surface[i]=255;surface[i+1]=Math.round(119+11*ripple-23*fold);surface[i+2]=143;
  }
  // Keep the published texture order for saved walkthroughs.
  const [finish,fold,patina]=await Promise.all([
@@ -44,7 +45,7 @@ async function zinc(doc,mat){
  ]);
  const old=mat.getBaseColorTexture();
  mat.setBaseColorTexture(patina).setNormalTexture(fold).setNormalScale(.67)
-   .setBaseColorFactor([.038,.041,.059,1]).setMetallicRoughnessTexture(finish)
+   .setBaseColorFactor([.082,.081,.098,1]).setMetallicRoughnessTexture(finish)
    .setMetallicFactor(1).setRoughnessFactor(1);
  if(!old.listParents().some(p=>p.propertyType==='Material'))old.dispose();
 }
@@ -94,4 +95,5 @@ export async function finishes(doc,mat){
  await zinc(doc,mat('Zinc roof'));
  await joinery(doc,mat);
  await quartz(doc,mat);
+ await siteFinishes(doc,mat);
 }

@@ -24,6 +24,7 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
       mosaic:!!find('Ivory hex mosaic')?.bumpTexture,linen:!!find('Ivory canvas')?.bumpTexture};
    });
    assert.deepEqual(info,{studio:!touch,plugin:!touch,seams:true,pores:true,quartz:true,mosaic:true,linen:true});
+   assert.deepEqual(await p.evaluate(()=>[+$("bearing").value,+$("elevation").value,renderTools.liveSun()]),[157.5,40,!touch]);
    assert.equal(loads.length,touch?0:1);
    if(!touch){
     const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});
@@ -41,8 +42,8 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
      await ready();
      const exterior=await p.evaluate(()=>active.materials.filter(m=>["Carriage lantern","Bell sconce"].includes(m.name))
        .map(m=>[!!m.emissiveTexture,m.emissiveColor.r]));
-     const fixtures=await p.evaluate(()=>active.materials.filter(m=>["Walnut ceiling fan","Brass reading light","Recessed downlight"].includes(m.name))
-       .map(m=>[!!m.emissiveTexture,m.emissiveColor.r]));
+     const fixtures=await p.evaluate(()=>active.materials.filter(m=>["Walnut ceiling fan","Reading opal","Recessed downlight"].includes(m.name))
+       .map(m=>[m.name==="Reading opal"||!!m.emissiveTexture,m.emissiveColor.r]));
      assert.equal(fixtures.length,3);
      assert(fixtures.every(([mask,red])=>mask&&(value==="evening"?red>3:red<1)));
      assert.equal(exterior.length,2);

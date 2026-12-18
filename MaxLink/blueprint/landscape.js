@@ -34,7 +34,7 @@ const landscape=(()=>{
         const bands=new Float32Array(width*height/2),azimuth=new Float32Array(width);
         for(let i=0;i<width;i++){
             const a=tau*i/width;
-            azimuth[i]=-.855*Math.cos(a)+.518*Math.sin(a);
+            azimuth[i]=.382683*Math.cos(a)+.92388*Math.sin(a);
         }
         for(let j=0;j<height/2;j++){
             const p=j*Math.PI/height,r=1.75*Math.cos(p)/(.115+Math.sin(p));
@@ -45,8 +45,8 @@ const landscape=(()=>{
         }
         return (id,live)=>{
             const warm=id==="golden",grey=id==="cloud",evening=id==="evening";
-            const horizon=evening?[251,220,205]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
-            const top=evening?[118,117,149]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
+            const horizon=evening?[248,212,202]:warm?[255,198,138]:grey?[224,232,232]:[222,237,248];
+            const top=evening?[135,144,182]:warm?[68,103,156]:grey?[130,150,170]:[48,113,185];
             const white=evening?[182,159,176]:warm?[255,218,172]:grey?[244,246,245]:[255,255,255];
             const elevation=warm?.285:.66;
             // Below the horizon a solid haze color is sufficient.
@@ -54,7 +54,7 @@ const landscape=(()=>{
             packed.fill((255<<24)|(horizon[2]<<16)|(horizon[1]<<8)|horizon[0],0,width*height/2);
             for(let j=height/2;j<height;j++){
                 const row=j-height/2,h=Math.sin(row*Math.PI/height);
-                const blend=clamp(Math.max(0,h)*1.45)**.7;
+                const blend=clamp(h*1.45)**.7;
                 const r=Math.sqrt(1-h*h)*Math.sqrt(1-elevation*elevation);
                 for(let i=0;i<width;i++){
                     const index=row*width+i,off=(j*width+i)*4;
@@ -64,7 +64,9 @@ const landscape=(()=>{
                     const coverage=clamp((value-(grey?.29:.485))*4.8)*clamp(h*9)*clamp((1.05-h)*2);
                     const shade=clamp((value-.49)*1.4+(value-(bands[index+width*3]??value))*.72);
                     for(let k=0;k<3;k++){
-                        const base=lerp(horizon[k],top[k],blend);
+                        // Warm eastern horizon fading into the cooler twilight dome.
+                        const dusk=evening?clamp((h-.14*Math.cos(tau*i/width)-.05*Math.sin(tau*i/width))*1.3):blend;
+                        const base=lerp(horizon[k],top[k],dusk);
                         const edge=white[k]-shade*(grey?145:80);
                         data[off+k]=lerp(base,edge,coverage)+haze*(warm?1-.27*k:1);
                     }
@@ -175,9 +177,9 @@ const landscape=(()=>{
                 if(lawn){
                     const edge=Math.abs(z-6.25)+Math.max(0,Math.abs(x)-8.45);
                     const garden=x>-9.85&&x<10.37&&z<5.76&&z>-12.22;
-                    const variation=noise(x*.41,z*.41)*.27+noise(x*1.1,z*.9)*.09;
-                    k=(.84+variation)*(1-.47*Math.exp(-edge*edge*3));
-                    colors[j]*=garden?.61:1.04;colors[j+1]*=garden?.98:1.08;colors[j+2]*=garden?.76:1.21;
+                    const variation=noise(x*.41,z*.41)*.42+noise(x*1.1,z*.9)*.18;
+                    k=(.71+variation)*(1-.47*Math.exp(-edge*edge*3));
+                    colors[j]*=garden?.54:1.08;colors[j+1]*=garden?1.1:1.04;colors[j+2]*=garden?.67:1.22;
                 }else if(brick){
                     k=.73+.35*noise(x*7,z*6)+.07*noise(x*46,z*67);
                 }else{

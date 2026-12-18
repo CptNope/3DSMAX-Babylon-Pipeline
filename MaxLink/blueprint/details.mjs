@@ -212,7 +212,7 @@ export async function detail(doc,objects,placed){
  const frame=mesh(nut,...chair),seat=mesh(cream,box(18,2.35,17.8,0,17.65,0,1.1));
  for(let i=0;i<5;i++){
   const t=i*Math.PI*.4;
-  place('Dining Chair'+(i?' '+(i+1):''),158.4+31*Math.cos(t),67.6+31*Math.sin(t),0,t-half,frame,seat);
+  place('Dining Chair'+(i?' '+(i+1):''),158.4+33*Math.cos(t),67.6+33*Math.sin(t),0,t-half,frame,seat);
  }
  const legs=[];
  for(const s of [-1,1])for(const z of [-1,1])legs.push(rod([s*14.6,0,z*14.6],[s*11.4,28,z*11.4],.8,1.4));
@@ -252,6 +252,35 @@ export async function detail(doc,objects,placed){
   g.computeVertexNormals();
   return g;
  }
+ // Bedroom 2 has its own low platform and wall-mounted lights. The other
+ // guest bed and the original generated models remain in the library.
+ const guestWood=nut.clone().setName('Walnut bed frame').setBaseColorFactor([.34,.15,.074,1]);
+ const guestCloth=cream.clone().setName('Cotton ticking').setBaseColorFactor([.94,.89,.78,1]);
+ const platform=mesh(guestWood,box(63,4.25,78.7,0,7.2,0,.42),
+   box(63,22,2,0,20,-38.36,.52),box(60,5.6,75,0,2.8,0,.26));
+ const quilt=new RoundedBoxGeometry(61.8,8.6,76.1,9,2.25).translate(0,13.55,.72);
+ const cover=quilt.attributes.position;
+ for(let i=0;i<cover.count;i++){
+  const x=cover.getX(i),z=cover.getZ(i),y=cover.getY(i);
+  const crease=.13*Math.sin(.55*x+.19*z)+.08*Math.sin(.79*z-.42*x);
+  const fold=.36*Math.exp(-(((z+15+.4*Math.sin(x*.2))/1.9)**2));
+  cover.setY(i,y+Math.max(0,(y-13.55)/4.3)*(crease+fold));
+ }
+ quilt.computeVertexNormals();
+ const bedding=mesh(guestCloth,quilt,...[-1,1].map(s=>sham(27,18,7.6,s)
+   .rotateX(-1.48).rotateY(s*.04).translate(s*13.95,19.65,-26.6)));
+ place('Bedroom 2 Bed',-146.2,97.9,120,half,platform,bedding);
+ const enamel=finish('Black enamel',0x292322,.36,.51);
+ const bulb=finish('Reading opal',0xfff2dc,.42).setEmissiveFactor([.87,.69,.44]);
+ const shade=new T.CylinderGeometry(1.17,5.15,7.25,32,1,true).translate(0,24.5,6);
+ enamel.setDoubleSided(true);
+ const arm=mesh(enamel,shade,round(.99,.99,1.8,0,29,6),round(.35,.35,31,0,16,-9.35),
+   ...[4,30].map(y=>rod([0,y,-10],[0,y,-8.3],.91)),
+   rod([0,30,-9.35],[3.3,33,-2],.29),rod([3.3,33,-2],[0,30,6],.29),
+   round(.74,.74,1.55,3.3,33,-2),round(.55,.55,1.2,0,1,-9.35));
+ const diffuser=mesh(bulb,round(4.65,4.65,.14,0,21.29,6));
+ for(const [label,north] of [['Bedroom 2 Lamp',69.4],['Bedroom 2 Lamp 2',129]])
+  place(label,-177.8,north,150.9,half,arm,diffuser);
  const sheets=mesh(cream,box(62,8,80,0,17,1,3),...[-1,1].map(s=>
    sham(29,20,8,s).rotateX(-.22).rotateZ(.045*s).translate(s*14.5,30,-31)));
  // Roll the fabric over the sides and foot. Blend the two drops at

@@ -89,4 +89,22 @@ for(const label of ['Family Cabinet','Bedroom 2 Cabinet 3']){
  for(const n of parts(label).slice(1))assert.ok(primitive(n).getAttribute('TANGENT'),'Baked tangent frame');
  assert.deepEqual(parts(label).map(n=>primitive(n).getMaterial().getName()),['Oak dresser','Oak drawer fronts','Dark walnut']);
 }
+const bedroom=parts('Bedroom 2 Bed');
+assert.deepEqual(bedroom.map(n=>primitive(n).getMaterial().getName()),['Walnut bed frame','Cotton ticking']);
+assert.ok(Math.abs(bounds(bedroom).min.y-120*.0254)<.001);
+const lamps=JSON.parse(fs.readFileSync(join(dir,'fixtures.json')));
+assert.equal(lamps.length,48);
+for(const label of ['Bedroom 2 Lamp','Bedroom 2 Lamp 2']){
+ const [arm,bulb]=parts(label);
+ assert.equal(primitive(arm).getMaterial().getName(),'Black enamel');
+ assert.equal(primitive(bulb).getMaterial().getName(),'Reading opal');
+ const box=bounds([bulb]),center=box.getCenter(new Vector3());
+ assert.ok(lamps.some(([[x,z,y]])=>Math.hypot(x-center.x,z+center.z,y-box.min.y+.025)<.001),label);
+}
+for(const mat of ['Broom finish concrete','Asphalt','Floor • Lawn']){
+ const surface=scene.listMaterials().find(m=>m.getName()===mat);
+ assert.ok(surface.getBaseColorTexture()&&surface.getNormalTexture(),mat);
+ if(mat!=='Floor • Lawn')assert.ok(surface.getMetallicRoughnessTexture(),mat);
+}
+console.log('PASS · guest platform bed, swing-arm emitters and mapped lawn, drive and apron');
 console.log('PASS · sloped stair rail, drawer fronts, art, mulch, rug, books, bed, fans, bath fittings, appliance openings, hardware, library geometry, pendant clearance and curtain panels');

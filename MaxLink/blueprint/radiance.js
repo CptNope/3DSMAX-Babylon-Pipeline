@@ -12,7 +12,7 @@ const radiance=(()=>{
     // Millimetres per two-thread repeat. The coordinates follow edits,
     // including instances that share a material but have different scales.
     const fabrics=new Map([
-        ["Natural linen",8],["Ivory canvas",5],["Linen cushions",5],
+        ["Cotton ticking",5],["Natural linen",8],["Ivory canvas",5],["Linen cushions",5],
         ["Linen sofa",5],["Stonewashed flax",4],["Oatmeal wool",6],["Sage coverlet",6]
     ]);
     const varying="varying vec4 mlLocal;";
@@ -174,6 +174,35 @@ if(mlBounce.x>0.5){
         }
     }
     finalColor.rgb*=mix(outside,gain,room)+vec3(4.6,3.4,2.2)*spot;
+    // Reflected sky at the zinc normal. Preserve the underlying PBR lobe
+    // and the folded seams. No additional probes or render targets.
+    if(mlFinish<-.5 && mlFinish>-1.5 && normalW.y>.35){
+        vec3 eye=normalize(vEyePosition.xyz-p);
+        vec3 ray=reflect(-eye,normalW);
+        float height=smoothstep(-.23,.86,ray.y);
+        vec3 horizon=mix(vec3(.83,.78,.73),vec3(.38,.25,.25),night);
+        vec3 zenith=mix(vec3(.36,.55,.82),vec3(.12,.13,.25),night);
+        vec3 skyColor=mix(horizon,zenith,height);
+        float fresnel=pow(1.-clamp(dot(eye,normalW),0.,1.),4.);
+        float lobe=pow(max(0.,dot(ray,mlSun.xyz)),13.);
+        float seam=smoothstep(.009,.075,surfaceAlbedo.r);
+        float reflection=(.124+.21*fresnel)*(.52+.48*seam);
+        finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.124*mlSun.w;
+    }
+    if(mlFinish< -1.5){
+        float wear=mlNoise(p.xz*.74)+.42*mlNoise(p.xz*4.3);
+        finalColor.rgb*=.76+.32*wear;
+    }
+    // The garage is outside the diffuse grid. Evaluate its three downward
+    // bell lights analytically on the east elevation, in metres.
+    if(night>.5 && north>13.3 && north<19.15 && abs(p.x-3.96)<.19 && normalW.x>.6){
+        float down=2.32-p.y;
+        float dz=abs(north-16.205);
+        dz=min(dz,abs(dz-1.524));
+        float spread=.19+.46*max(0.,down);
+        float wash=exp(-dz*dz/(spread*spread)-2.8*abs(down))*smoothstep(-.035,.105,down);
+        finalColor.rgb+=surfaceAlbedo*vec3(1.,.5,.19)*wash*(.95+4.*mlArea);
+    }
     if(mlIndirect>0. && mlBounce.z<.5){
         // Expose for the room. Use the broad sky term to lift white
         // reveals in deep baked shade, while preserving specular highlights.
@@ -216,9 +245,15 @@ if(mlBounce.x>0.5){
             float tuft=mlNoise(p.xz*5.3);
             float grain=mlNoise(p.xz*78.);
             float nearGrass=1.-smoothstep(3.,12.,distance(p,vEyePosition.xyz));
+            float grassPatch=mlNoise(p.xz*1.9+1.6*lawnTone)+.42*mlNoise(p.xz*7.1);
+            finalColor.rgb*=mix(vec3(.59,.62,.53),vec3(1.26,1.26,1.21),smoothstep(.16,1.28,grassPatch));
             finalColor.rgb*=mix(vec3(.66,.79,.74),vec3(1.13,1.01,.78),lawnTone)*
                 (.87+.26*tuft+nearGrass*.46*(grain-.5));
-            finalColor.rgb+=vec3(.024,.037,.014)*(.38+tuft)*(1.-night);
+            // Inner turf is irrigated, the outer verge is less saturated.
+            vec2 edgeDistance=min(p.xz-vec2(-9.85,-12.22),vec2(10.37,5.76)-p.xz);
+            float garden=smoothstep(-.35,.35,min(edgeDistance.x,edgeDistance.y));
+            finalColor.rgb*=mix(vec3(.67,.69,.77),vec3(.24,.46,.27),garden);
+            finalColor.rgb+=vec3(.017,.029,.014)*(.38+tuft)*(1.-night);
         }
     }
     // Only polished, upward-facing surfaces near the bay. No extra scene
@@ -376,7 +411,7 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
             buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
-            buffer.updateFloat("mlFinish",name==="Fiddle leaf fig"?2:
+            buffer.updateFloat("mlFinish",name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Fiddle leaf fig"?2:
                 name==="Hearth brick"||name==="brick_wall_001"?1:0);
             if(map){
                 buffer.setTexture("mlVolume",map);
