@@ -48,6 +48,8 @@
 <details id="renderPanel"><summary>MaxLink render</summary>
 <label>Quality <select id="renderQuality"><option value="review">Review</option><option value="studio">Studio</option><option value="cinematic">Cinematic</option></select></label>
 <small id="qualityHint"></small>
+<label><input type="checkbox" id="autoResolution" checked> Adaptive resolution</label>
+<small id="resolutionNote">Full detail when still · adapts while moving</small>
 <div id="beamPanel" hidden>
 <label><input type="checkbox" id="directSun"> Live sunlight</label>
 <div id="sunAngles" hidden>
@@ -277,7 +279,7 @@
 <button id="closeTool" aria-label="Exit architecture tools">Done</button>
 <div id="measureMore" hidden>
 <select id="dimensionMode" aria-label="Measurement type"><option value="distance">Distance</option><option value="path">Path</option><option value="area">Area</option></select>
-<select id="snapMeasure" aria-label="Measurement snap"><option value="off">Free</option><option value="geometry">Geometry</option><option value="grid">10 cm grid</option></select>
+<select id="snapMeasure" aria-label="Measurement snap"><option value="off">Free</option><option value="geometry">Geometry</option><option value="vertex">Endpoint</option><option value="middle">Midpoint</option><option value="fine">1 cm grid</option><option value="grid">10 cm grid</option></select>
 <button id="keepMeasure">Keep</button><button id="listMeasure">Saved</button>
 </div>
 <input id="amount" aria-label="Cut height or separation" type="range" min="0" max="1000" value="500">
@@ -312,6 +314,8 @@
    <label>Power <input type="range" id="lampPower" min="0" max="3200" step="25"><output for="lampPower"></output></label>
    <label>Colour <input type="range" id="lampKelvin" min="2000" max="8000" step="100"><output for="lampKelvin"></output></label>
    <label>Radius <input type="range" id="lampRadius" min="1" max="60"><output for="lampRadius"></output></label>
+   <label><input type="checkbox" id="lampShadow"> Dynamic shadows</label>
+   <small id="shadowNote"></small>
    <div id="lampAnchor" hidden></div>
    <div class="reviewLine" id="lightXYZ"><label>X<input id="lampX" type="number" step=".1"></label><label>Y<input id="lampY" type="number" step=".1"></label><label>Z<input id="lampZ" type="number" step=".1"></label></div>
    <div class="reviewLine"><button id="lightToggle">Switch off</button><button id="lightDelete">Remove</button></div>
@@ -370,6 +374,7 @@
 </dialog>
 <dialog id="drawingDesk" aria-label="Architectural drawings"></dialog>
 <dialog id="designBoard" aria-label="Design alternatives and client review"></dialog>
+<aside id="recoveryOffer" hidden aria-label="Project recovery"><button id="recoveryShow">Review local backup</button><button id="recoveryLater" aria-label="Dismiss recovery notice">×</button></aside>
 <dialog id="workspaceDialog" aria-labelledby="workspaceTitle">
 <div class="dialogTitle"><h2 id="workspaceTitle">Save / load project</h2><button id="workspaceClose">Close</button></div>
 <p id="workspaceModel"></p>
@@ -381,6 +386,11 @@
 <div class="workspaceLoad"><select id="workspaceList" aria-label="Saved configurations"></select><button id="workspaceLoad">Load</button><button id="workspaceRemove">Delete</button></div>
 <div class="inline"><button id="workspaceImport">Open JSON file</button><button id="workspaceRevert" disabled>Undo load</button></div>
 <input hidden type="file" accept=".json,application/json" id="workspaceInput">
+<details id="backupPanel"><summary>Automatic backups</summary>
+<label><input type="checkbox" id="autoBackup" checked> Back up edits on this device</label>
+<p id="backupStatus" role="status"></p>
+<div class="workspaceLoad"><select id="backupList" aria-label="Recovery copies"></select><button id="recoverBackup">Restore</button><button id="deleteBackup">Delete</button></div>
+<p>Last three copies per model revision. Private notes stay out. Download JSON for a permanent copy.</p></details>
 <div id="workspaceFeedback" role="status"></div>
 </dialog>
 <dialog id="filmDialog" aria-labelledby="filmTitle">

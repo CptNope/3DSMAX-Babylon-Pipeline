@@ -803,6 +803,10 @@ const sceneObjects=(()=>{
         change(new Map(edits).set(name,{...e,finishes}),false,null,"Finish · "+name);
     }
     const partFinish=({name,i})=>edits.get(name)?.finishes?.[i]??-1;
-    return {fixtureNames,fixture,surface,partFinish,paintPart,snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
+    function fixtureMeshes(name){
+        const row=rows.find(r=>r.name===name);
+        return row?[...row.whole.map(p=>p.mesh),...(row.overlays||[])]:[];
+    }
+    return {fixtureNames,fixture,fixtureMeshes,surface,partFinish,paintPart,snapshot,validate,restore,init,bind,suspend,release,cast,showLayers,snap,snapPoint,assemblies,extras:()=>[...extras.keys()],dragging:()=>!!drag,
         refresh:()=>{if(activeTab())update();else{detach();if(editor.active())tree();}},cancel:()=>{tap=null;move=false;detach();}};
 })();

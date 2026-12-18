@@ -45,6 +45,7 @@ const renderTools=(()=>{
         sun.intensity*=Math.min(1,Math.sin(alt)*9)*(id==="day"?1.62:1.22);
     }
     function restore(){
+        $("autoResolution").onchange?.();
         const option=$("renderQuality").querySelector('[value="cinematic"]');
         option.disabled=!highEnd();
         if(option.disabled&&$("renderQuality").value==="cinematic")$("renderQuality").value="review";
@@ -152,6 +153,7 @@ const renderTools=(()=>{
     async function save(fine=false){
         if(capturing||busy||navigating||film.running()||presentation.running()||audit.running()||!active)
             return feedback("Stop playback or wait for the model to load.");
+        resolution(1);
         const button=$("saveStill"),limit=Math.min(engine.getCaps().maxTextureSize,4096);
         const w=engine.getRenderWidth(),h=engine.getRenderHeight();
         if(fine&&(!cinema||!engine.getCaps().textureHalfFloatRender||!engine.getCaps().texelFetch))
@@ -201,7 +203,41 @@ const renderTools=(()=>{
             if(!film.fixed()&&!navigating)engine.resize();
         }
     }
+    // Measure motion over a window so a single compilation stall cannot lower quality.
+    let ratio=1,deadline=0,elapsed=0,frames=0,fast=0,lastFrame=0,lastMatrix=null;
+    function resolution(next){
+        if(ratio===next)return;
+        engine.setHardwareScalingLevel(engine.getHardwareScalingLevel()*ratio/next);
+        ratio=next;fast=frames=elapsed=0;
+        visual.invalidate();
+        $("resolutionNote").textContent=ratio===1?"Full resolution":Math.round(ratio*100)+"% while moving · full detail when still";
+    }
+    function adaptFrame(now){
+        if(!current||busy||capturing||film.fixed()||document.hidden||navigating)return;
+        const matrix=scene.activeCamera.getViewMatrix(),dt=now-lastFrame;lastFrame=now;
+        if(!lastMatrix||!matrix.equalsWithEpsilon(lastMatrix,1e-5)){
+            deadline=now+750;
+            if(lastMatrix)lastMatrix.copyFrom(matrix);else lastMatrix=matrix.clone();
+        }
+        if(!$("autoResolution").checked||now>deadline||film.running()||!$("toolOptions").hidden||audit.running()){
+            frames=elapsed=fast=0;resolution(1);return;
+        }
+        if(dt<=0||dt>500)return;
+        elapsed+=dt;frames++;
+        if(elapsed<700||frames<5)return;
+        const fps=1000*frames/elapsed;
+        frames=elapsed=0;
+        if(fps<27)resolution(Math.max(.625,ratio-.125));
+        else if(fps>47){if(++fast>=2)resolution(Math.min(1,ratio+.125));}
+        else fast=0;
+    }
     function init(){
+        $("autoResolution").onchange=()=>{
+            resolution(1);
+            $("resolutionNote").textContent=$("autoResolution").checked?"Full detail when still · adapts while moving":"Fixed at full resolution";
+        };
+        scene.onAfterRenderObservable.add(()=>adaptFrame(performance.now()));
+        for(const id of ["vr","videoTool","liveRecord","filmRecord"])$(id)?.addEventListener("click",()=>resolution(1),true);
         function updateSun(){
             controls();feedback("");
             if(!study.visible())visual.illuminate();

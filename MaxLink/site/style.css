@@ -718,7 +718,20 @@ body.editingFilm #stage{height:100%;width:100%}
 .snapSettings{display:grid;grid-template-columns:1.18fr 1fr 1fr;gap:5px}
 #library .snapSettings label{display:grid;gap:2px;min-width:0;font-size:13px}
 #library .snapSettings select{width:100%;font-size:13px}
-#workspaceDialog{width:min(480px,96vw);padding:20px}
+#workspaceDialog{width:min(480px,96vw);padding:20px;overflow:auto;max-height:90dvh}
+#recoveryOffer:not([hidden]){position:fixed;inset:auto 14px 74px auto;display:flex;align-items:center;background:var(--paper);color:var(--teal);padding:5px;border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 18px #16323122;z-index:8}
+body:is(.presenting,.playing,.liveCapture,.fixedFilm,.phone) #recoveryOffer{display:none!important}
+#recoveryOffer button{color:var(--teal);font-weight:600;padding:8px}
+#backupPanel{border-block:1px solid var(--line);padding:10px 0}
+#backupPanel summary{font-weight:600;cursor:pointer}
+#backupPanel .workspaceLoad{padding-top:4px;border:0}
+#backupPanel select{min-width:0;font:inherit;font-size:13px}
+#shadowNote,#resolutionNote{display:block;color:var(--secondary);font-size:12px;line-height:1.45}
+#reviewBody .pointEdit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pointEdit label{display:grid;gap:4px;font-size:13px}
+.pointEdit input{min-width:0;width:100%;font:inherit;padding:6px}
+.pointEdit select,.pointEdit p{grid-column:1/-1}
+#reviewBody .reviewLine{flex-wrap:wrap}
 #workspaceDialog p,#workspaceFeedback{line-height:1.45;font-size:14px;color:var(--secondary)}
 #workspaceDialog label{font-size:14px}
 #workspaceName,#workspaceList{width:100%;min-width:0;font:inherit;background:white;color:var(--ink);border:1px solid #b6c6c9;border-radius:5px;padding:8px}

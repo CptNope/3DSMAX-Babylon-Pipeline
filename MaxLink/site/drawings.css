@@ -43,6 +43,10 @@
 #drawingDesk .sheetPanel button{flex:1;font-size:13px}
 #drawingDesk .sheetPanel p{margin-top:12px;font-size:13px;line-height:1.45}
 #drawingDesk #chainList>div{font-size:13px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+#drawingDesk #chainEditor{grid-column:1/-1;padding:8px;background:#eff6f6;border-radius:6px}
+#drawingDesk #chainEditor input{width:54%;min-width:0}
+#drawingDesk #chainEditor p{margin:4px 0}
+#drawingDesk #chainList>div{flex-wrap:wrap}
 #drawingDesk #chainList button{flex:none;border:0;color:var(--teal);padding-inline:2px}
 #drawingDesk .sheetCanvas{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0;background:#dde4e5}
 #sheetScroll{overflow:auto;touch-action:none;overscroll-behavior:contain}

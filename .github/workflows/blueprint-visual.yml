@@ -1,0 +1,46 @@
+name: Blueprint camera regression
+
+on:
+  pull_request:
+    paths: ["MaxLink/**", ".github/workflows/blueprint-visual.yml"]
+  push:
+    branches: [main]
+    paths: ["MaxLink/**", ".github/workflows/blueprint-visual.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cameras-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: MaxLink
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run vendor
+      - run: python -B build_demo.py ../camera-site
+      - name: Compare every published camera
+        run: |
+          python -B -m http.server 8977 --bind 127.0.0.1 --directory ../camera-site &
+          server=$!
+          trap 'kill "$server"' EXIT
+          url=http://127.0.0.1:8977/blueprint/tour/
+          curl --fail --retry 5 --retry-connrefused --silent "$url" -o /dev/null
+          npm run test:blueprint-visual -- "$url"

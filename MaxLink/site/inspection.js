@@ -426,10 +426,11 @@ const inspection=(()=>{
             }
         }
         if(!point){message("Pick a visible surface on the model.");return;}
-        if(dimensions.kind()==="distance"&&points.length===2)clear();
         if(points.length>=100)return message("Keep or clear the current measurement first.");
         const screen=canvas.getBoundingClientRect();
         point=dimensions.snap(point,clip?.axis,lines,hit,x-screen.left,y-screen.top);
+        if(!point)return message("No snap in range. Move closer or choose Geometry.");
+        if(dimensions.kind()==="distance"&&points.length===2)clear();
         if(dimensions.kind()==="area"&&!clip&&points.length)point.y=points[0].y;
         if(points.length&&V.Distance(points.at(-1),point)<.0001)return message("Pick a different point.");
         redoPoints=[];points.push(point.clone());frameKey="";instructions();

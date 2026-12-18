@@ -29,11 +29,20 @@ const drawings=(()=>{
       <label>Title<input id="drawingTitle" maxlength="42"></label>
       <h3>Dimension chains</h3>
       <label>Direction<select id="chainAxis"><option value="0">Horizontal</option><option value="1">Vertical</option></select></label>
-      <label>Snap<select id="chainSnap"><option value="edge">Linework</option><option value="grid">10 cm grid</option><option value="free">Free</option></select></label>
+      <label>Snap<select id="chainSnap"><option value="edge">Linework</option><option value="end">Cut endpoint</option><option value="mid">Cut midpoint</option><option value="fine">1 cm grid</option><option value="grid">10 cm grid</option><option value="free">Free</option></select></label>
       <div class="sheetActions"><button id="startChain">New chain</button><button id="chainOffset" disabled>Place line</button></div>
       <button id="wholeDimensions" title="Dimension the outermost projected geometry">Overall dimensions</button>
       <div class="sheetActions"><button id="chainUndo">Undo</button><button id="chainRedo">Redo</button></div>
       <div id="chainList"></div>
+      <div id="chainEditor" hidden>
+       <label>Reference<select id="chainPoint"></select></label>
+       <label>Across (m)<input type="number" step="any" required id="chainU"></label>
+       <label>Up (m)<input type="number" step="any" required id="chainV"></label>
+       <label>Line (m)<input type="number" step="any" required id="chainLine"></label>
+       <button id="chainRepick">Pick on drawing</button>
+       <div class="sheetActions"><button id="chainSave">Apply</button><button id="chainCancel">Cancel</button></div>
+       <p id="chainPreview" role="status"></p>
+      </div>
       <p>Print at 100% on the selected paper with margins and headers off. Check the scale bar against a ruler.</p>
     </div>
     <div class="sheetCanvas"><div id="sheetScroll"><div id="sheetMount"></div></div>
@@ -223,7 +232,58 @@ const drawings=(()=>{
         }
         if(pts.length>2)span(pts[0],pts.at(-1),overall);
     }
+    let editing=null,repick=false;
+    function stopEdit(){
+        editing=null;repick=false;$("chainEditor").hidden=true;
+        $("sheetMount").classList.toggle("chaining",!!activeChain);
+    }
+    function edit(d){
+        const copy=structuredClone(d),points=copy.points,select=$("chainPoint"),fields=[$("chainU"),$("chainV"),$("chainLine")];
+        editing=copy;
+        $("chainEditor").hidden=false;
+        select.replaceChildren(...points.map((_,i)=>new Option("Point "+(i+1),i)));
+        const preview=$("chainPreview");
+        function check(){
+            if(fields.some(f=>!f.checkValidity()||Math.abs(f.valueAsNumber)>=1e6)){
+                preview.textContent="Enter valid drawing coordinates.";return false;
+            }
+            const a=points.map(p=>p[d.axis]).sort((a,b)=>a-b);
+            if(a.some((v,i)=>i&&v-a[i-1]<.001)){
+                preview.textContent="Separate references by at least 1 mm.";return false;
+            }
+            preview.textContent="Total "+length(a.at(-1)-a[0])+(d.overall?" · Apply converts to a manual chain.":"");
+            return true;
+        }
+        function show(){
+            repick=false;$("sheetMount").classList.remove("chaining");
+            fields.forEach((f,i)=>f.value=+([...points[select.selectedIndex],copy.offset][i].toFixed(6)));
+            check();
+        }
+        copy.pick=p=>{points[select.selectedIndex]=p;show();};
+        fields.forEach((f,i)=>f.oninput=()=>{
+            if(i===2)copy.offset=f.valueAsNumber;
+            else points[select.selectedIndex][i]=f.valueAsNumber;
+            check();
+        });
+        let previous=0;
+        select.onchange=()=>{
+            if(!check()){select.selectedIndex=previous;return;}
+            previous=select.selectedIndex;show();
+        };
+        $("chainRepick").onclick=()=>{
+            repick=true;$("sheetMount").classList.add("chaining");
+            preview.textContent="Pick a new reference using the selected snap.";
+        };
+        $("chainSave").onclick=()=>{
+            if(!check())return;
+            storeChange();delete copy.pick;delete copy.overall;
+            data[data.indexOf(d)]=copy;paint();
+        };
+        $("chainCancel").onclick=stopEdit;
+        show();select.focus();
+    }
     function paint(){
+        stopEdit();
         if(!marks)return;
         marks.replaceChildren();
         const list=$("chainList");list.replaceChildren();
@@ -234,7 +294,9 @@ const drawings=(()=>{
             const a=d.points.map(p=>p[d.axis]);
             row.textContent=(d.axis?"Vertical":"Horizontal")+" · "+length(Math.max(...a)-Math.min(...a));
             del.textContent="Remove";del.onclick=()=>{storeChange();data.splice(data.indexOf(d),1);paint();};
-            row.append(del);list.append(row);
+            const change=document.createElement("button");change.textContent="Edit";
+            change.disabled=del.disabled=!!activeChain;change.onclick=()=>edit(d);
+            row.append(change,del);list.append(row);
         }
         if(activeChain?.points.length)chain(marks,activeChain,true);
         update();
@@ -339,18 +401,23 @@ const drawings=(()=>{
     }
     function snap(p){
         const raw=world(p);
-        if($("chainSnap").value==="grid")return raw.map(n=>Math.round(n*10)/10);
-        if($("chainSnap").value!=="edge")return raw;
+        const choice=$("chainSnap").value;
+        if(choice==="grid"||choice==="fine"){
+            const k=choice==="fine"?100:10;
+            return raw.map(n=>Math.round(n*k)/k);
+        }
+        if(choice==="free")return raw;
         const x=(p[0]-box.x)/box.scale,y=(p[1]-box.y)/box.scale;
-        const reach=Math.min(60,10*box.W/svg.getBoundingClientRect().width/box.scale);
+        const reach=Math.min(60,(matchMedia("(pointer: coarse)").matches?16:10)*box.W/svg.getBoundingClientRect().width/box.scale);
         let nearest=null,best=reach**2;
         for(const seg of art.cuts){
             const [a,b,c,d]=seg,dx=c-a,dy=d-b;
-            const t=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+            const along=clamp(((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy||1),0,1);
+            const t=choice==="end"?Math.round(along):choice==="mid"?.5:along;
             const u=a+t*dx,v=b+t*dy,dist=(u-x)**2+(v-y)**2;
             if(dist<best){best=dist;nearest=[u,v];}
         }
-        if(!nearest)for(let j=Math.max(0,Math.floor(y-reach));j<=Math.min(art.h-1,y+reach);j++)
+        if(!nearest&&choice==="edge")for(let j=Math.max(0,Math.floor(y-reach));j<=Math.min(art.h-1,y+reach);j++)
             for(let i=Math.max(0,Math.floor(x-reach));i<=Math.min(art.w-1,x+reach);i++){
                 if(!art.edges[j*art.w+i])continue;
                 const d=(x-i)**2+(y-j)**2;
@@ -360,7 +427,13 @@ const drawings=(()=>{
         return [art.x0+nearest[0]/art.step,art.y1-nearest[1]/art.step];
     }
     function pick(e){
-        if(!activeChain||dirty||!svg)return;
+        if(dirty||!svg)return;
+        if(repick&&editing){
+            const pt=snap(coordinate(e));
+            if(pt)editing.pick(pt);else hint("Move closer to a reference or change Snap.");
+            return;
+        }
+        if(!activeChain)return;
         const p=coordinate(e),d=activeChain,axis=d.axis;
         if(offsetting){
             const y=p[1-axis],max=axis?box.W-10:box.H-32;
@@ -378,7 +451,7 @@ const drawings=(()=>{
     }
     function refresh(){
         const id=++renderId;
-        resetDraft();dirty=true;art=null;svg=null;marks=null;
+        stopEdit();resetDraft();dirty=true;art=null;svg=null;marks=null;
         $("planSetup").hidden=!top();
         $("sheetMount").replaceChildren();$("chainList").replaceChildren();
         for(const k of ["sheetPrint","sheetSVG","sheetSet","startChain","chainUndo","chainRedo","chainOffset","wholeDimensions"])$(k).disabled=true;
@@ -523,7 +596,7 @@ const drawings=(()=>{
     }
     $("drawingTool").onclick=open;
     $("sheetDone").onclick=()=>dialog.close();
-    dialog.onclose=()=>{closeSet();renderId++;resetDraft();art=null;svg=null;marks=null;$("sheetMount").replaceChildren();};
+    dialog.onclose=()=>{closeSet();renderId++;stopEdit();resetDraft();art=null;svg=null;marks=null;$("sheetMount").replaceChildren();};
     for(const id of fields)$(id).onchange=()=>{
         changed=true;
         const field=$("drawingCut");
@@ -585,11 +658,12 @@ const drawings=(()=>{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"){
             e.preventDefault();if(!batching&&$("setOptions").hidden&&!$("sheetPrint").disabled)$("sheetPrint").click();
         }
+        if(e.key==="Escape"&&editing){e.preventDefault();stopEdit();}
         if(e.key==="Escape"&&activeChain){e.preventDefault();resetDraft();paint();}
         if(!e.target.closest("input,select")&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){
             e.preventDefault();if(marks)step(!e.shiftKey);
         }
         e.stopPropagation();
     });
-    return {open,restore,snapshot,validate};
+    return {open,restore,snapshot,validate,printing:()=>batching};
 })();

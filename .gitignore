@@ -35,3 +35,5 @@ MaxLink/Website-*/
 MaxLink/tmp*/
 maxlink-review*.json
 maxlink-notes*.json
+MaxLink/visual-results/
+!MaxLink/tests/blueprint-cameras/*.webp

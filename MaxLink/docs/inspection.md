@@ -14,10 +14,38 @@ Check the positions again when the revision notice appears. Dimensions stay at t
 
 A damaged browser save is skipped so other saves can still open. Importing the same client feedback twice is safe. If an incoming record changes an existing comment or approval under the same ID, MaxLink rejects the batch. Keep both files and compare the records before importing again.
 
+## Recover a session
+
+Open **Save / load project → Automatic backups** to restore or delete a local copy. MaxLink checks for changes every ten seconds and when the tab is hidden or closed. It keeps the three newest readable copies for each project revision in this browser. A return visit offers recovery without applying it. **Undo load** returns to the state before restoration. Turn off the checkbox to stop new backups on this device.
+
+Copies include committed project edits and exclude private notes. Simply moving the camera does not trigger a save. Changes since the last successful checkpoint, uncommitted drafts, external HDR files and scene geometry are outside the backup. Playback, VR, sun studies, exploded views and active drags pause checkpoints. Storage can fill up or be cleared. Use **Download JSON** for a portable file and keep the matching model revision.
+
+## Adjust the preview
+
+**MaxLink render → Adaptive resolution** responds to sustained low frame rates while moving. It lowers the drawing buffer in steps to a minimum of 62.5% per side and restores full resolution when the camera stops. Disable it for pixel comparisons. Still exports, recordings and headset sessions use their own sizing.
+
+## Edit saved measurements
+
+In Measure choose Endpoint or Midpoint for strict snapping, or Geometry for the nearest line. A missed strict snap leaves your draft unchanged. A 1 cm grid is available for finer work. **Saved → Edit** changes world coordinates in the measurement's units. The total updates automatically. Choose **Apply** to keep it. Area measurements stay on their plane. This changes the annotation only.
+
+## Test all Blueprint cameras
+
+From MaxLink, serve the generated site on localhost. Substitute the local tour URL below. These checks require Chrome and the repository's npm dependencies.
+
+```sh
+npm run test:blueprint-visual -- http://127.0.0.1:8977/blueprint/tour/
+node tests/resilience.cjs http://127.0.0.1:8977/blueprint/tour/
+node tests/drawings.cjs http://127.0.0.1:8977/blueprint/tour/
+```
+
+The camera test reads the entire published camera list. It waits for baked daylight, scene readiness and stable exposure in Review mode at 640 × 360. It checks the rendered canvas for blank frames, compares it against the previous approved set and flags rendering errors. Open `visual-results/report.html` to see the pairs. The folder also contains a JSON report, current images and amplified differences for failed views.
+
+Inspect deliberate visual changes before replacing references. Only a run with `--accept` updates `tests/blueprint-cameras`. Use the public sample for these references. Camera additions, removals and order changes require a reviewed refresh. The dedicated GitHub Actions workflow runs separately from Pages on pull requests and pushes to main.
+
 ## Try a design change
 
 - **Material** samples a surface in the model. Change **This part only** on an editable piece or choose **Shared material** to update every use of that finish. Individual overrides win. Choose **Original finish** in the same scope to clear the override. Textured finishes need UV coordinates.
-- **Lights** lets you select a fixture or place a free point light or spotlight. Tap a surface to place the first 30 cm from it. Use **Move** to reposition it, or enter world coordinates in metres. Y is height. Compare warm and cool bulbs by changing Kelvin, adjust flux in lumens and use radius to soften highlights. These previews do not add shadows or change baked lighting.
+- **Lights** lets you select a fixture or place a free point light or spotlight. Tap a surface to place the first 30 cm from it. Use **Move** to reposition it, or enter world coordinates in metres. Y is height. Compare warm and cool bulbs by changing Kelvin, adjust flux in lumens and use radius to soften highlights. Turn on **Dynamic shadows** for a selected light in WebGL 2. Spotlights use one map. Point lights render six faces, which can cost more on phones. Lights and opaque furniture can move during the preview. Maps pause in VR and revision comparison. The original baked lighting stays in place.
 - **Visibility** can hide groups, isolate a layer with **Solo**, or restore everything with **Show all**. Groups depend on the export. Blueprint includes approximate room and storey cuts. Cut planes affect the image only. Leave the cut to walk through the building.
 - **?** opens help for the current tool. Use Undo and Redo or Ctrl/Command + Z and Ctrl/Command + Shift + Z for project edits including finishes, lights, layers, kept measurements, objects, notes, views and camera sequence edits. While drawing a measurement, undo works on the current points first. Plan, Section and Explode also have temporary adjustment histories that clear when you leave the tool. Navigation and loading a project are outside this history.
 - Save a project to keep your added lights, measurements and visibility settings. The review controls do not edit the source Max scene.
@@ -35,8 +63,8 @@ Two live preview lights can be on at once alongside the sky and sun. Additional 
 Open **Drawings** for an orthographic sheet of the current model. Choose a floor and cut height or front, rear, left or right elevation. Front looks toward negative Z. Toggle site and furnishings for supported exports. Blueprint excludes site objects and loose furniture by default. The current layer visibility also applies. Use the zoom buttons or scroll, then drag to pan.
 
 1. Set the paper, orientation, scale, units and project title. Fit selects a scale that leaves room for dimensions.
-2. Select horizontal or vertical and choose **New chain**. Pick at least two reference points. Linework snap uses plan intersections and visible projected edges. Grid uses 10 cm world increments. Choose **Place line** and tap beside the model to locate the chain. Three or more points also show the overall span. Choose **Overall dimensions** for the visible horizontal and vertical extents.
-3. Undo or redo a chain on the sheet, or remove it from the list. Save your MaxLink project to keep the drawing settings and chains. Manual references stay at their original coordinates when geometry changes.
+2. Select horizontal or vertical and choose **New chain**. Pick at least two reference points. Linework snap uses plan intersections and visible projected edges. Use **Cut endpoint** or **Cut midpoint** on a plan section segment, or snap to a 1 cm or 10 cm grid. Choose **Place line** and tap beside the model to locate the chain. Three or more points also show the overall span. Choose **Overall dimensions** for the visible horizontal and vertical extents.
+3. Choose **Edit** on a chain. Select a reference and use **Pick on drawing**, or enter its horizontal and vertical coordinates and line position in metres. **Apply** recalculates each span. Editing an automatic overall dimension converts it to a manual chain. Undo and redo work on the whole change. Save your MaxLink project to keep the drawing settings and chains. Manual references stay at their original coordinates when geometry changes.
 4. **Print / PDF** prints one sheet. **Print set** accepts up to 12 selected floors and elevations. Blueprint presets both occupied floors and four elevations. In Chrome choose the matching paper, actual size (100%), no margins and no headers or footers. If the print driver forces one orientation, print portrait and landscape groups separately. Check the scale bar before relying on a printed size.
 5. **Save SVG** exports a self-contained sheet. Dimensions, text, borders and plan cut strokes are vectors. Hidden-line surfaces use an embedded raster. These are review drawings derived from exported geometry. Skeletal meshes and thin instances are omitted. Verify dimensions against the source model and drawings before construction.
 

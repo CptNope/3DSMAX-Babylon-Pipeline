@@ -94,14 +94,51 @@ const reviewTools=(()=>{
     const ceilingName=n=>n.replace(/^Light([12]) Lamp/,"Level $1 downlight").replace(/([a-z])([A-Z])/g,"$1 $2");
     const available=()=>lights.filter(s=>s.on).length<2;
     let bindings=[],guideKey="";
+    // Shadow maps belong to Babylon lights, never to the serialized project.
+    // Rebuild the caster list when visible objects change. The maps themselves
+    // render every frame, including moving doors, lights and edited furniture.
+    const shadowMaps=new Map();
+    let nextCasters=0;
+    function releaseMap(l){
+        const generator=shadowMaps.get(l);
+        if(!generator)return;
+        for(const m of scene.materials)m.allowShaderHotSwapping=false;
+        generator.dispose();shadowMaps.delete(l);
+    }
+    function syncShadows(){
+        const allowed=!navigating&&!audit.running()&&engine.webGLVersion>=2;
+        const now=performance.now(),refresh=now>=nextCasters;
+        if(refresh)nextCasters=now+450;
+        for(const [i,l] of lamps.entries()){
+            const s=bindings[i];
+            if(!allowed||!s.shadow||!l.intensity){releaseMap(l);continue;}
+            let map=shadowMaps.get(l);
+            if(!map){
+                const spot=s.type==="spot",small=matchMedia("(pointer:coarse)").matches;
+                l.shadowMinZ=.04;l.shadowMaxZ=40;
+                map=new B.ShadowGenerator((spot?1024:512)/(small?2:1),l);
+                if(spot)map.usePercentageCloserFiltering=true;
+                else map.usePoissonSampling=true;
+                map.bias=.00045;map.normalBias=.009;
+                shadowMaps.set(l,map);
+            }else if(!refresh)continue;
+            const target=map.getShadowMap();
+            target.renderList=[];
+            library.cast(map);sceneObjects.cast(map);
+            const self=s.fixture?sceneObjects.fixtureMeshes(s.fixture):[];
+            target.renderList=Array.from(new Set([...target.renderList,...active.meshes])).filter(m=>
+                !self.includes(m)&&!m.isDisposed()&&m.isEnabled()&&m.isVisible&&m.getTotalVertices()&&
+                !m.material?.subSurface?.isRefractionEnabled&&(m.material?.alpha??1)>.5&&!m.name.includes("Lawn"));
+        }
+    }
     function relight(){
         // Leave two slots on the four-light material for sun and sky.
         bindings=lights.filter(s=>s.on);
-        while(lamps.length>bindings.length)lamps.pop().dispose();
+        while(lamps.length>bindings.length){const l=lamps.pop();releaseMap(l);l.dispose();}
         bindings.forEach((s,i)=>{
             const spot=s.type==="spot";
             if(lamps[i]&&spot!==(lamps[i] instanceof B.SpotLight)){
-                lamps[i].dispose();lamps[i]=null;
+                releaseMap(lamps[i]);lamps[i].dispose();lamps[i]=null;
             }
             const title="Review light "+(i+1);
             const l=lamps[i]??(lamps[i]=spot?new B.SpotLight(title,V.Zero(),direction(s),s.beam*rad,1,scene):
@@ -115,7 +152,7 @@ const reviewTools=(()=>{
             l.diffuse=temperature(s.k);l.specular.copyFrom(l.diffuse);
             l.intensity=s.power;l.radius=s.radius/100;
         });
-        guideKey="";followFixtures();
+        guideKey="";nextCasters=0;followFixtures();
         visual.invalidate();
         if(typeof optics!=="undefined")optics.invalidate();
     }
@@ -131,6 +168,7 @@ const reviewTools=(()=>{
                 if(typeof optics!=="undefined")optics.invalidate();
             }
         }
+        if(lamps.length)syncShadows();
     }
     function drawGuide(){
         const layer=$("beamPreview"),s=lights[selection];
@@ -216,6 +254,10 @@ const reviewTools=(()=>{
             $(id).value=value;$(id).nextElementSibling.textContent=value+unit;
         }
         light.xyz.forEach((v,i)=>$("lamp"+"XYZ"[i]).value=v);
+        $("lampShadow").checked=!!light.shadow;
+        $("lampShadow").disabled=engine.webGLVersion<2;
+        $("shadowNote").textContent=engine.webGLVersion<2?"Requires WebGL 2":light.shadow?
+            (spot?"Live spotlight shadows · paused in VR":"Six shadow faces · use a spotlight for faster previews"):"";
         $("lightToggle").textContent=light.on?"Switch off":"Switch on";
     }
     function placeLight(hit){
@@ -244,6 +286,9 @@ const reviewTools=(()=>{
         armed="";fold(false);relight();lightControls();
     }
     function initLights(){
+        $("lampShadow").onchange=e=>{
+            checkpoint("Fixture shadows");lights[selection].shadow=e.target.checked;relight();lightControls();
+        };
         $("lightChoice").onchange=e=>{selection=Number(e.target.value);armed="";lightControls();};
         scene.onBeforeRenderObservable.add(followFixtures);
         scene.onAfterRenderObservable.add(drawGuide);
@@ -373,7 +418,7 @@ const reviewTools=(()=>{
         drawings:["Drawings","Choose Drawings for orthographic plans and elevations. Start a chain, tap the reference points along one axis, then choose Place line and tap the margin. Print at 100% or save the SVG."],
         designs:["Compare designs","Choose Compare to save the current scene as Before. Make changes, return to Compare and save a new option. Open Client review to pin a comment or record a decision on the saved proposal."],
         pickFinish:["Pick a material","Tap a surface. Choose This part only to override one editable piece, or Shared material to update all its uses. A shared choice keeps finishes enabled. Select Original finish to remove it."],
-        editLights:["Light the scene","Pick a named fixture or place a free light. Choose Spotlight and aim at a surface. Tilt starts straight down. Beam is the full cone angle. Soft edge controls the transition between the guide rings. Two lights can be on at once. Choose Place or Move, then tap a visible surface. Use X, Y and Z for precise placement in metres. Lower Kelvin values give warmer light. Radius changes specular highlights. Added lights do not cast shadows or rebake the scene."],
+        editLights:["Light the scene","Pick a named fixture or place a free light. Choose Spotlight and aim at a surface. Tilt starts straight down. Beam is the full cone angle. Soft edge controls the transition between the guide rings. Two lights can be on at once. Choose Place or Move, then tap a visible surface. Use X, Y and Z for precise placement in metres. Lower Kelvin values give warmer light. Radius changes specular highlights. Enable Dynamic shadows for moving objects. Spotlights use one shadow map, point lights use six faces. Baked lighting stays unchanged."],
         isolate:["See inside","Hide the roof or furniture, or use Solo to inspect a layer. Blueprint also offers floor and room cuts. These affect the view only. Exit the cut before walking."],
         measure:["Measure","Pick two points for distance or trace a path. Area closes a polygon automatically. Use Plan or Section for a planar survey. In 3D, area projects onto the horizontal plane. Geometry snaps to nearby vertices and edges. Keep stores the result with this project."],
         plan:["Plan","Pick a floor, then drag to pan or pinch to zoom. Tap an open floor to start walking. Choose Measure to draw instead."],
@@ -435,6 +480,7 @@ const reviewTools=(()=>{
         const range=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi;
         if(!s||!Array.isArray(s.lights)||s.lights.length>80||s.lights.filter(l=>l?.on).length>2||!s.lights.every(l=>l&&xyz(l.xyz)&&
             (l.fixture===undefined||typeof l.fixture==="string"&&l.fixture.length<=300)&&
+            (l.shadow===undefined||typeof l.shadow==="boolean")&&
             (l.type===undefined||l.type==="point"||l.type==="spot")&&
             (l.type!=="spot"&&l.beam===undefined||range(l.beam,5,120)&&range(l.soft,0,95)&&range(l.pan,-180,180)&&range(l.tilt,0,180))&&
             range(l.power,0,3200)&&range(l.k,2000,8000)&&range(l.radius,1,60)&&typeof l.on==="boolean")||
@@ -612,17 +658,19 @@ const dimensions=(()=>{
     }
     function snap(point,axis,lines,hit,x,y){
         const choice=$("snapMeasure").value;
-        if(choice==="grid"){
-            for(const a of ["x","y","z"])if(a!==axis)point[a]=Math.round(point[a]*10)/10;
+        if(choice==="grid"||choice==="fine"){
+            const n=choice==="fine"?100:10;
+            for(const a of ["x","y","z"])if(a!==axis)point[a]=Math.round(point[a]*n)/n;
             return point;
         }
-        if(choice!=="geometry")return point;
-        let best=point,dist=matchMedia("(pointer:coarse)").matches?16:10;
+        if(choice==="off")return point;
+        const strict=choice==="vertex"||choice==="middle";
+        let best=strict?null:point,dist=matchMedia("(pointer:coarse)").matches?16:10;
         const viewport=new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight);
         const project=p=>V.Project(p,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport);
         if(hit){
             const mesh=hit.pickedMesh,idx=mesh.getIndices(),pos=mesh.getVerticesData("position");
-            if(!pos||mesh.hasThinInstances||hit.faceId<0)return point;
+            if(!pos||mesh.hasThinInstances||hit.faceId<0)return best;
             const verts=[0,1,2].map(i=>{
                 const j=3*hit.faceId+i;
                 return V.TransformCoordinates(V.FromArray(pos,3*(idx?.[j]??j)),mesh.getWorldMatrix());
@@ -634,6 +682,14 @@ const dimensions=(()=>{
         for(const [a,b] of lines){
             const u=project(a),v=project(b);
             if(u.z<0||u.z>1||v.z<0||v.z>1)continue;
+            if(strict){
+                const candidates=choice==="vertex"?[a,b]:[V.Lerp(a,b,.5)];
+                for(const p of candidates){
+                    const q=project(p),delta=Math.hypot(q.x-x,q.y-y);
+                    if(delta<dist){best=p.clone();dist=delta;}
+                }
+                continue;
+            }
             const dx=v.x-u.x,dy=v.y-u.y;
             let t=Math.min(1,Math.max(0,((x-u.x)*dx+(y-u.y)*dy)/(dx*dx+dy*dy||1)));
             if(Math.hypot(u.x-x,u.y-y)<6)t=0;
@@ -656,6 +712,48 @@ const dimensions=(()=>{
         records.push({points:points.map(p=>p.asArray()),type:kind(),units:$("units").value});
         restore(records);return true;
     }
+    function edit(record){
+        const body=reviewTools.dialog("Edit "+record.type+" · "+record.units);
+        const form=document.createElement("form"),scale=factor[record.units],points=structuredClone(record.points);
+        const select=document.createElement("select");
+        form.className="pointEdit";select.setAttribute("aria-label","Measurement point");
+        points.forEach((_,i)=>select.add(new Option("Point "+(i+1),i)));
+        form.append(select);
+        const inputs=["X","Y","Z"].map(axis=>{
+            const label=document.createElement("label"),field=document.createElement("input");
+            label.textContent=axis;field.type="number";field.step="any";field.required=true;
+            field.min=-1e6/scale;field.max=1e6/scale;label.append(field);form.append(label);return field;
+        });
+        const readout=document.createElement("p"),save=document.createElement("button"),cancel=document.createElement("button");
+        save.textContent="Apply";cancel.textContent="Cancel";cancel.type="button";cancel.onclick=list;
+        form.append(readout,save,cancel);body.append(form);
+        const preview=()=>readout.textContent=label(points.map(p=>V.FromArray(p)),record.type,record.units);
+        function show(){
+            inputs.forEach((field,i)=>field.value=Number((points[select.selectedIndex][i]/scale).toFixed(6)));
+            preview();
+        }
+        const locked=record.type==="area"?[0,1,2].find(i=>points.every(p=>Math.abs(p[i]-points[0][i])<1e-6)):-1;
+        if(locked>=0){inputs[locked].disabled=true;inputs[locked].title="Area plane";}
+        let index=0;
+        select.onchange=()=>{
+            if(!form.reportValidity()){select.selectedIndex=index;return;}
+            index=select.selectedIndex;show();
+        };
+        inputs.forEach((field,i)=>field.oninput=()=>{
+            if(field.checkValidity()){points[index][i]=field.valueAsNumber*scale;preview();}
+        });
+        form.onsubmit=e=>{
+            e.preventDefault();
+            if(points.some((p,i)=>i&&V.Distance(V.FromArray(p),V.FromArray(points[i-1]))<.0001)){
+                readout.textContent="Adjacent points must be different.";return;
+            }
+            if(record.type==="area"&&!(parseFloat(label(points.map(p=>V.FromArray(p)),"area","mm"))>0)){
+                readout.textContent="Choose points with a nonzero area.";return;
+            }
+            checkpoint("Edit measurement");record.points=points;restore(records);list();
+        };
+        show();
+    }
     function list(){
         const body=reviewTools.dialog("Saved measurements");
         if(!records.length)body.textContent="Mark a distance, path or area, then choose Keep. Save the project to reopen these measurements.";
@@ -666,7 +764,9 @@ const dimensions=(()=>{
             del.textContent="Remove";del.onclick=()=>{
                 checkpoint("Remove measurement");restore(records.filter(d=>d!==r));list();
             };
-            row.append(del);body.append(row);
+            const change=document.createElement("button");
+            change.textContent="Edit";change.onclick=()=>edit(r);
+            row.append(change,del);body.append(row);
         });
     }
     return {snap,render,kind,keep,list,needed,saved,restore};

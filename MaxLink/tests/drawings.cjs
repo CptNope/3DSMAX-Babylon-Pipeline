@@ -57,6 +57,16 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
  assert.equal(await p.locator("[data-chain]").count(),3);
  await click("chainUndo");assert.equal((await tools()).sheets.dimensions.length,2);
  await click("chainRedo");assert.deepEqual(await tools(),saved);
+ await p.locator("#chainList button").filter({hasText:"Edit"}).last().click();
+ await select("chainPoint","1");
+ await p.fill("#chainU",String(chain.points[0][0]));await click("chainSave");
+ assert.match(await p.innerText("#chainPreview"),/Separate/);
+ await select("chainSnap","fine");await click("chainRepick");await tap(.55,.77);await click("chainSave");
+ const revised=(await tools()).sheets.dimensions[2];
+ assert.notDeepEqual(revised.points,chain.points);
+ assert(revised.points[1].every(n=>Math.abs(n*100-Math.round(n*100))<1e-6));
+ await click("chainUndo");assert.deepEqual(await tools(),saved);
+ console.log("PASS · dimension edit, duplicate guard, 1 cm repick and undo");
  await select("drawingScale","25");assert(await p.isDisabled("#sheetPrint"));await select("drawingScale","0");
  await select("drawingUnit","ft");assert.match(await p.innerText("#chainList"),/′/);await select("drawingUnit","mm");
  await shot("chain");

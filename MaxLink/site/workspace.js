@@ -8,7 +8,7 @@ const workspace=(()=>{
     const check=(ok,message="Invalid or incomplete project configuration.")=>{if(!ok)throw Error(message);};
     const controls=["look","lightPreset","sun","shade","envLevel","envAngle","glass","contact","room","wire",
         "adaptive","verticals","adapt","ev","firm","clientStart","includeLayers","time","units","quality","travel","filmSize","filmFormat"];
-    const renderDefaults={renderQuality:"review",directSun:false,bearing:"70",elevation:"24"};
+    const renderDefaults={autoResolution:true,renderQuality:"review",directSun:false,bearing:"70",elevation:"24"};
     if($("bounceLevel"))Object.assign(renderDefaults,{bounceLevel:"100",refine:"16",paneLight:true,...photo.defaults});
     controls.push(...Object.keys(renderDefaults));
     const value=el=>el.type==="checkbox"?el.checked:el.value;
@@ -142,7 +142,7 @@ const workspace=(()=>{
             $("workspaceName").value=current.title.slice(0,70);
         }
         $("workspaceModel").textContent=current.title+" · "+current.hash.slice(0,8);
-        $("workspaceNotes").checked=false;say("");refresh();dialog.showModal();
+        $("workspaceNotes").checked=false;say("");refresh();backups();dialog.showModal();
     }
     $("assetProject").onclick=$("projectFile").onclick=open;
     $("workspaceClose").onclick=()=>dialog.close();
@@ -195,5 +195,108 @@ const workspace=(()=>{
         open();
         if(dialog.open)return load(structuredClone(data));
     }
-    return {open,alternative,openAlternative,validate,baked:(enabled=bake)=>bake=enabled};
+    // Separate keys keep recovery rotation away from named saves. Write first so
+    // a full disk or an interrupted tab cannot remove the last usable version.
+    const root="maxlink:rollback:1:",preference="maxlink:autobackup";
+    const identity=()=>encodeURIComponent(projectKey(current))+":"+current.hash;
+    const bucket=()=>root+identity()+":";
+    const auto=$("autoBackup"),offer=$("recoveryOffer"),status=$("backupStatus");
+    let last="",watched="",safePose=null,warning="",sequence=0;
+    const keys=()=>Object.keys(localStorage).filter(k=>k.startsWith(bucket())).sort().reverse();
+    const signature=d=>JSON.stringify({...d,saved:null,name:null,review:{...d.review,pose:null,index:null}});
+    function recoveryData(id){
+        check(id.startsWith(bucket()),"Choose a recovery copy for this model.");
+        const d=JSON.parse(localStorage.getItem(id));
+        check(d?.notes===null&&Number.isFinite(Date.parse(d.saved)));
+        validate(d);
+        return d;
+    }
+    function backups(){
+        const list=$("backupList"),old=list.value;
+        list.replaceChildren();
+        let skipped=0;
+        try{
+            for(const id of keys()){
+                try{
+                    const d=recoveryData(id);
+                    list.add(new Option(new Date(d.saved).toLocaleString()+" · "+d.name,id));
+                }catch{skipped++;}
+            }
+        }catch{warning="Storage unavailable. Download JSON instead.";}
+        if(old&&Array.from(list.options).some(o=>o.value===old))list.value=old;
+        const empty=!list.length;
+        list.disabled=$("recoverBackup").disabled=$("deleteBackup").disabled=empty;
+        if(empty)list.add(new Option("No recovery copies",""));
+        status.textContent=warning||((auto.checked?"Checks for changes every 10 seconds.":"Automatic backups off.")+
+            (skipped?" Skipped "+skipped+" unreadable copies.":""));
+        if(empty)offer.hidden=true;
+        return !empty;
+    }
+    function watch(){
+        if(watched===identity())return;
+        watched=identity();revision=current.hash;
+        $("recoveryShow").textContent="Review local backup";prior=null;warning="";last="";safePose=null;
+        $("workspaceName").value=current.title.slice(0,70);
+        try{auto.checked=localStorage.getItem(preference)!=="off";}catch{warning="Storage unavailable. Download JSON instead.";}
+        try{const initial=capture(false);last=signature(initial);safePose=initial.review.pose;}catch{}
+        offer.hidden=!(backups()&&auto.checked&&!client.presenting());
+    }
+    function checkpoint(){
+        if(!auto.checked||!current||identity()!==watched||busy||loading||navigating||film.running()||
+           client.presenting()||presentation.running()||audit.running()||renderTools.saving()||study.visible()||
+           library.dragging()||sceneObjects.dragging()||drawings.printing()||inspection.context()==="explode")return;
+        try{
+            const data=capture(false);
+            if(scene.activeCamera!==walk&&scene.activeCamera!==orbit)data.review.pose=safePose;
+            else safePose=data.review.pose;
+            const next=signature(data);
+            if(next===last)return;
+            validate(data);
+            const value=JSON.stringify(data);
+            check(value.length<750000,"Large project. Download JSON for a backup.");
+            const id=bucket()+Date.now()+"-"+String(++sequence).padStart(8,"0")+"-"+crypto.getRandomValues(new Uint32Array(1))[0];
+            localStorage.setItem(id,value);
+            last=next;warning="";
+            // Keep only the latest three readable saves for each revision.
+            let count=0;
+            for(const k of keys()){
+                try{recoveryData(k);}catch{continue;}
+                if(++count>3)localStorage.removeItem(k);
+            }
+            if($("recoveryShow").textContent!=="Review local backup")offer.hidden=true;
+            $("recoveryShow").textContent="Review local backup";
+            $("backupPanel").querySelector("summary").textContent="Automatic backups";
+            if(dialog.open)backups();
+        }catch(err){
+            warning=err.name==="QuotaExceededError"?"Storage full. Download JSON to protect your edits.":"Backup paused. "+err.message;
+            status.textContent=warning;
+            $("backupPanel").querySelector("summary").textContent="Automatic backups · check storage";
+            if(!dialog.open){$("recoveryShow").textContent="Backup paused · details";offer.hidden=false;}
+        }
+    }
+    auto.onchange=()=>{
+        try{localStorage.setItem(preference,auto.checked?"on":"off");warning="";}
+        catch{warning="This preference applies only to this tab.";}
+        if(!auto.checked)offer.hidden=true;
+        backups();
+    };
+    $("recoveryShow").onclick=()=>{
+        open();if(!dialog.open)return;
+        offer.hidden=true;$("backupPanel").open=true;$("backupList").focus();
+    };
+    $("recoveryLater").onclick=()=>offer.hidden=true;
+    $("recoverBackup").onclick=async()=>{
+        try{await load(recoveryData($("backupList").value));offer.hidden=true;}
+        catch{backups();say("That copy is unavailable. Choose another backup.");}
+    };
+    $("deleteBackup").onclick=()=>{
+        const id=$("backupList").value;
+        if(id.startsWith(bucket())&&confirm("Delete this recovery copy?")){
+            try{localStorage.removeItem(id);backups();}catch{say("Could not remove this copy.");}
+        }
+    };
+    setInterval(checkpoint,10000);
+    window.addEventListener("pagehide",checkpoint);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)checkpoint();});
+    return {watch,open,alternative,openAlternative,validate,baked:(enabled=bake)=>bake=enabled};
 })();

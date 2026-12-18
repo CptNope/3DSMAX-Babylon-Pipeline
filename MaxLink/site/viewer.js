@@ -377,7 +377,24 @@ async function load(data){
     library.load(data,first);
     editor.loaded(data,first);
     reviewTools.loaded(previousReview);
-    $("loading").hidden=true;
+    // Let render presets initialize before comparing edits against the initial state.
+    scene.onAfterRenderObservable.addOnce(()=>{if(current===data)workspace.watch();});
+    if(first&&data.showcase==="blueprint"&&data.bakedLight){
+        // The second UV set arrives after the GLB. Don't reveal half-compiled
+        // walls during that material change. Live lighting remains a fallback.
+        $("loading").textContent="Preparing lighting…";
+        let stable=0;
+        const reveal=()=>{
+            clearTimeout(timeout);scene.onAfterRenderObservable.remove(observer);
+            if(current===data)$("loading").hidden=true;
+        };
+        const timeout=setTimeout(reveal,12000);
+        const observer=scene.onAfterRenderObservable.add(()=>{
+            if(current!==data){reveal();return;}
+            if($("bakedLight")&&scene.isReady())stable++;
+            if(stable>=3)reveal();
+        });
+    }else $("loading").hidden=true;
     $("vr").disabled=false;
 }
 function guide(){return matchMedia("(pointer: coarse)").matches?"Drag to rotate · Pinch to zoom":"Drag to rotate · Scroll to zoom · Right drag to pan";}
