@@ -117,7 +117,8 @@ const renderTools=(()=>{
     function lens(){
         const i=Number($("shots").value),v=model?.translation?.cameras[i];
         if(!$('shots').value||!v||!Number.isInteger(i)||navigating||busy||film.running())return feedback("Choose a named view first.");
-        if(prior){releaseLens();return;}
+        if(prior?.i===i){releaseLens();return;}
+        releaseLens(false);
         inspection.close();
         const previous=presentation.currentPose("Previous");
         presentation.visit(i);
@@ -283,5 +284,5 @@ const renderTools=(()=>{
         $("shots").addEventListener("change",()=>releaseLens(false));
         engine.onResizeObservable.add(fitLens);
     }
-    return {init,link,readLink,restore,applySun,liveSun,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
+    return {init,link,readLink,restore,applySun,liveSun,resetLens:()=>releaseLens(false),matchLens:lens,cinematic:()=>cinema,studio:()=>grade,saving:()=>capturing,architectural:()=>architecture};
 })();

@@ -75,7 +75,7 @@ main a.out:hover,footer a:hover{text-decoration:underline}
 .author figure a{display:block;border:1px solid #c8d7da}
 .editorGuide{display:grid;grid-template-columns:50% 40%;gap:10%;margin-top:clamp(42px,5vw,86px)}
 .editorGuide p,.editorGuide dl{margin-top:18px}
-.editorGuide p+h3{margin-top:40px}
+.editorGuide :is(p,a)+h3{margin-top:40px}
 .editorGuide dl{display:grid;grid-template-columns:1fr auto;font-size:var(--small)}
 .editorGuide :is(dd,dt){padding:9px 0;border-top:1px solid #ccd9dc}
 .editorGuide dd{text-align:right;font-weight:600;padding-left:12px}
@@ -84,7 +84,7 @@ main a.out:hover,footer a:hover{text-decoration:underline}
 .comparison{display:grid;grid-template-columns:32% 62%;gap:6%;align-items:center;margin-top:clamp(38px,4vw,75px)}
 figcaption{font-size:var(--small);margin-top:14px}
 .toggle:not([hidden]){display:inline-flex;background:var(--mist);margin:28px 0 6px}
-.toggle button{background:transparent;padding:11px clamp(10px,1.1vw,24px);font-size:var(--small);min-height:46px;color:var(--ink)}
+.toggle button{transition:none;background:transparent;padding:11px clamp(10px,1.1vw,24px);font-size:var(--small);min-height:46px;color:var(--ink)}
 .toggle button:hover{background:var(--sky)}
 .toggle button[aria-pressed=true]{background:var(--teal);color:var(--white)}
 .toggle button:focus-visible{outline-color:var(--ink);position:relative}
@@ -98,10 +98,17 @@ figcaption{font-size:var(--small);margin-top:14px}
 .topic:nth-child(even) img{width:90%;justify-self:end}
 .examples{background:var(--sky)}
 .intro{display:grid;grid-template-columns:50% 46%;gap:4%;align-items:end;padding-bottom:clamp(44px,5vw,90px)}
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden}
+.cameraChecks{font-size:var(--small);max-width:78ch;padding:26px var(--edge) 0;box-sizing:content-box}
+#viewFilters:not([hidden]){display:inline-flex;vertical-align:middle;margin:22px 14px 0 0}
+#viewCount{display:inline-block;font-size:var(--small);margin-top:22px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden;gap:3px}
+.strip a[hidden]{display:none}
+.strip a:first-child{grid-area:span 2 / span 2;aspect-ratio:auto}
+.strip a:first-child span{font-size:var(--mid)}
+#examples .intro{align-items:start}
 .strip a{display:flex;position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.6;align-items:flex-end;padding:0 0 22px 2vw;color:var(--white);text-decoration:none;background:var(--ink)}
 .strip img,.strip a::before{position:absolute;inset:0;height:100%;object-fit:cover;transform:scale(1.04);z-index:-2}
-.strip a::before{content:"";z-index:-1;background:linear-gradient(transparent 55%,rgba(0,0,0,.85))} /* taste-skill-ignore: neutral photo scrim for text contrast */
+.strip a::before{content:"";z-index:-1;background:linear-gradient(transparent 41%,rgba(0,0,0,.91))} /* taste-skill-ignore: neutral photo scrim for text contrast */
 .strip a:nth-child(3) img{object-position:75% center}
 .strip a:nth-child(4) img{object-position:34% center}
 .strip a:focus-visible{outline-offset:-6px}
@@ -128,6 +135,8 @@ footer.wrap{padding-bottom:36px}
  .comparison{grid-template-columns:38% 58%;gap:4%}
  .topic{grid-template-columns:48% 46%;gap:18px 6%}
  .topic img,.topic:nth-child(even) img{grid-area:1/2/3/3;width:100%}
+ .strip a{padding-bottom:12px}
+ .strip span{text-shadow:0 1px 4px #142b3190}
  .delivery{grid-template-columns:47% 47%}
  .delivery figure{grid-area:1/1/2/3}
  .delivery>div{grid-column:auto}
@@ -153,9 +162,13 @@ footer.wrap{padding-bottom:36px}
  .topic .room{aspect-ratio:1.9}
  .toggle:not([hidden]){display:flex;width:fit-content}
  .toggle button{padding-inline:15px}
+ #viewFilters button{padding-inline:clamp(9px,3vw,16px)}
+ #viewCount{margin-top:16px}
  .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .strip a:first-child{grid-area:auto / span 2;aspect-ratio:1.6}
+ .strip a:first-child span{font-size:21px}
  .strip a{padding:0 10px 14px 14px;aspect-ratio:1.12}
- .strip a:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:1.6}
+ .strip a span{overflow-wrap:anywhere}
  .strip span{font-size:17px;gap:6px}
  .delivery{gap:42px}
  .future dl{grid-template-columns:1fr;gap:0}

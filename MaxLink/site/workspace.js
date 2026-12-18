@@ -153,14 +153,15 @@ const workspace=(()=>{
             localStorage.setItem(id,json);refresh(id);say("Saved a new configuration in this browser.");
         }catch(err){say(err.name==="QuotaExceededError"?"Browser storage is full. Download JSON instead.":err.message);}
     };
-    $("workspaceDownload").onclick=()=>{
-        try{
-            const file=new Blob([serialize()],{type:"application/json"});
+    function download(json,name){
+            const file=new Blob([json],{type:"application/json"});
             const link=document.createElement("a");link.href=URL.createObjectURL(file);
-            link.download=label().replace(/[^a-zA-Z0-9._ -]/g,"_")+".maxlink.json";
+            link.download=name.replace(/[^a-zA-Z0-9._ -]/g,"_")+".maxlink.json";
             link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
             say("Downloaded "+link.download);
-        }catch(err){say(err.message);}
+    }
+    $("workspaceDownload").onclick=()=>{
+        try{download(serialize(),label());}catch(err){say(err.message);}
     };
     $("workspaceLoad").onclick=()=>{
         try{
@@ -211,8 +212,8 @@ const workspace=(()=>{
         validate(d);
         return d;
     }
-    function backups(){
-        const list=$("backupList"),old=list.value;
+    function backups(selected){
+        const list=$("backupList"),old=selected||list.value;
         list.replaceChildren();
         let skipped=0;
         try{
@@ -225,13 +226,33 @@ const workspace=(()=>{
         }catch{warning="Storage unavailable. Download JSON instead.";}
         if(old&&Array.from(list.options).some(o=>o.value===old))list.value=old;
         const empty=!list.length;
-        list.disabled=$("recoverBackup").disabled=$("deleteBackup").disabled=empty;
+        list.disabled=$("downloadBackup").disabled=$("recoverBackup").disabled=$("deleteBackup").disabled=empty;
         if(empty)list.add(new Option("No recovery copies",""));
         status.textContent=warning||((auto.checked?"Checks for changes every 10 seconds.":"Automatic backups off.")+
             (skipped?" Skipped "+skipped+" unreadable copies.":""));
+        describeBackup();
         if(empty)offer.hidden=true;
         return !empty;
     }
+    function describeBackup(){
+        const id=$("backupList").value,info=$("backupDetails");
+        info.textContent="";
+        if(!id)return;
+        try{
+            const data=recoveryData(id),tools=data.tools;
+            info.textContent=[["light",tools?.lights.length],["measurement",tools?.dimensions.length],
+                ["chain",tools?.sheets?.dimensions.length],["saved view",data.review.views.length]]
+                .map(([name,count])=>(count||0)+" "+name+(count===1?"":"s")).join(" · ");
+        }catch{info.textContent="Copy unavailable. Reopen backups to refresh.";}
+    }
+    $("backupList").onchange=describeBackup;
+    $("downloadBackup").onclick=()=>{
+        try{
+            const data=recoveryData($("backupList").value);
+            download(JSON.stringify(data,null,2),data.name+"-"+data.saved.slice(0,19));
+        }catch{backups();say("Could not download this recovery copy.");}
+    };
+    $("backupNow").onclick=()=>checkpoint(true);
     function watch(){
         if(watched===identity())return;
         watched=identity();revision=current.hash;
@@ -239,18 +260,22 @@ const workspace=(()=>{
         $("workspaceName").value=current.title.slice(0,70);
         try{auto.checked=localStorage.getItem(preference)!=="off";}catch{warning="Storage unavailable. Download JSON instead.";}
         try{const initial=capture(false);last=signature(initial);safePose=initial.review.pose;}catch{}
-        offer.hidden=!(backups()&&auto.checked&&!client.presenting());
+        offer.hidden=!(backups()&&auto.checked&&!client.presenting()&&!dialog.open);
     }
-    function checkpoint(){
-        if(!auto.checked||!current||identity()!==watched||busy||loading||navigating||film.running()||
+    function checkpoint(request=false){
+        const manual=request===true;
+        if(!manual&&!auto.checked||!current||identity()!==watched||busy||loading||navigating||film.running()||
            client.presenting()||presentation.running()||audit.running()||renderTools.saving()||study.visible()||
-           library.dragging()||sceneObjects.dragging()||drawings.printing()||inspection.context()==="explode")return;
+           library.dragging()||sceneObjects.dragging()||drawings.printing()||inspection.context()==="explode"){
+            if(manual)say("Finish the current operation before backing up.");
+            return;
+        }
         try{
             const data=capture(false);
             if(scene.activeCamera!==walk&&scene.activeCamera!==orbit)data.review.pose=safePose;
             else safePose=data.review.pose;
             const next=signature(data);
-            if(next===last)return;
+            if(!manual&&next===last)return;
             validate(data);
             const value=JSON.stringify(data);
             check(value.length<750000,"Large project. Download JSON for a backup.");
@@ -266,7 +291,8 @@ const workspace=(()=>{
             if($("recoveryShow").textContent!=="Review local backup")offer.hidden=true;
             $("recoveryShow").textContent="Review local backup";
             $("backupPanel").querySelector("summary").textContent="Automatic backups";
-            if(dialog.open)backups();
+            if(dialog.open)backups(manual?id:null);
+            if(manual)say("Recovery copy saved in this browser.");
         }catch(err){
             warning=err.name==="QuotaExceededError"?"Storage full. Download JSON to protect your edits.":"Backup paused. "+err.message;
             status.textContent=warning;
@@ -280,10 +306,15 @@ const workspace=(()=>{
         if(!auto.checked)offer.hidden=true;
         backups();
     };
-    $("recoveryShow").onclick=()=>{
+    function openRecovery(){
         open();if(!dialog.open)return;
-        offer.hidden=true;$("backupPanel").open=true;$("backupList").focus();
-    };
+        offer.hidden=true;$("backupPanel").open=true;
+        ($("backupList").disabled?$("backupNow"):$("backupList")).focus();
+    }
+    $("recoveryShow").onclick=openRecovery;
+    window.addEventListener("storage",e=>{
+        if(dialog.open&&current&&(!e.key||e.key.startsWith(bucket())))backups();
+    });
     $("recoveryLater").onclick=()=>offer.hidden=true;
     $("recoverBackup").onclick=async()=>{
         try{await load(recoveryData($("backupList").value));offer.hidden=true;}
@@ -298,5 +329,5 @@ const workspace=(()=>{
     setInterval(checkpoint,10000);
     window.addEventListener("pagehide",checkpoint);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)checkpoint();});
-    return {watch,open,alternative,openAlternative,validate,baked:(enabled=bake)=>bake=enabled};
+    return {watch,open,openRecovery,alternative,openAlternative,validate,baked:(enabled=bake)=>bake=enabled};
 })();

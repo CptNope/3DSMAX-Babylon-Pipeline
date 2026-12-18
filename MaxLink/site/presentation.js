@@ -149,6 +149,7 @@ const presentation=(()=>{
     }
     function visit(i){
         if(navigating||!views()[i])return;
+        renderTools.resetLens();
         audit.close();
         pins.cancel();
         inspection.close();

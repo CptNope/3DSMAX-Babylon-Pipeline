@@ -233,17 +233,26 @@ const drawings=(()=>{
         if(pts.length>2)span(pts[0],pts.at(-1),overall);
     }
     let editing=null,repick=false;
+    function clearPreview(){
+        marks?.querySelector("[data-preview]")?.remove();
+        marks?.querySelector("[data-editing]")?.removeAttribute("visibility");
+        marks?.querySelector("[data-editing]")?.removeAttribute("data-editing");
+    }
     function stopEdit(){
+        clearPreview();
         editing=null;repick=false;$("chainEditor").hidden=true;
         $("sheetMount").classList.toggle("chaining",!!activeChain);
     }
     function edit(d){
+        stopEdit();
+        const original=marks.querySelectorAll("[data-chain]")[data.filter(item=>item.view===key()).indexOf(d)];
         const copy=structuredClone(d),points=copy.points,select=$("chainPoint"),fields=[$("chainU"),$("chainV"),$("chainLine")];
         editing=copy;
         $("chainEditor").hidden=false;
         select.replaceChildren(...points.map((_,i)=>new Option("Point "+(i+1),i)));
         const preview=$("chainPreview");
         function check(){
+            clearPreview();
             if(fields.some(f=>!f.checkValidity()||Math.abs(f.valueAsNumber)>=1e6)){
                 preview.textContent="Enter valid drawing coordinates.";return false;
             }
@@ -251,6 +260,11 @@ const drawings=(()=>{
             if(a.some((v,i)=>i&&v-a[i-1]<.001)){
                 preview.textContent="Separate references by at least 1 mm.";return false;
             }
+            const layer=tag(marks,"g",{"data-preview":true});
+            original.setAttribute("data-editing","");original.setAttribute("visibility","hidden");
+            chain(layer,copy,true);
+            const [cx,cy]=project(points[select.selectedIndex]);
+            tag(layer,"circle",{cx,cy,r:2.3,fill:"none",stroke:"#ce4f18","stroke-width":.55});
             preview.textContent="Total "+length(a.at(-1)-a[0])+(d.overall?" · Apply converts to a manual chain.":"");
             return true;
         }
@@ -279,8 +293,8 @@ const drawings=(()=>{
             storeChange();delete copy.pick;delete copy.overall;
             data[data.indexOf(d)]=copy;paint();
         };
-        $("chainCancel").onclick=stopEdit;
-        show();select.focus();
+        $("chainCancel").onclick=()=>{stopEdit();update();};
+        show();update();select.focus();
     }
     function paint(){
         stopEdit();
@@ -361,7 +375,7 @@ const drawings=(()=>{
         $("chainRedo").disabled=!!activeChain||!redo.length;
         $("chainAxis").disabled=!!activeChain;
         $("wholeDimensions").disabled=!!activeChain||box.overflow||data.filter(d=>d.view===key()&&d.overall).length===2;
-        $("sheetSet").disabled=!!activeChain||dirty;
+        $("sheetSet").disabled=!!editing||!!activeChain||dirty;
         const hidden=data.filter(d=>d.view===key()).some(d=>{
             const pts=d.points.map(project),dir=d.axis,side=1-dir;
             const v=dir?project([d.offset,0])[0]:project([0,d.offset])[1];
@@ -369,8 +383,8 @@ const drawings=(()=>{
             return v<10+margin||v>(dir?box.W-10:box.H-32)-margin||
                 pts.some(([x,y])=>x<10||x>box.W-10||y<10||y>box.H-32);
         });
-        $("sheetPrint").disabled=$("sheetSVG").disabled=dirty||!!activeChain||box.overflow||hidden;
-        hint(box.overflow?"Drawing exceeds the paper. Select Fit to sheet or a larger scale denominator.":hidden?
+        $("sheetPrint").disabled=$("sheetSVG").disabled=dirty||!!editing||!!activeChain||box.overflow||hidden;
+        hint(editing?"Orange marks show your preview. Apply or cancel before printing.":box.overflow?"Drawing exceeds the paper. Select Fit to sheet or a larger scale denominator.":hidden?
             "Dimensions extend beyond the sheet. Adjust the scale or remove the chain.":offsetting?
             "Tap beside the drawing to place the dimension line.":activeChain?n+" points · Pick reference points, then Place line.":
             "1:"+box.ratio+" · "+(art.skipped?art.skipped+" unsupported meshes omitted. ":"")+"Scroll to zoom. Drag to pan.");
@@ -658,7 +672,7 @@ const drawings=(()=>{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="p"){
             e.preventDefault();if(!batching&&$("setOptions").hidden&&!$("sheetPrint").disabled)$("sheetPrint").click();
         }
-        if(e.key==="Escape"&&editing){e.preventDefault();stopEdit();}
+        if(e.key==="Escape"&&editing){e.preventDefault();stopEdit();update();}
         if(e.key==="Escape"&&activeChain){e.preventDefault();resetDraft();paint();}
         if(!e.target.closest("input,select")&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){
             e.preventDefault();if(marks)step(!e.shiftKey);

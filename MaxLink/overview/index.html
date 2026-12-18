@@ -32,7 +32,7 @@
   <a href="#sharing">Client sharing</a>
   <a href="#editor">Scene editor</a>
   <a href="#tools">Review tools</a>
-  <a href="#examples">Walkthroughs</a>
+  <a href="#examples">13 camera views</a>
   <a href="../blueprint/gallery/">Generated models</a>
   <a href="#future">Future ideas</a>
   <a href="#start">Setup &amp; links</a>
@@ -91,6 +91,9 @@
    <h3>Rearrange the room</h3>
    <p>Check several objects to move them together. Use the inspector to snap a rotation, duplicate a chair or change just its upholstery. Delete works on existing editable furniture, copies and placed assets. Recover originals from <strong>Removed</strong> in the hierarchy. Fixed building parts stay protected.</p>
    <p>Use <strong>History</strong> to revisit the last 30 edits. Save a named configuration in your browser or download the JSON to reopen on the same model revision. Browser edits leave the Max source unchanged.</p>
+   <h3>Recover your edits</h3>
+   <p>MaxLink checks for changes every 10 seconds and keeps three local copies per model revision. After a crash, reopen the same model in the same browser and choose <strong>Review local backup</strong>. Check the saved lights and dimensions before restoring, or download a copy to keep. Private notes stay out of recovery files.</p>
+   <a class="out" href="../blueprint/tour/#view=2&amp;tool=recovery">Open automatic backups</a>
    <h3>Time a walkthrough</h3>
    <p>Scrub the timeline and drag the edges of holds and moves to retime them. Choose <strong>Undock</strong> and drag its top bar to move the panel. Dock it again or hide it for more space. Choose <strong>Video</strong> to return to the shot list, map a route or record a walkthrough.</p>
    <a class="out" href="#live">How live updates work</a>
@@ -163,7 +166,7 @@
  <div class="topic">
   <h3>Space and scale</h3>
   <div>
-   <p>Set a plan height, flip a section or pull floors apart. Measure a distance, trace a path or tap around a room to calculate its area. Snap to nearby geometry or a 10 cm grid. Choose <strong>Keep</strong> to save the result. Check dimensions against the source drawings before building.</p>
+   <p>Set a plan height, flip a section or pull floors apart. Measure a distance, trace a path or tap around a room to calculate its area. Snap to an endpoint, a midpoint or a 1 cm or 10 cm grid. Choose <strong>Keep</strong>, then <strong>Saved → Edit</strong> to fine-tune a point and recalculate the result. Check dimensions against the source drawings before building.</p>
    <p>Switch design alternatives from the same camera. Pin a note to a surface and export the notes file for a teammate using the same revision.</p>
    <a class="out" href="../blueprint/tour/#view=0&amp;tool=area">Measure an area in plan</a>
    <a class="out" href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/blob/main/MaxLink/docs/inspection.md">Explore inspection tools</a>
@@ -173,7 +176,7 @@
  <div class="comparison" id="sheets">
   <div class="story">
    <h3>Plans and elevations</h3>
-   <p>Open <strong>Drawings</strong> to cut a floor plan or view the house from four sides. Pick reference points to dimension each span and the overall length. Save the sheet as an SVG or print selected views together.</p>
+   <p>Open <strong>Drawings</strong> to cut a floor plan or view the house from four sides. Pick reference points to dimension each span and the overall length. Select <strong>Edit</strong> to move a reference or its dimension line. The orange preview shows the change before you apply it. Save the sheet as an SVG or print selected views together.</p>
    <p>Choose metric or imperial units and print at 100%. Check the scale bar and confirm dimensions against the source model before building.</p>
    <a class="out" href="../blueprint/tour/#view=2&amp;tool=drawings">Open the drawing workspace</a>
   </div>
@@ -204,7 +207,7 @@
  <div class="topic">
   <h3>Sun and lighting</h3>
   <div>
-   <p>Choose one of 51 named fixtures or tap a surface to place a light. Choose Spotlight and aim at a surface. Set the beam angle and soften its edge, then adjust brightness, color temperature and radius. Preview two live lights at once. Switch on dynamic shadows for individual lights. Baked lighting stays in place.</p>
+   <p>Choose one of 51 named fixtures or tap a surface to place a light. Choose Spotlight and aim at a surface. Set the beam angle and soften its edge, then adjust brightness, color temperature and radius. Preview two live lights at once. Enable <strong>Dynamic shadows</strong> for either light. Spotlights cost less to render than point lights. Shadows from these fixtures pause in VR. Baked lighting stays in place.</p>
    <a class="out" href="../blueprint/tour/#view=2&amp;tool=lights">Edit the living room lights</a>
    <p>Set the site, north direction, date and time to see where shadows fall. Try white, clay and sketch views for massing, or use HDR lighting to review reflections.</p>
    <p>Blueprint House combines daylight and evening bakes with live lighting. Studio and Cinematic start with the sun at 157.5° clockwise from north, 40° above the horizon. Your own scene needs its own lighting pass. Use V-Ray renders as the reference for final appearance.</p>
@@ -226,6 +229,7 @@
  <div class="topic">
   <h3>Device performance</h3>
   <div>
+   <p><strong>Adaptive resolution</strong> lowers the pixel count when movement slows the renderer and restores full detail when you stop. Turn it off in MaxLink render for a fixed resolution. Stills, recordings and VR use separate settings.</p>
    <p>Find the heaviest objects, inspect repeated geometry and estimate texture memory. Build desktop and Quest versions with different detail levels. At the highest detail in each version, Courtyard House uses 32,580 triangles on desktop and 18,300 on Quest.</p>
    <p>Check both builds at eye level. Performance depends on the scene and device, especially in a headset.</p>
    <a class="out" href="../?project=courtyard#performance=1">Inspect desktop geometry</a>
@@ -236,20 +240,33 @@
 </section>
 <section id="examples" class="examples">
  <div class="wrap intro">
-  <h2>Pick a viewpoint</h2>
-  <p>Open a view and choose <strong>Match Max camera</strong> in MaxLink render to match the framing below. At dusk, look for the shadows under the garage door braces and the seats behind the SUV’s tinted glass. Inside, follow the brick hearth beneath the stove or inspect the frameless shower in the primary bath.</p>
+  <h2>Explore Blueprint House</h2>
+  <div>
+   <p>Start at the gate, step onto the porch or go straight to a room. Each view opens the walkthrough at the matching 3ds Max camera. Choose <strong>Restore view</strong> in MaxLink render to return to the regular lens.</p>
+   <div class="toggle" id="viewFilters" role="group" aria-label="Filter viewpoints" hidden>
+    <button data-group="all" aria-pressed="true">All views</button>
+    <button data-group="outside" aria-pressed="false">Outside</button>
+    <button data-group="inside" aria-pressed="false">Inside</button>
+   </div>
+   <span role="status" id="viewCount"></span>
+  </div>
  </div>
- <div class="strip">
-  <a href="../blueprint/tour/#view=0&amp;light=evening"><img src="approach.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Garden</span></a>
-  <a href="../blueprint/tour/#view=9&amp;upright=0"><img src="site.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Aerial</span></a>
-  <a href="../blueprint/tour/#view=8&amp;light=evening"><img src="garage.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Garage</span></a>
-  <a href="../blueprint/tour/#view=2"><img src="living.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Living room</span></a>
-  <a href="../blueprint/tour/#view=3"><img src="kitchen.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Kitchen</span></a>
-  <a href="../blueprint/tour/#view=7"><img src="nook.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Sink nook</span></a>
-  <a href="../blueprint/tour/#view=12"><img src="bedroom.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Guest bedroom</span></a>
-  <a href="../blueprint/tour/#view=6"><img src="primary.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Primary bedroom</span></a>
-  <a href="../blueprint/tour/#view=11"><img src="bath.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Primary bath</span></a>
+ <div class="strip" id="viewStrip">
+  <a data-group="outside" href="../blueprint/tour/#view=0&amp;light=evening&amp;lens=max"><img src="approach.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Garden approach</span></a>
+  <a data-group="outside" href="../blueprint/tour/#view=1&amp;lens=max"><img src="porch.webp" width="1440" height="900" loading="lazy" alt=""><span class="out">Covered porch</span></a>
+  <a data-group="outside" href="../blueprint/tour/#view=10&amp;lens=max"><img src="front.webp" width="1440" height="900" loading="lazy" alt=""><span class="out">Front elevation</span></a>
+  <a data-group="outside" href="../blueprint/tour/#view=8&amp;light=evening&amp;lens=max"><img src="garage.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Rear elevation</span></a>
+  <a data-group="outside" href="../blueprint/tour/#view=9&amp;upright=0&amp;lens=max"><img src="site.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Aerial</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=2&amp;lens=max"><img src="living.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Living room</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=3&amp;lens=max"><img src="kitchen.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Kitchen</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=7&amp;lens=max"><img src="nook.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Sink nook</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=4&amp;lens=max"><img src="family.webp" width="1440" height="900" loading="lazy" alt=""><span class="out">Family room</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=5&amp;lens=max"><img src="stairs.webp" width="1440" height="900" loading="lazy" alt=""><span class="out">Stair hall</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=6&amp;lens=max"><img src="primary.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Primary bedroom</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=11&amp;lens=max"><img src="bath.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Primary bath</span></a>
+  <a data-group="inside" href="../blueprint/tour/#view=12&amp;lens=max"><img src="bedroom.jpg?blueprint=6f97e3a3fd" width="1440" height="900" loading="lazy" alt=""><span class="out">Guest bedroom</span></a>
  </div>
+ <p class="cameraChecks">The <a href="https://github.com/CptNope/3DSMAX-Babylon-Pipeline/actions/workflows/blueprint-visual.yml">camera checks</a> compare all 13 daylight views with saved reference images after the lighting settles. Large changes flag a view for inspection.</p>
  <div class="delivery wrap">
   <div>
    <h3>Lead a tour</h3>

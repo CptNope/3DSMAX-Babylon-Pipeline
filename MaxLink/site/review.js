@@ -514,7 +514,14 @@ const reviewTools=(()=>{
         if(!current?.static||busy||navigating||film.running()||editor.active()||client.presenting())return;
         const args=new URLSearchParams(location.hash.slice(1)),tool=args.get("tool");
         if(args.has("assets")||args.has("editor")||args.has("compare"))return;
-        if(tool==="area"){
+        if(!tool&&args.get("lens")==="max"&&!args.has("pose")&&args.has("view")){
+            const hash=location.hash;
+            scene.onAfterRenderObservable.addOnce(()=>{
+                if(hash===location.hash&&$("shots").value===args.get("view")&&$("matchLens").hidden===false)
+                    renderTools.matchLens();
+            });
+        }else if(tool==="recovery")workspace.openRecovery();
+        else if(tool==="area"){
             $("planTool").click();$("measureTool").click();
             $("dimensionMode").value="area";
             $("dimensionMode").dispatchEvent(new Event("change"));
@@ -531,7 +538,7 @@ const reviewTools=(()=>{
         }
     }
     function initHistory(){
-        const ids=["scheme","time","look","shade","lightPreset","sun","envLevel","envAngle","contact","glass","room","wire","ev","verticals","adapt","renderQuality","bearing","elevation","directSun","areaLevel","softness","manualPhoto","fstop","shutter","sensitivity","paneLight","bounceLevel","refine"].filter(id=>$(id));
+        const ids=["scheme","time","look","shade","lightPreset","sun","envLevel","envAngle","contact","glass","room","wire","ev","verticals","adapt","renderQuality","autoResolution","bearing","elevation","directSun","areaLevel","softness","manualPhoto","fstop","shutter","sensitivity","paneLight","bounceLevel","refine"].filter(id=>$(id));
         const read=()=>ids.map(id=>$(id).type==="checkbox"?$(id).checked:$(id).value);
         function apply(values){
             const old=read();

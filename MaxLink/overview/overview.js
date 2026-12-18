@@ -1,4 +1,19 @@
 "use strict";
+const filters=document.getElementById("viewFilters"),strip=document.getElementById("viewStrip");
+function showViews(group){
+    let count=0;
+    for(const link of strip.querySelectorAll("a")){
+        link.hidden=group!=="all"&&link.dataset.group!==group;
+        if(!link.hidden)count++;
+    }
+    for(const button of filters.querySelectorAll("button"))
+        button.setAttribute("aria-pressed",String(button.dataset.group===group));
+    strip.dataset.filter=group;
+    document.getElementById("viewCount").textContent=count+" views";
+}
+for(const button of filters.querySelectorAll("button"))button.onclick=()=>showViews(button.dataset.group);
+showViews("all");filters.hidden=false;
+
 const revisions={
  before:["Blueprint House and its front garden in daylight","Daylight reveals the clapboard and standing seams on the roof."],
  changes:["Front porch of Blueprint House in late afternoon sun","Low sun warms the siding and the timber porch."],

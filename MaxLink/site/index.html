@@ -389,7 +389,9 @@
 <details id="backupPanel"><summary>Automatic backups</summary>
 <label><input type="checkbox" id="autoBackup" checked> Back up edits on this device</label>
 <p id="backupStatus" role="status"></p>
+<div class="inline"><button id="backupNow">Back up now</button><button id="downloadBackup">Download selected copy</button></div>
 <div class="workspaceLoad"><select id="backupList" aria-label="Recovery copies"></select><button id="recoverBackup">Restore</button><button id="deleteBackup">Delete</button></div>
+<p id="backupDetails"></p>
 <p>Last three copies per model revision. Private notes stay out. Download JSON for a permanent copy.</p></details>
 <div id="workspaceFeedback" role="status"></div>
 </dialog>

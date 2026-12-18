@@ -58,6 +58,11 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
  await click("chainUndo");assert.equal((await tools()).sheets.dimensions.length,2);
  await click("chainRedo");assert.deepEqual(await tools(),saved);
  await p.locator("#chainList button").filter({hasText:"Edit"}).last().click();
+ assert(await p.isDisabled("#sheetPrint"));assert(await p.isDisabled("#sheetSVG"));assert(await p.isDisabled("#sheetSet"));
+ assert.equal(await p.locator("[data-preview] circle").count(),4);
+ await click("chainCancel");
+ assert.equal(await p.locator("[data-preview]").count(),0);assert(!await p.isDisabled("#sheetSVG"));
+ await p.locator("#chainList button").filter({hasText:"Edit"}).last().click();
  await select("chainPoint","1");
  await p.fill("#chainU",String(chain.points[0][0]));await click("chainSave");
  assert.match(await p.innerText("#chainPreview"),/Separate/);

@@ -76,7 +76,15 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
     assert.equal((await tools()).dimensions[0].points[1][0],5);
     await click("workspaceRevert");await p.waitForFunction(()=>!$("workspaceDialog").hasAttribute("aria-busy"));
     assert.equal((await tools()).dimensions.length,0);
-    await click("autoBackup");await click("workspaceClose");
+    await click("autoBackup");
+    await p.fill("#workspaceName","Manual safety copy");await click("backupNow");
+    assert.match(await p.innerText("#workspaceFeedback"),/Recovery copy saved/);
+    assert.equal(await p.locator("#backupList option").count(),3);
+    assert.match(await p.innerText("#backupDetails"),/0 measurements/);
+    const [dl]=await Promise.all([p.waitForEvent("download"),click("downloadBackup")]);
+    const copy=JSON.parse(await require("node:fs/promises").readFile(await dl.path(),"utf8"));
+    assert.equal(copy.name,"Manual safety copy");assert.equal(copy.notes,null);
+    await click("workspaceClose");
     assert.deepEqual(errors,[]);
     console.log("PASS · recovery rotation, damaged record, reload, restore and undo");
  }finally{await browser.close();}
