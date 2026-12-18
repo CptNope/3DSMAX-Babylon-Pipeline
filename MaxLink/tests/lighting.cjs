@@ -19,6 +19,10 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    const tint=await p.evaluate(()=>['Cabin glass','Privacy glass'].map(name=>
     active.meshes.find(m=>m.material?.name===name)?.material.alpha));
    assert.ok(tint[0]>0&&tint[0]<.6&&tint[1]>.8&&tint[1]<1,'Keep separate front and privacy glass in HDR');
+   assert(await p.evaluate(()=>{
+    const tinted=active.meshes.find(m=>m.material?.name==="Privacy glass");
+    return tinted&&!castsOpaqueShadow(tinted)&&!shadows.getShadowMap().renderList.includes(tinted);
+   }),"Privacy tint must not cast a solid shadow");
    const info=await p.evaluate(()=>{
     const find=name=>active.materials.find(m=>m.name===name);
     return {studio:renderTools.studio(),plugin:!!find('Lime plaster').pluginManager.getPlugin('Blueprint bounce'),
@@ -139,6 +143,16 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
     await p.evaluate(()=>{$('renderQuality').value='review';$('renderQuality').dispatchEvent(new Event('change'))});
     await p.waitForFunction(()=>!renderTools.studio());
    }
+   // A mobile Review link must reproduce the same direction and shadow
+   // switch on desktop, including when only the URL fragment changes.
+   assert.deepEqual(await p.evaluate(()=>{
+    const params=new URLSearchParams("render=review&beams=1&bearing=135&elevation=30&cast=1");
+    renderTools.readLink(params);
+    const on=renderTools.liveSun()&&!!shadows&&Math.abs(sun.direction.y+.5)<1e-4;
+    params.set("cast","0");renderTools.readLink(params);
+    const link=new URLSearchParams();renderTools.link(link);
+    return [on,!shadows&&!renderTools.liveSun(),link.get("cast"),link.get("bearing"),link.get("elevation")];
+   }),[true,true,"0","135","30"]);
    await p.waitForFunction(()=>scene.meshes.every(m=>m.name!=='Vanity reflection'||!m.isVisible));
    assert.deepEqual(errors,[]);
    console.log('PASS',touch?'touch, handheld and split shadows':'Studio volume, glazing, day/evening and Review',info);

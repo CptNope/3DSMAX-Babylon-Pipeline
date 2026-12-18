@@ -33,7 +33,8 @@ async function compare(i){
         const errors=[],results=[];
         page.on("pageerror",e=>errors.push(e.message));
         page.on("console",e=>{if(e.type()==="error"&&/shader|sampler|WebGL/i.test(e.text()))errors.push(e.text().slice(0,200));});
-        await page.goto(url.split("#")[0]+"#view=0&render=review&cast=0&contact=0&room=0");
+        // The reference images include the fixed daylight shadow pass.
+        await page.goto(url.split("#")[0]+"#view=0&render=review&beams=0&cast=1&contact=0&room=0");
         await page.waitForFunction(()=>typeof current!=="undefined"&&current?.showcase==="blueprint"&&!busy&&
             $("bakedLight")?.getAttribute("aria-pressed")==="true"&&scene.isReady());
         // Fix the drawing buffer independently of font metrics and browser chrome.

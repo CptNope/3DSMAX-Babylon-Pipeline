@@ -13,6 +13,7 @@ const renderTools=(()=>{
         if(navigating&&!phone)return {fast:0,balanced:1024,native:1536}[$("quality").value]??0;
         return phone==="split"?768:1024;
     }
+    const blueprintLight=()=>current?.showcase==="blueprint"&&engine.webGLVersion>=2;
     const feedback=t=>$("renderNote").textContent=t;
     const highEnd=()=>supported()&&engine.getCaps().maxTextureSize>=4096&&current?.device!=="Quest";
     function controls(){
@@ -20,6 +21,7 @@ const renderTools=(()=>{
         const paused=!$("toolOptions").hidden||study.visible()||audit.running()||navigating||
             !["hdr","original"].includes($("look").value);
         $("qualityHint").textContent=paused?"Use HDR or Original outside inspection, study and VR modes to see render effects.":
+            blueprintLight()&&$("renderQuality").value==="review"?"Review keeps live sunlight available without desktop post-processing.":
             !highEnd()?"Cinematic needs a desktop with WebGL 2 and 4K texture support.":
             high?"Desktop · filmic tone, fine shadows and full-resolution contact shading.":
             $("renderQuality").value==="review"?"Choose Studio or Cinematic for live sunlight.":"";
@@ -28,7 +30,7 @@ const renderTools=(()=>{
             $("bouncePanel").hidden=!high||!highEnd();
             $("bounceValue").textContent=$("bounceLevel").value+"%";
         }
-        $("beamPanel").hidden=!portableMap()&&($("renderQuality").value==="review"||!supported());
+        $("beamPanel").hidden=!blueprintLight()&&($("renderQuality").value==="review"||!supported());
         $("sunAngles").hidden=!$("directSun").checked;
         for(const k of ["bearing","elevation"])$(k+"Value").textContent=$(k).value+"°";
         const clear=["day","golden"].includes($("lightPreset").value);
@@ -39,7 +41,7 @@ const renderTools=(()=>{
             !$("shade").checked?"Enable Cast shadows for window light.":"Direction is clockwise from model north (−Z).";
     }
     const liveSun=(id=visual.preset())=>!study.visible()&&!audit.running()&&
-        (portableMap()?$("toolOptions").hidden&&["hdr","original"].includes($("look").value):grade&&!navigating&&supported())&&
+        (blueprintLight()?(!navigating||!!portableMap())&&$("toolOptions").hidden&&["hdr","original"].includes($("look").value):grade&&!navigating&&supported())&&
         $("directSun").checked&&$("shade").checked&&["day","golden"].includes(id);
     function applySun(id){
         if(!liveSun(id))return;
@@ -51,7 +53,7 @@ const renderTools=(()=>{
         // panes transmit it, while walls, furniture and mullions cut the beam.
         const warmth=Math.max(0,1-alt/.8);
         if(id==="day")sun.diffuse.set(1,.97-.14*warmth,.91-.26*warmth);
-        sun.intensity*=Math.min(1,Math.sin(alt)*9)*(portableMap()?1:id==="day"?1.62:1.22);
+        sun.intensity*=Math.min(1,Math.sin(alt)*9)*(!grade||portableMap()?1:id==="day"?1.62:1.22);
     }
     function restore(){
         $("autoResolution").onchange?.();
@@ -68,9 +70,9 @@ const renderTools=(()=>{
             params.set("samples",$("refine").value);
             params.set("transmit",+$("paneLight").checked);
         }
-        if($("renderQuality").value!=="review"||portableMap()){
+        if($("renderQuality").value!=="review"||blueprintLight()){
             params.set("beams",+$("directSun").checked);
-            if($("directSun").checked||portableMap())params.set("cast",+$("shade").checked);
+            if($("directSun").checked||blueprintLight())params.set("cast",+$("shade").checked);
             params.set("bearing",$("bearing").value);
             params.set("elevation",$("elevation").value);
         }
@@ -93,8 +95,10 @@ const renderTools=(()=>{
         const blueprintSun=current?.showcase==="blueprint"&&$("renderQuality").value==="studio";
         const mobile=!!portableMap();
         $("directSun").checked=(supported()||mobile)&&(params.has("beams")?params.get("beams")==="1":mobile||high||blueprintSun);
-        if(mobile||$("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
-        if(mobile){visual.illuminate();lighting();}
+        if(blueprintLight()||$("directSun").checked&&$("renderQuality").value!=="review")$("shade").checked=params.get("cast")!=="0";
+        // A second shared link can change lighting without changing the grade.
+        // evaluate() skips that case, so refresh the sun and caster list here.
+        if(blueprintLight()&&!study.visible()){visual.illuminate();lighting();}
         if(high&&!params.has("contact"))$("contact").checked=true;
         restore();
     }

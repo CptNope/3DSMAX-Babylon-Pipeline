@@ -27,8 +27,8 @@ const sharp=require("sharp");
    if(touch){
     assert.equal(jobs.length,0);
     assert(await page.evaluate(()=>$("bouncePanel").hidden&&!indirect.level()&&!optics.state().captures&&!optics.state().frames));
-    assert(await page.evaluate(()=>!renderTools.cinematic()&&!renderTools.liveSun()&&
-     $("renderQuality").value==="review"&&$("beamPanel").hidden&&!scene.geometryBufferRenderer));
+    assert(await page.evaluate(()=>!renderTools.cinematic()&&renderTools.liveSun()&&shadows.getShadowMap().getSize().width===1024&&
+     $("renderQuality").value==="review"&&!$("beamPanel").hidden&&!scene.geometryBufferRenderer));
    }else{
     await page.waitForFunction(()=>renderTools.cinematic()&&scene.geometryBufferRenderer&&
       $("bakedLight").getAttribute("aria-pressed")==="true");
@@ -97,7 +97,7 @@ const sharp=require("sharp");
     await page.selectOption("#renderQuality","studio");await ready();
     assert(await page.evaluate(()=>!indirect.level()&&$("bouncePanel").hidden&&renderTools.studio()&&!renderTools.cinematic()&&!scene.imageProcessingConfiguration.vignetteEnabled));
     await page.selectOption("#renderQuality","review");await ready();
-    assert(await page.evaluate(()=>!renderTools.studio()&&!renderTools.liveSun()&&!scene.imageProcessingConfiguration.toneMappingEnabled));
+    assert(await page.evaluate(()=>!renderTools.studio()&&renderTools.liveSun()&&!scene.imageProcessingConfiguration.toneMappingEnabled));
     await page.goto(link);await ready();
     assert(await page.evaluate(()=>renderTools.cinematic()&&indirect.level()===1.15&&$("bearing").value==="225"&&$("elevation").value==="32"));
     // Approach the front door. The moving leaf must invalidate the

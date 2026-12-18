@@ -89,7 +89,9 @@ $("sun").oninput=()=>{if(study.visible())study.render();else visual.illuminate()
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
 function castsOpaqueShadow(mesh){
     const material=mesh.material;
-    return !material?.subSurface?.isRefractionEnabled&&(material?.alpha??1)>.5&&
+    // Dark tints can exceed the alpha threshold while still transmitting light.
+    return material?.metadata?.gltf?.extras?.maxLinkGlass!=="light"&&
+        !material?.subSurface?.isRefractionEnabled&&(material?.alpha??1)>.5&&
         !(current?.showcase==="blueprint"&&material?.name==="Ivory voile");
 }
 function lighting(){
