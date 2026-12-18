@@ -4,7 +4,9 @@ const film=(()=>{
     let shots=[],run=null,live=null,key="",refs=[],custom=false;
     const status=text=>$("filmStatus").textContent=text;
     const views=()=>presentation.views();
-    const make=view=>({view,hold:1.5,move:3.5,ease:"smooth"});
+    // Blueprint's named cameras sit in separate rooms. Interpolating across
+    // that list cuts through walls. User-authored paths retain smooth moves.
+    const make=view=>({view,hold:1.5,move:3.5,ease:current?.showcase==="blueprint"&&view<presentation.fixedCount()?"cut":"smooth"});
     const valid=s=>s&&Number.isInteger(s.view)&&!!views()[s.view]&&
         ["smooth","linear","cut"].includes(s.ease)&&[s.hold,s.move].every(x=>Number.isFinite(x)&&x>=.5&&x<=15);
     const usable=a=>Array.isArray(a)&&a.length>=2&&a.length<=40&&a.every(valid);
@@ -375,11 +377,17 @@ const film=(()=>{
         for(const el of document.querySelectorAll("header,aside,.bar,#tour,#finishes"))el.inert=false;
         if(document.pointerLockElement===canvas)document.exitPointerLock();
     }
+    // Scale the bitrate with the actual drawing buffer, including high-DPI
+    // and viewer-sized recordings. Preserve fine grilles and moving fabrics.
+    function videoRate(){
+        const pixels=engine.getRenderWidth()*engine.getRenderHeight();
+        return Math.round(Math.min(64000000,Math.max(10000000,pixels*12)));
+    }
     function recordLive(){
         let stream;
         try{
             stream=canvas.captureStream(30);
-            const recorder=new MediaRecorder(stream,{mimeType:mime(),videoBitsPerSecond:8000000});
+            const recorder=new MediaRecorder(stream,{mimeType:mime(),videoBitsPerSecond:videoRate()});
             const parts=[],started=performance.now();
             const job={recorder};
             recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
@@ -406,7 +414,7 @@ const film=(()=>{
     }
     function start(record){
         if(run||!usable(shots))return;
-        const job={elapsed:0,before:presentation.currentPose("Return"),last:null,started:performance.now(),
+        const job={elapsed:0,prepared:0,before:presentation.currentPose("Return"),last:null,started:performance.now(),
             height:Number($("filmSize").value)};
         try{
             run=job;
@@ -419,7 +427,7 @@ const film=(()=>{
             if(record){
                 job.stream=canvas.captureStream(30);
                 const recorder=job.recorder=new MediaRecorder(job.stream,{mimeType:mime(),
-                    videoBitsPerSecond:job.height===2160?36000000:job.height===1080?14000000:8000000});
+                    videoBitsPerSecond:videoRate()});
                 const parts=[];
                 recorder.onstart=()=>{job.ready=true;};
                 recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
@@ -451,7 +459,10 @@ const film=(()=>{
         if(!run)return;
         const now=performance.now();
         if(run.last===null){
-            if(!scene.isReady()||($("look").value==="hdr"&&!scene.environmentTexture)){
+            const waiting=($("look").value==="hdr"&&!scene.environmentTexture)||
+                (current.showcase==="blueprint"&&!$("loading").hidden);
+            if(!waiting&&!run.starting&&scene.isReady())run.prepared++;
+            if(waiting||(!run.starting&&run.prepared<3)){
                 if(now-run.started>20000){finish(true);status("Scene still loading. Try again after it has settled.");}
                 return;
             }

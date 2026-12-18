@@ -257,6 +257,9 @@ const interior=(()=>{
             if(mat.name==="Fireplace clay")mat.albedoColor.multiplyInPlace(new B.Color3(.67,.69,.56));
             if(mat.name==="Stained fir")mat.albedoColor.multiplyInPlace(new B.Color3(1.47,1.89,1.75));
             if(mat.name==="Ivory voile"){
+                // Folded translucent panels share one mesh. Draw the nearest fold
+                // into depth first so triangle order cannot show through as stripes.
+                mat.needDepthPrePass=true;
                 mat.albedoColor.set(2.25,1.89,1.43);
                 mat.bumpTexture=mat.bumpTexture?.clone()||null;
                 if(mat.bumpTexture)mat.bumpTexture.level=.16;

@@ -119,7 +119,8 @@ const reviewTools=(()=>{
                 map=new B.ShadowGenerator((spot?1024:512)/(small?2:1),l);
                 if(spot)map.usePercentageCloserFiltering=true;
                 else map.usePoissonSampling=true;
-                map.bias=.00045;map.normalBias=.009;
+                map.bias=spot?.00015:.00028;map.normalBias=.005;
+                map.useLightFacingNormalBias=true;
                 shadowMaps.set(l,map);
             }else if(!refresh)continue;
             const target=map.getShadowMap();
@@ -128,7 +129,7 @@ const reviewTools=(()=>{
             const self=s.fixture?sceneObjects.fixtureMeshes(s.fixture):[];
             target.renderList=Array.from(new Set([...target.renderList,...active.meshes])).filter(m=>
                 !self.includes(m)&&!m.isDisposed()&&m.isEnabled()&&m.isVisible&&m.getTotalVertices()&&
-                !m.material?.subSurface?.isRefractionEnabled&&(m.material?.alpha??1)>.5&&!m.name.includes("Lawn"));
+                castsOpaqueShadow(m)&&!m.name.includes("Lawn"));
         }
     }
     function relight(){

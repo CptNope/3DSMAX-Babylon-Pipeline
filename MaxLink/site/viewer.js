@@ -87,6 +87,11 @@ document.addEventListener("keydown",e=>{
 });
 $("sun").oninput=()=>{if(study.visible())study.render();else visual.illuminate();};
 $("wire").onchange=()=>scene.forceWireframe=$("wire").checked;
+function castsOpaqueShadow(mesh){
+    const material=mesh.material;
+    return !material?.subSurface?.isRefractionEnabled&&(material?.alpha??1)>.5&&
+        !(current?.showcase==="blueprint"&&material?.name==="Ivory voile");
+}
 function lighting(){
     visual.invalidate();
     visual.edges();
@@ -105,7 +110,7 @@ function lighting(){
         if(typeof photo!=="undefined")photo.soften(shadows);
     }
     library.cast(shadows);sceneObjects.cast(shadows);
-    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && !m.material?.subSurface?.isRefractionEnabled && (m.material?.alpha??1)>.5)shadows.addShadowCaster(m,false);
+    for(const m of active.meshes)if(m.isEnabled()&&m.isVisible&&m.getTotalVertices() && castsOpaqueShadow(m))shadows.addShadowCaster(m,false);
 }
 function refreshGeometry(){
     const next=active.meshes.filter(m=>m.isVisible&&m.isEnabled()&&m.getTotalVertices()&&/^(floor|walkable)/i.test(m.name));

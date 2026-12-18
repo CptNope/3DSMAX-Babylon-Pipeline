@@ -48,6 +48,7 @@ const assert=require("node:assert/strict");
   await p.waitForFunction(()=>document.querySelector("video").readyState>=1);
   const length=await p.locator("video").evaluate(v=>v.duration);
   assert(Math.abs(length-12.5)<.1);
+  assert.deepEqual(await p.locator("video").evaluate(v=>[v.videoWidth,v.videoHeight]),[1920,1080]);
   for(const choice of ["before","after","changes"]){
    await p.click('[data-image="'+choice+'"]');
    await p.locator("#revision").evaluate(i=>i.decode());

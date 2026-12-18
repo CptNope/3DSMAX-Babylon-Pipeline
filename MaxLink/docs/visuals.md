@@ -87,6 +87,7 @@ These controls complement the existing baked-light attachment. For portable ambi
 
 Open [Blueprint House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/blueprint/tour/) and choose **Video** above the scene.
 
+- The built-in Blueprint tour and a fresh video timeline use cuts between the published views so the camera stays out of walls. Select **Use tour order** to reset a previously saved timeline. Save a project first to keep any custom timing.
 - **Map walkthrough** opens the floor plan. Select the level, zoom and tap at least two floor positions in travel order. Add stops at turns and on both sides of doorways. Numbered points show the path and its length. **Undo** removes the last point. **Cancel** keeps the previous shot list.
 - **Use route** replaces the shot list and appends personal camera views, up to 40 total views including the published ones. Stops face along the route at 1.65 m above the floor. The initial travel time is based on 1.25 m/s, rounded to half seconds. Check the **Preview** before using **Record video**. The camera moves in straight lines and can pass through obstacles. Use cuts for stairs or blocked segments. To free space, select a personal view in the viewer and remove it.
 - **Record as I walk** records your movements at viewer size. Start at a Walk viewpoint, choose a format and move normally. Choose **Stop recording** or press Escape to save the silent clip. Switching tabs ends live recording. Long captures use browser memory. Record short takes and keep the window size fixed.

@@ -29,6 +29,24 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    assert.deepEqual(info,{studio:!touch,plugin:!touch,seams:true,pores:true,quartz:true,mosaic:true,linen:true});
    assert.deepEqual(await p.evaluate(()=>[+$("bearing").value,+$("elevation").value,renderTools.liveSun()]),[157.5,40,!touch]);
    assert.equal(loads.length,touch?0:1);
+   if(!touch){
+    const shadow=await p.evaluate(()=>{
+     const veil=active.meshes.find(m=>m.material?.name==="Ivory voile");
+     const siding=active.meshes.find(m=>m.material?.name==="Clapboard");
+     return [!!veil.material.needDepthPrePass,!shadows.getShadowMap().renderList.includes(veil),
+      shadows.getShadowMap().renderList.includes(siding),shadows.frustumEdgeFalloff>0,
+      siding.subMeshes[0].effect.fragmentSourceCode.includes("mlDirectional=shadow")];
+    });
+    assert.deepEqual(shadow,[true,true,true,true,true],"Voile, solid walls and independent sun visibility");
+    const cuts=await p.evaluate(()=>{
+     $("videoTool").click();
+     const rows=Array.from(document.querySelectorAll('#filmList select[aria-label^="Transition"]'));
+     const modes=rows.map(el=>el.value);
+     $("filmClose").click();
+     return modes;
+    });
+    assert.deepEqual(cuts,Array(13).fill("cut"),"Published cameras must not fly through walls");
+   }
    const matched=await p.evaluate(()=>{
     const previous=$('verticals').checked;
     const states=[];

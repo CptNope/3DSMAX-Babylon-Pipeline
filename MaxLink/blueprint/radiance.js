@@ -18,6 +18,9 @@ const radiance=(()=>{
     const varying="varying vec4 mlLocal;";
     const definitions=`
 ${varying}
+// Babylon stores visibility per light before reducing it to an average.
+// Track the sun independently so a spotlight cannot dim a sunlit window.
+float mlDirectional=-1.;
 uniform sampler2D mlVolume;
 uniform sampler2D mlDiffuse;
 uniform sampler2D mlBehind;
@@ -48,7 +51,7 @@ float mlWeave(vec3 pos){
     vec3 du=dFdx(pos),dv=dFdy(pos);
     vec3 weight=abs(cross(du,dv));
     weight*=weight;
-    vec3 thread=cos(pos*6.2831853)*(1.-smoothstep(vec3(.23),vec3(.60),abs(du)+abs(dv)));
+    vec3 thread=cos(pos*6.2831853)*(1.-smoothstep(vec3(.17),vec3(.45),abs(du)+abs(dv)));
     return dot(weight,thread.yzx*thread.zxy)/max(.0000001,weight.x+weight.y+weight.z);
 }
 float mlPane(vec3 p,vec3 ray,vec2 center,vec2 axis,float blur){
@@ -170,7 +173,7 @@ if(mlBounce.x>0.5){
     // Leave vertical facade highlights alone and favour sun-facing ground.
     float facing=max(0.,dot(normalW,mlSun.xyz));
     vec3 daylight=mix(vec3(.35,.32,.28)+vec3(.91,.78,.62)*facing,vec3(1.15),indoors);
-    outside*=1.+(1.-night)*exterior*daylight;
+    outside*=1.+(1.-night)*exterior*daylight*(mlSun.w>0. ? .68 : 1.);
     outside*=1.-night*exterior*.09;
     // A low, warm sky to the east lights the upper gable and balcony.
     float facade=smoothstep(-.5,.35,p.y)*(1.-smoothstep(.26,.78,abs(normalW.y)));
@@ -301,12 +304,20 @@ if(mlBounce.x>0.5){
         finalColor.rgb+=vec3(.98,.74,.49)*spot*fill;
         finalColor.rgb*=1.+indoors*exterior*min(1.,mlIndirect)*(1.-night)*.58;
     }
-    // Recover the directional component attenuated by the diffuse bake.
-    // All other lights here are unshadowed. Babylon averages visibility
-    // over active lights, so undo the average to isolate the sun's PCF.
+    // Only direct light can be occluded by the sun map. Keep the diffuse
+    // return in shadow and remove the extra exterior boost under overhangs.
     #if defined(SHADOW0) || defined(SHADOW1)
-    if(mlSun.w>0. && mlBounce.z<.5 && room>0.){
-        float visible=clamp(1.-(1.-aggShadow)*numLights,0.,1.);
+    if(mlSun.w>0. && mlBounce.z<.5){
+        float visible=mlDirectional;
+        if(visible<0.){
+            #if defined(SHADOW2) || defined(SHADOW3)
+                visible=0.;
+            #else
+                visible=clamp(1.-(1.-aggShadow)*numLights,0.,1.);
+            #endif
+        }
+        float relief=(1.-room)*(1.-visible)*smoothstep(.03,.48,facing);
+        finalColor.rgb*=mix(vec3(1.),vec3(.54,.60,.68),relief);
         finalColor.rgb+=surfaceAlbedo*vec3(1.,.86,.66)*visible*facing*room*mlSun.w*.56;
     }
     #endif
@@ -330,7 +341,7 @@ if(mlBounce.x>0.5){
         }else{
             float lawnTone=mlNoise(p.xz*.56);
             float tuft=mlNoise(p.xz*5.3);
-            float grain=mlNoise(p.xz*78.);
+            float grain=mix(mlNoise(p.xz*78.),.5,smoothstep(.22,.75,length(fwidth(p.xz)*78.)));
             float nearGrass=1.-smoothstep(3.,12.,distance(p,vEyePosition.xyz));
             float grassPatch=mlNoise(p.xz*1.9+1.6*lawnTone)+.42*mlNoise(p.xz*7.1);
             finalColor.rgb*=mix(vec3(.79,.80,.72),vec3(1.13,1.13,1.09),smoothstep(.16,1.28,grassPatch));
@@ -518,6 +529,13 @@ if(mlSlab.z>0.){
                 mlLocal=vec4(positionUpdated*vec3(length(finalWorld[0].xyz),length(finalWorld[1].xyz),
                     length(finalWorld[2].xyz)),positionUpdated.z);`};
             return kind==="fragment"?{CUSTOM_FRAGMENT_DEFINITIONS:definitions,
+                "!aggShadow\\s*\\+=\\s*shadow\\s*;":`
+                #ifdef DIRLIGHT1
+                    if(numLights==1.)mlDirectional=shadow;
+                #elif defined(DIRLIGHT0)
+                    if(numLights==0.)mlDirectional=shadow;
+                #endif
+                $0`,
                 CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
                 if(mlBounce.x>.5 && mlBounce.z>.5)surfaceAlbedo*=.095;
                 // The monochrome siding map encodes the shadow under each lap.
@@ -530,7 +548,7 @@ if(mlSlab.z>0.){
                     vec3 warp=mlLocal.xyz+.0012*sin(mlLocal.yzx*36.);
                     float weave=mlWeave(warp*(1000./mlOptics.y));
                     if(mlOptics.y>7.)surfaceAlbedo=mix(surfaceAlbedo,vec3(.48,.405,.341),.56);
-                    surfaceAlbedo*=1.+weave*(mlOptics.y>7. ? .62 : .30);
+                    surfaceAlbedo*=1.+weave*(mlOptics.y>7. ? .35 : .23);
                     // Two woven bands track the rolled edges of the bed throw.
                     if(mlOptics.w>.5){
                         float hem=abs(abs(mlLocal.w-.6477)-.267+.004*sin(mlLocal.x*24.));
