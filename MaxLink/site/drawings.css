@@ -2,6 +2,16 @@
 #lampAnchor{color:#546467;margin-block:7px}
 #beamFields{padding:4px 0;border-block:1px solid var(--line)}
 #beamFields label input[type=checkbox]{width:auto;margin:4px}
+@media(pointer:coarse),(max-width:760px){
+ #reviewCard #lightFields input[type=checkbox],#workspaceDialog input[type=checkbox],#renderPanel #autoResolution,
+ #drawingDesk .sheetPanel .sheetCheck input,#drawingDesk #setOptions input[type=checkbox]{
+  width:24px;height:24px;flex:none;margin:0 4px 0 0
+ }
+ #reviewCard #lightFields label:has(input[type=checkbox]),#workspaceDialog label:has(input[type=checkbox]),
+ #renderPanel label:has(#autoResolution),#drawingDesk .sheetPanel .sheetCheck{
+  display:flex;align-items:center;min-height:40px;cursor:pointer
+ }
+}
 #lightCard select{width:1px}
 #lightCard #lightFields label{gap:4px}
 #lightCard #lightFields label input[type=range]{width:0}

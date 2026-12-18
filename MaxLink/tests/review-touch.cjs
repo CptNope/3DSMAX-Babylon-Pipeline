@@ -35,6 +35,14 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
         await p.setViewportSize({width:320,height:666});await check("small-phone");
         await tap("closeTool");await tap("editLights");await p.touchscreen.tap(155,320);
         assert(await p.isVisible("#lampPower"));await check("phone-light");
+        await p.selectOption("#lampType","spot");await check("phone-spotlight");
+        for(const id of ["beamGuide","lampShadow"]){
+            const box=await p.locator("#"+id).boundingBox();
+            assert(box.width>=24&&box.height>=24,id);
+            const before=await p.isChecked("#"+id);
+            await tap(id);assert.equal(await p.isChecked("#"+id),!before);
+            await tap(id);
+        }
         await tap("lightMove");assert(await p.isVisible("#reviewCard.folded"));
         await p.setViewportSize({width:844,height:390});await check("landscape");await tap("reviewClose");
         await tap("sectionTool");await check("phone-section");
