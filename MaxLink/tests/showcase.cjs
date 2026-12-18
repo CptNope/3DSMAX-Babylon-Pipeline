@@ -27,8 +27,9 @@ const assert=require("node:assert/strict");
   assert.deepEqual(materials.get("Decor Curtains 4"),["Ivory voile","Blackened bronze"]);
   for(const label of ["Living Sofa","Family Sofa"])assert.deepEqual(materials.get(label),["Linen sofa","Linen cushions"]);
   for(const [label,name] of Object.entries({"Living Plant":"Fiddle leaf fig","Living Lamp":"Bronze floor lamp",
-   "Porch Chair":"Wicker porch chair","Decor Vases":"Stoneware trio","Main Lamp":"Glass bedside lamp",
+   "Porch Chair":"Wicker porch chair","Main Lamp":"Glass bedside lamp",
    "Guest Bed":"Sage oak bed","Bedroom 3 Bed":"Walnut platform bed"}))assert.deepEqual(materials.get(label),[name]);
+  assert.deepEqual(materials.get("Decor Vases"),["Stoneware trio","Chalk stoneware","Ash glaze"]);
   assert.equal(await p.evaluate(()=>current.translation.count),30);
   await p.click("#projectSwitch");
   const demo=await p.getAttribute('[data-project="courtyard"]',"href");

@@ -35,7 +35,7 @@ const receivers=d=>data.bakedLight.receivers.map(({name,count})=>{
 });
 const placed=new Set();
 const assemblies=new Map(),libraryOnly=new Map();
-const {throws,fitHardware}=await detail(doc,objects,placed);
+const {throws,ceramics,fitHardware}=await detail(doc,objects,placed);
 exterior(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
@@ -85,7 +85,7 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  if(id==='sconce'||id==='schoolhouse')mat.setEmissiveTexture(mat.getBaseColorTexture()).setEmissiveFactor([.15,.14,.12]);
  // The hardware and appliance faces are modeled in metres about the same base pivot.
  // Keep one assembly for both the editable scene and library exports.
- const fitted=id==='range'||id==='fridge'||id==='towel'||id==='dresser';
+ const fitted=id==='suv'||id==='range'||id==='fridge'||id==='towel'||id==='dresser';
  if(fitted){
   const [,,,,w,d,h]=placements[0];
   const t=new Matrix4().makeScale(...[w,h,d].map((s,i)=>s*.0254/(hi[i]-lo[i])))
@@ -122,6 +122,8 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
    if([width,depth,height].some((size,i)=>size!==placements[0][4+i]))throw Error('Check fitted size '+id);
    for(const part of parts)attach(part,[1,1,1],new Vector3(east,base,-north).multiplyScalar(.0254));
   }else for(const part of parts)attach(part,scale,origin);
+  if(id==='stoneware')for(const pot of ceramics)
+   attach(pot,[1,1,1],new Vector3(east,base,-north).multiplyScalar(.0254));
   if(id==='sofa')attach(throws,[1,1,1],new Vector3(0,0,-.031).applyQuaternion(rotation)
     .add(new Vector3(east*.0254,base*.0254,-north*.0254)));
   for(const i of slots)props[i].dispose();

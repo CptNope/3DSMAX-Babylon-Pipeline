@@ -116,6 +116,10 @@ and round flue. Original grass and evergreen meshes use measured locations.
 Day and evening lighting was rebuilt with disk emitters. Manual exposure,
 soft shadows and architectural PNG capture are available in Cinematic.
 
+The tree crowns and branch geometry, fireplace clay and mortar, vehicle
+finish masks, additional ceramics and seating details are original changes
+to this adaptation. The generated SUV remains a single editable model.
+
 Third-party software and fonts retain their own licenses.
 Babylon.js and dependencies — tour/vendor/Babylon-LICENSE.md and tour/vendor/NOTICE.md
 IBM Plex Sans — tour/vendor/Plex-LICENSE.txt

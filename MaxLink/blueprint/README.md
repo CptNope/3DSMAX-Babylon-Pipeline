@@ -8,7 +8,7 @@ The published example follows the measured 3ds Max adaptation of Jay Osborne’s
 
 The public entry point opens this house. [Courtyard House](https://cptnope.github.io/3DSMAX-Babylon-Pipeline/?project=courtyard) retains the revision comparison. This is a new GLB revision. Browser layouts and saved project files are tied to the model hash.
 
-The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The two CC0 decor models come from the vendored collection. The library also includes 37 generated models. The upstairs guest room uses its own modeled platform bed and black swing-arm fixtures in place of three generated placements. The other guest room retains the sage bed. The range and refrigerator include rebuilt metal panels and separately editable hardware. The same assemblies are available in the library downloads. Eight fitted curtains have separate cloth and rod finishes. The sofas have a separate finish for the loose accent cushion. The primary duvet uses a shaped fabric surface over the measured bed. They can be moved, duplicated, hidden and refinished through the hierarchy.
+The [prop schedule](props/catalog.json) lists approved source hashes and placement rows. Each row gives the editor label, east and north coordinates, base elevation, width, depth and height in inches, then yaw in degrees. The two CC0 decor models come from the vendored collection. The library also includes 37 generated models. The upstairs guest room uses its own modeled platform bed and black swing-arm fixtures in place of three generated placements. The other guest room retains the sage bed. The range and refrigerator include rebuilt metal panels and separately editable hardware. The same assemblies are available in the library downloads. Eight fitted curtains have separate cloth and rod finishes. The sofas have a separate finish for their loose accent cushions. The primary duvet uses a shaped fabric surface over the measured bed. They can be moved, duplicated, hidden and refinished through the hierarchy.
 
 After validating the base snapshot, [furnish.mjs](furnish.mjs) replaces the original placeholders, compacts their vertex batches and shares repeated meshes. [details.mjs](details.mjs) builds the custom furniture and joinery, including a recessed basin and angled window frames from [measured spans](corner.json). The build validates the new GLB and compares every baked receiver’s transform, triangle indices, positions and normals before reusing the lightmaps. Lighting baked into fixed surfaces does not follow moved furniture. The stove surround and flue are approximations of the latest saved project.
 
@@ -35,6 +35,17 @@ The Blueprint Studio and Cinematic defaults use a sun bearing of 157.5° clockwi
 - The build writes a fitted disk schedule and its SHA-256 hash for the worker, Studio probes and Cycles. Original fixed lightmaps are retained. The render-only sky and grass effects leave the movement and teleportation geometry unchanged. Touch and immersive sessions use simpler lighting.
 
 The GLB hash changes with these new finishes and parts. Retain an older snapshot alongside any projects bound to its original model hash.
+
+### Landscape, hearths and furniture
+
+Use **Match Max camera** in the site overview, living room and rear elevation to inspect the following details.
+
+- The 32 editable trees retain the origins, widths and heights in [the orchard survey](orchard.json). Each species has a shared branch and crown mesh. Broadleaf crowns use several leaders and a species-specific outline. Conifers carry sprays from the trunk to the tips. A shared texture contains the cutouts, with additional lighting on desktop.
+- [The masonry generator](masonry.mjs) gives the two fireplace surrounds an independent running bond. Nominal courses measure 8 × 2⅔ inches, with 8 × 4 inch pavers on horizontal surfaces. The modeled wedges keep their own radial joints. These dimensions are visual estimates. The rest of the brickwork retains its earlier finish.
+- [Vehicle translation](translation.mjs) derives paint, glass, trim and rubber from the generated SUV’s original color and packed surface channels. The glass is opaque tinted bodywork with a reflective finish. A sky and tree-line approximation follows the view in Studio and Cinematic. The mask depends on this particular asset and its texture sizes.
+- The chair angle, dining seat spacing, sofa cushions and five-piece ceramic group are visual adjustments based on the rendered views. The dresser accessories move together. The original generated trio remains in the download library.
+
+Run `node tests/exterior.mjs PATH_TO_TOUR` and `node tests/interiors.mjs PATH_TO_TOUR` on a completed export to check tree locations, vehicle finish channels, arch backing and cabinet contacts. The new GLB has a new hash. Keep the previous snapshot to reopen layouts bound to that version.
 
 ### Cinematic walkthrough
 

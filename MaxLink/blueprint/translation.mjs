@@ -7,27 +7,48 @@ const approved=JSON.parse(fs.readFileSync(new URL('finishes.json',import.meta.ur
 const clamp=x=>Math.min(1,Math.max(0,x));
 
 async function paint(doc,mat,record){
- // The generated SUV has a single atlas. Derive coverage from its blue pigment
- // so the body clearcoat does not turn tires, wheel rims or seats glossy.
- const map=mat.getBaseColorTexture();
- const {data,info}=await sharp(map.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true});
- const mask=Buffer.alloc(info.width*info.height);
- for(let i=0;i<mask.length;i++){
-  const r=data[3*i],g=data[3*i+1],b=data[3*i+2];
-  const coverage=clamp((b-Math.max(r,g)-3)/14)*clamp((b-8)/16);
-  mask[i]=Math.round(coverage*255);
-  // Retain panel lines and luminance variation around the paint sample.
-  for(let c=0;c<3;c++){
-   const target=255*Math.pow(record.linearRGB[c],1/2.2);
-   const k=i*3+c;
-   data[k]=Math.min(255,Math.round(data[k]*(1-coverage*.87)+target*coverage*(.85+b/108)));
+ // Black pixels occur on tires, trim and glazing. Classify with the
+ // original packed roughness/metalness as well as the pigment. Preserve
+ // the red AO channel and the existing single-material selection target.
+ const map=mat.getBaseColorTexture(),packed=mat.getMetallicRoughnessTexture();
+ const [{data,info},{data:orm,info:small}]=await Promise.all([map,packed].map(t=>
+   sharp(t.getImage()).removeAlpha().raw().toBuffer({resolveWithObject:true})));
+ const width=info.width,height=info.height,raw={width,height,channels:3};
+ if(width!==small.width*2||height!==small.height*2)throw Error('Unexpected SUV atlas size');
+ const mask=Buffer.alloc(width*height);
+ const blue=record.linearRGB.map(c=>255*Math.pow(c,1/2.2));
+ for(let y=0;y<small.height;y++)for(let x=0;x<small.width;x++){
+  const i=(y*small.width+x)*3,rough=orm[i+1],metal=orm[i+2];
+  let shine=0,alloy=0;
+  for(const offset of [0,1,width,width+1]){
+   const j=(y*width+x)*2+offset,k=3*j,r=data[k],g=data[k+1],b=data[k+2];
+   const paint=clamp((b-Math.max(r,g)-4)/14)*clamp((b-10)/15);
+   const neutral=clamp(1-(Math.max(r,g,b)-Math.min(r,g,b))/24);
+   const dark=neutral*clamp((50-Math.max(r,g,b))/36);
+   const pane=dark*clamp((145-rough)/52)*clamp((metal-27)/63);
+   const rubber=dark*clamp((rough-112)/51)*clamp(1-metal/115);
+   const rim=neutral*clamp((r-63)/69)*clamp((metal-98)/103);
+   const red=clamp((r-Math.max(g,b)-11)/32);
+   mask[j]=Math.round(255*clamp(paint+.65*pane+.62*red));
+   for(let c=0;c<3;c++){
+    let value=data[k+c];
+    value+=paint*(blue[c]*(.88+b/125)-value)*.92;
+    value+=pane*([16,27,38][c]-value);
+    value+=rubber*([31,31,33][c]-.62*value);
+    value+=red*([159,27,24][c]-value)*.76;
+    data[k+c]=Math.round(Math.min(255,Math.max(0,value)));
+   }
+   shine+=rough+paint*(78-rough)+pane*(33-rough)+rim*(69-rough)+rubber*(207-rough);
+   alloy+=metal+paint*(153-metal)+pane*(12-metal)+rim*(219-metal)+rubber*(3-metal);
   }
+  orm[i+1]=Math.round(shine/4);orm[i+2]=Math.round(alloy/4);
  }
- const raw={width:info.width,height:info.height,channels:3};
- map.setImage(await sharp(data,{raw}).jpeg({quality:91,chromaSubsampling:'4:4:4'}).toBuffer());
+ map.setImage(await sharp(data,{raw}).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer());
+ packed.setImage(await sharp(orm,{raw:small}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer());
  const coverage=doc.createTexture('Bodywork mask').setMimeType('image/png').setImage(
-  await sharp(mask,{raw:{...raw,channels:1}}).resize(512,512).greyscale().png().toBuffer());
- mat.getExtension('KHR_materials_clearcoat').setClearcoatTexture(coverage);
+  await sharp(mask,{raw:{width,height,channels:1}}).resize(768,768).greyscale().png().toBuffer());
+ mat.setNormalScale(.38);
+ mat.getExtension('KHR_materials_clearcoat').setClearcoatTexture(coverage).setClearcoatRoughnessFactor(.16);
 }
 
 export async function translateHouse(doc,data){

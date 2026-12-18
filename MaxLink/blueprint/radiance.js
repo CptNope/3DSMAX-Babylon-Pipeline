@@ -189,7 +189,18 @@ if(mlBounce.x>0.5){
         float reflection=(.124+.21*fresnel)*(.52+.48*seam);
         finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.124*mlSun.w;
     }
-    if(mlFinish< -1.5){
+    if(mlFinish< -2.5){
+        // Tinted panes and polished paint reflect the sky above a soft
+        // tree line. Rough rubber and the underside get no added sky.
+        vec3 incident=normalize(p-vEyePosition.xyz);
+        vec3 ray=reflect(incident,normalW);
+        float smoothPanel=1.-smoothstep(.32,.58,roughness);
+        float shade=mlNoise(ray.xz*9.)*.16;
+        float horizon=smoothstep(shade-.07,shade+.08,ray.y);
+        vec3 skyTint=mix(vec3(.37,.57,.86),vec3(.56,.39,.46),night);
+        float fresnel=pow(1.-clamp(dot(-incident,normalW),0.,1.),3.);
+        finalColor.rgb+=skyTint*horizon*smoothPanel*(.017+.12*fresnel);
+    }else if(mlFinish< -1.5){
         float wear=mlNoise(p.xz*.74)+.42*mlNoise(p.xz*4.3);
         finalColor.rgb*=.76+.32*wear;
     }
@@ -232,9 +243,10 @@ if(mlBounce.x>0.5){
             // Light through thin leaves, strongest when looking into the sun.
             float back=max(0.,dot(normalize(p-vEyePosition.xyz),mlSun.xyz));
             float tip=mlNoise(p.xz*3.+p.y);
-            finalColor.rgb*=vec3(.76,.83,.72)+vec3(.33,.24,.14)*tip;
+            float tree=step(2.5,mlFinish);
+            finalColor.rgb*=mix(vec3(.76,.83,.72),vec3(.39,.49,.45),tree)+vec3(.33,.24,.14)*tip;
             finalColor.rgb+=surfaceAlbedo*vec3(.96,1.05,.52)*(.27+.44*back*back)*(1.-night);
-            finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night);
+            finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night)*(1.-.68*tree);
         }else if(mlPlant<2.5){
             vec2 bark=vec2(mlLocal.x+mlLocal.z,mlLocal.y)*vec2(62.,3.);
             float furrow=mlNoise(bark+mlNoise(bark*.28)*1.9);
@@ -411,8 +423,8 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
             buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
-            buffer.updateFloat("mlFinish",name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Fiddle leaf fig"?2:
-                name==="Hearth brick"||name==="brick_wall_001"?1:0);
+            buffer.updateFloat("mlFinish",name==="Azure SUV"?-3:name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Orchard leaves"||name==="Foliage"?3:name==="Fiddle leaf fig"?2:
+                name==="Hearth brick"||name==="Fireplace clay"||name==="brick_wall_001"?1:0);
             if(map){
                 buffer.setTexture("mlVolume",map);
                 buffer.setTexture("mlDiffuse",indirect.texture()||map);

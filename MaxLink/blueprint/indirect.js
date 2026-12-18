@@ -9,12 +9,12 @@ const indirect=(()=>{
  const status=text=>{if($("bounceStatus").textContent!==text)$("bounceStatus").textContent=text;};
  const structural=/^(Shell |Joinery |Floor • (Garage|Second|Veranda)|Walkable_Start|Stairs |Fireplace |Swing |Edit \/ )/;
  const boxIndices=Uint16Array.from([0,1,3,0,3,2,4,6,7,4,7,5,0,2,6,0,6,4,1,5,7,1,7,3,0,4,5,0,5,1,2,3,7,2,7,6]);
- const excluded=/^(Fiddle leaf fig|Orchard|Border |Azure SUV|Broom finish concrete|Asphalt|Ivory voile|Wall art|Bound woven rug|Glass bedside lamp|Bronze floor lamp|Bell sconce|Reading opal|Black enamel|Schoolhouse|Carriage lantern|Recessed downlight|Walnut ceiling fan|Pleated pendant|Ivory hex mosaic)/;
+ const excluded=/^(Fiddle leaf fig|Orchard|Border |Azure SUV|Satin roof rails|Rubber trim|Plate enamel|Broom finish concrete|Asphalt|Ivory voile|Wall art|Bound woven rug|Glass bedside lamp|Bronze floor lamp|Bell sconce|Reading opal|Black enamel|Schoolhouse|Carriage lantern|Recessed downlight|Walnut ceiling fan|Pleated pendant|Ivory hex mosaic)/;
  // Calibrate the reflectance of the approved textured finishes. Babylon
  // albedoColor is a multiplier, so a white factor alone overestimates wood.
  const pigments={
   wooden_floor_02:[.52,.34,.22],"Maple boards":[.64,.46,.26],"Oiled walnut":[.55,.41,.32],
-  "Hearth brick":[.40,.22,.14],brick_wall_001:[.4,.24,.14],"Stained fir":[.46,.3,.19],
+  "Hearth brick":[.40,.22,.14],"Fireplace clay":[.35,.14,.075],brick_wall_001:[.4,.24,.14],"Stained fir":[.46,.3,.19],
   "Natural linen":[.51,.44,.36],"Linen sofa":[.54,.48,.38],
   "Cotton ticking":[.81,.77,.69],"Stonewashed flax":[.55,.53,.46],"Oak dresser":[.52,.31,.14]
  };

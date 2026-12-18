@@ -72,6 +72,26 @@ export async function detail(doc,objects,placed){
  // shells. Recess the uneven controls and doors behind machined fronts.
  function fitHardware(id,body,[,,,,w,d,h]){
   const p=body.getAttribute('POSITION'),a=p.getArray();
+  if(id==='suv'){
+   // Local inches about the middle of the four tire contacts, +Z to hood.
+   // Rail mounts follow the curved roof rather than a box around the car.
+   const rail=[],gasket=[];
+   for(const side of [-1,1]){
+    const x=22*side;
+    rail.push(curve([[x,68,-78],[x,71.9,-70],[x,74.5,-47],
+      [x,74.9,-22],[x,74,-1],[x,71.9,16],[x,67.7,22]],.58));
+    for(const [z,y] of [[-69,70.8],[-20,73],[15,70.4]])
+     gasket.push(box(1.7,3,4.6,x,y,z,.58));
+   }
+   // Neutral registration panel. No real registration number or brand.
+   gasket.push(box(15.3,7.6,2.15,0,34.6,-97.12,.53));
+   const plate=mesh(finish('Plate enamel',0xccd3d2,.46),box(13.8,6.35,.23,0,34.6,-98.25,.11));
+   for(const x of [-5.5,5.5])for(const y of [32.2,37])
+    gasket.push(rod([x,y,-98.33],[x,y,-98.49],.17));
+   rail.push(box(20,.68,.68,0,39.6,-96.95,.28));
+   return [mesh(finish('Satin roof rails',0x999b9d,.32,.78),...rail),
+    mesh(finish('Rubber trim',0x222329,.78),...gasket),plate];
+  }
   if(id==='dresser'){
    // A recessed dark carcass behind paired, bevelled drawer fronts.
    // Keep the generated top, sides and feet in both delivery copies.
@@ -209,10 +229,17 @@ export async function detail(doc,objects,placed){
   chair.push(rod([s*9,0,8.8],[s*7.8,16,7.4],.56,.9),
     rod([s*8.7,0,-9.6],[s*7.9,17,-7.5],.57,1),rod([s*7.9,16,-7.5],[s*9.76,29,-3.3],1,.68));
  }
- const frame=mesh(nut,...chair),seat=mesh(cream,box(18,2.35,17.8,0,17.65,0,1.1));
+ // Rounded drop-in cushion with a continuous welt, still one editable seat.
+ const path=[];
+ for(const [x,z,a] of [[7.7,7.6,0],[-7.7,7.6,half],[-7.7,-7.6,2*half],[7.7,-7.6,3*half]]){
+  for(let j=0;j<=6;j++)path.push(V(x+1.27*Math.cos(a+j*half/6),17.79,z+1.27*Math.sin(a+j*half/6)));
+ }
+ const welt=new T.TubeGeometry(new T.CatmullRomCurve3(path,true),72,.083,5,true);
+ const frame=mesh(nut,...chair),seat=mesh(cream,box(18,2.35,17.8,0,17.65,0,1.1),welt);
  for(let i=0;i<5;i++){
-  const t=i*Math.PI*.4;
-  place('Dining Chair'+(i?' '+(i+1):''),158.4+33*Math.cos(t),67.6+33*Math.sin(t),0,t-half,frame,seat);
+  const t=i*Math.PI*.4+.12,reach=[33,34,32,37,35][i];
+  place('Dining Chair'+(i?' '+(i+1):''),158.4+reach*Math.cos(t),67.6+reach*Math.sin(t),0,
+   t-half+[.06,-.08,.035,-.16,.15][i],frame,seat);
  }
  const legs=[];
  for(const s of [-1,1])for(const z of [-1,1])legs.push(rod([s*14.6,0,z*14.6],[s*11.4,28,z*11.4],.8,1.4));
@@ -233,7 +260,16 @@ export async function detail(doc,objects,placed){
   g.computeVertexNormals();
   return g.rotateX(-.28).rotateZ(-.32*s).rotateY(-.45*s);
  };
- const throws=mesh(cushion,pillow(1).translate(25,23.8,0));
+ const throws=mesh(cushion,pillow(1).translate(25,23.8,0),pillow(-1).scale(.92,.95,.86).translate(-26,23.4,-1.6));
+ // Two thrown ceramic forms complete the five-piece dresser group.
+ // Turn the lip and hollow the neck so the opening survives a high angle.
+ function vessel(x,z,r,h){
+  const profile=[[0,0],[.73,0],[.94,.05],[1,.25],[.9,.60],[.52,.74],[.44,.9],[.47,.98],
+   [.43,1],[.35,.99],[.33,.78],[.71,.57],[.80,.21],[0,.13]];
+  return new T.LatheGeometry(profile.map(([u,v])=>new T.Vector2(u*r,v*h)),24).translate(x,0,z);
+ }
+ const ceramics=[mesh(finish('Chalk stoneware',0xe2d7be,.63),vessel(5.7,6.35,2.45,8.3)),
+  mesh(finish('Ash glaze',0x736962,.44),vessel(-3.2,6.4,2.16,6.1))];
  // The primary bed faces east. The padded headboard spans the north-south wall.
  const head=mesh(wool,box(63,12,86,0,8,0,1.8),
    ...[-21,0,21].flatMap(x=>[23,44].map(y=>box(20.9,21.25,5,x,y,-41,2))));
@@ -326,6 +362,20 @@ export async function detail(doc,objects,placed){
  function add(label,...args){
   objects.set(label,{label,parts:[],props:[]});
   place(label,...args);
+ }
+ // A recessed mortar bed closes the light leaks between the two rings of
+ // arch bricks. Stop at the spring line so the firebox stays open.
+ const pointing=finish('Arch mortar',0x86695b,.95);
+ for(const [name,cx,cz,base,radius,angle] of [
+  ['Living',-186.51,-98,22,18,half],['Primary',.2,-473.52,142.12,15.07,0]]){
+  const ring=new T.RingGeometry(1,2,40,1,0,Math.PI),pos=ring.attributes.position;
+  for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),r=Math.hypot(x,y);
+   pos.setXYZ(i,x/r*(radius-.46+4.65*(r-1)),y/r*(10.18+4.72*(r-1)),0);
+  }
+  ring.computeVertexNormals();
+  scene.addChild(doc.createNode('Fireplace pointing '+name).setMesh(mesh(pointing,
+    ring.rotateY(angle).translate(cx,base,cz))));
  }
  const slate=[];
  for(let x=0;x<3;x++)for(let j=0;j<4;j++)
@@ -459,6 +509,6 @@ export async function detail(doc,objects,placed){
  add('Main bath Shower tile joints',43.1,195.66,120.5,0,
    mesh(grout,box(35.6,82,.08,0,41,0)));
  grounds(doc,objects,{mesh,add,place,atlas:await leafAtlas(doc),sprays:await treeAtlas(doc),finish,rod,box,removeBox,mat});
- return {throws,fitHardware};
+ return {throws,ceramics,fitHardware};
 
 }

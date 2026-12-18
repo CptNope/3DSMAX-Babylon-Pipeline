@@ -84,7 +84,7 @@ const landscape=(()=>{
             for(let x=0;x<w;x+=6+10*rng()){
                 const z=layer*34+42+32*Math.sin(x*.009)+rng()*64;
                 const radius=12+22*rng(),tone=Math.floor(rng()*15);
-                const rgb=layer?[61,86,60]:[95,116,96];
+                const rgb=layer?[42,62,39]:[70,91,72];
                 for(const offset of [-w,0,w]){
                     ctx.fillStyle="rgb("+rgb.map(n=>n+tone).join(",")+")";
                     ctx.fillRect(x+offset-radius*.6,z+radius,radius*1.2,h-z);
@@ -116,7 +116,7 @@ const landscape=(()=>{
         const m=new B.Mesh("Woodland edge",scene),p=[],uv=[],tri=[];
         for(let i=0;i<=160;i++){
             const a=tau*i/160,x=Math.cos(a)*53,z=Math.sin(a)*53-2,k=i*2;
-            p.push(x,-2,z,x,10,z);uv.push(i/160,1,i/160,0);
+            p.push(x,-2,z,x,14,z);uv.push(i/160,1,i/160,0);
             if(i<160)tri.push(k,k+1,k+2,k+1,k+3,k+2);
         }
         m.setVerticesData("position",p);m.setVerticesData("uv",uv);m.setIndices(tri);

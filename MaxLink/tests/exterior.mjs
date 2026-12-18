@@ -98,6 +98,39 @@ for(let i=0;i<cards.length;i+=6){
  const j=3*cards[i],k=3*cards[i+2],mid=c=>(leafPos[j+c]+leafPos[k+c])*.5;
  assert.ok(mid(1)>.68||mid(0)<-6||mid(0)>7.5||mid(2)<1.8||mid(2)>3.6,'Duplicate porch foliage');
 }
+// Trees retain their surveyed pivots and share one cutout atlas.
+const orchard=JSON.parse(fs.readFileSync(new URL('../blueprint/orchard.json',import.meta.url)));
+const seen=new Map(),crowns=new Set();
+for(const [kind,x,north,width,height] of orchard){
+ const count=(seen.get(kind)||0)+1;seen.set(kind,count);
+ const row=data.objects.find(o=>o.label==='Yard '+kind+' '+count);
+ const [bark,leaves]=row.props.map(i=>props[i]);
+ assert.deepEqual(bark.getWorldMatrix(),leaves.getWorldMatrix());
+ const [px,py,pz]=leaves.getTranslation();
+ assert.ok(Math.hypot(px/inch-x,py/inch+30,pz/inch+north)<.001);
+ const crown=leaves.getMesh().listPrimitives()[0];
+ crowns.add(crown.getMaterial().getBaseColorTexture());
+ assert.equal(crown.getMaterial().getAlphaMode(),'MASK');
+ assert.deepEqual(leaves.getScale(),[width/100,height/100,width/100]);
+}
+assert.equal(crowns.size,1);
+const vehicle=data.objects.find(o=>o.label==='Yard Blue SUV').props.map(i=>props[i]);
+const parts=vehicle.map(n=>n.getMesh().listPrimitives()[0]);
+assert.deepEqual(parts.map(p=>p.getMaterial().getName()),['Azure SUV','Satin roof rails','Rubber trim','Plate enamel']);
+const standalone=await io.read(file('vendor/bp-suv.glb'));
+const library=standalone.getRoot().listNodes();
+assert.equal(library.length,vehicle.length);
+for(const [i,node] of vehicle.entries()){
+ assert.deepEqual(node.getWorldMatrix(),vehicle[0].getWorldMatrix());
+ const model=library[i].getMesh().listPrimitives()[0];
+ assert.deepEqual(model.getAttribute('POSITION').getArray(),parts[i].getAttribute('POSITION').getArray());
+}
+const suv=parts[0].getMaterial();
+assert.equal(suv.getMetallicRoughnessTexture(),suv.getOcclusionTexture());
+const coat=suv.getExtension('KHR_materials_clearcoat');
+assert.ok(coat.getClearcoatTexture()&&coat.getClearcoatRoughnessFactor()>0);
+assert.ok(suv.getNormalScale()<.5);
+console.log('PASS · orchard positions, vehicle assembly, bodywork mask and library copy');
 const lights=data.objects.filter(o=>o.label.startsWith('Outdoor lamp'));
 assert.equal(lights.length,8);
 const cladding=nodes.filter(n=>/^(Shell|Joinery) siding$/.test(n.getName()));

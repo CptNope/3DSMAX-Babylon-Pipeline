@@ -1,5 +1,6 @@
 // Procedural finishes for the public reconstruction. All distances in metres.
 import sharp from 'sharp';
+import {masonry} from './masonry.mjs';
 import {siteFinishes} from './site-finishes.mjs';
 
 async function texture(doc,name,pixels,width,height){
@@ -96,4 +97,5 @@ export async function finishes(doc,mat){
  await joinery(doc,mat);
  await quartz(doc,mat);
  await siteFinishes(doc,mat);
+ await masonry(doc);
 }

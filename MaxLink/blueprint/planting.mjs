@@ -184,7 +184,7 @@ export async function treeAtlas(doc){
    for(let j=0;j<(pine?13:7);j++){
     const at=(.14+.84*j/(pine?13:7))*len;
     const angle=(j%2?1:-1)*(pine?31:52)*(random()*.44+.73);
-    const w=pine?4.3:narrow?14:20,l=(pine?53:narrow?66:59)*(.68+random()*.61);
+    const w=pine?5.7:narrow?14:19,l=(pine?62:narrow?68:58)*(.68+random()*.61);
     const v=Math.round(156+52*t+45*random());
     const hue=val=>'rgb('+val+','+Math.min(255,val+5)+','+(val-12)+')';
     svg.push('<g transform="translate(0 '+(-at)+') rotate('+angle+')">',

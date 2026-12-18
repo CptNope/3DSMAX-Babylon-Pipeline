@@ -128,6 +128,10 @@ const interior=(()=>{
             const patch={source,cx:box.center.x,cz:box.center.z,x,y,z,lift,tree,shrub,car,label};
             const pads=/(armchair|Sofa|Table|Dining Chair|Porch Chair|ClawTub|Woodstove| Cabinet)/.test(label)?feet(source):[];
             footprints.push({...patch,opacity:pads.length ? .48 : 1});
+            // Tire patches use the fitted body's metre coordinates. They
+            // rotate with the vehicle and inherit the sloping apron transform.
+            if(car)for(const side of [-1,1])for(const axle of [-1,1])
+                footprints.push({...patch,cx:side*.861,cz:axle*1.46,x:.26,z:.34,opacity:1.4});
             for(const pad of pads)footprints.push({...patch,...pad,opacity:.9});
         }
         if(!footprints.length)return;
@@ -249,7 +253,7 @@ const interior=(()=>{
                 mat.albedoTexture.anisotropicFilteringLevel=4;
                 mat.bumpTexture.anisotropicFilteringLevel=4;
             }
-            if(mat.name==="Hearth brick")mat.albedoColor.set(.82,.51,.37);
+            if(mat.name==="Hearth brick")mat.albedoColor.set(.75,.70,.66);
             if(mat.name==="Ivory voile"){
                 mat.albedoColor.set(2.25,1.89,1.43);
                 mat.bumpTexture=mat.bumpTexture?.clone()||null;
@@ -289,7 +293,7 @@ const interior=(()=>{
             if(mat.name==="Stonewashed flax")mat.albedoColor.set(1.04,.77,.45);
             if(mat.name==="Oatmeal wool")mat.albedoColor.set(1.17,.87,.55);
             if(mat.name==="Natural linen"){
-                mat.albedoColor.set(1.02,1.06,1.11);
+                mat.albedoColor.set(.83,.87,.89);
                 if(mat.bumpTexture)mat.bumpTexture.level=.16;
                 mat.albedoTexture.anisotropicFilteringLevel=4;
             }
@@ -299,7 +303,10 @@ const interior=(()=>{
                 mat.environmentIntensity=1.36;
                 mat.roughness=.82;
             }
-            if(mat.name==="Cast iron stove")mat.environmentIntensity=.58;
+            if(mat.name==="Cast iron stove"){mat.environmentIntensity=.46;mat.roughness=.86;}
+            if(mat.name==="Linen sofa")mat.albedoColor.set(.86,.81,.72);
+            if(mat.name==="Fiddle leaf fig")mat.albedoColor.set(.68,.73,.54);
+            if(mat.name==="Azure SUV")mat.environmentIntensity=.92;
         }
         const fire=owner.materials.find(m=>m.name==="Cast iron stove").emissiveColor;
         const shades=owner.materials.filter(m=>["Schoolhouse opal","Bronze sconce"].includes(m.name));

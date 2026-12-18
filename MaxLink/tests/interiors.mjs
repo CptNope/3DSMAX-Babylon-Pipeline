@@ -89,6 +89,27 @@ for(const label of ['Family Cabinet','Bedroom 2 Cabinet 3']){
  for(const n of parts(label).slice(1))assert.ok(primitive(n).getAttribute('TANGENT'),'Baked tangent frame');
  assert.deepEqual(parts(label).map(n=>primitive(n).getMaterial().getName()),['Oak dresser','Oak drawer fronts','Dark walnut']);
 }
+// The arch backing sits behind the wedge faces, with a clear firebox.
+const clay=primitive(named('Fireplace brick')).getMaterial();
+assert.equal(clay.getName(),'Fireplace clay');
+assert.notEqual(clay,primitive(named('Joinery brick')).getMaterial());
+assert.ok(clay.getNormalTexture()&&clay.getMetallicRoughnessTexture());
+assert.equal(clay.getBaseColorTexture(),primitive(parts('Living Hearth tiles')[0]).getMaterial().getBaseColorTexture());
+for(const name of ['Living','Primary']){
+ const pointing=named('Fireplace pointing '+name);
+ assert.equal(primitive(pointing).getMaterial().getName(),'Arch mortar');
+ const base=name==='Living'?22:142.12;
+ assert.ok(Math.abs(bounds([pointing]).min.y-base*.0254)<.001);
+}
+const cabinet=surface('Family Cabinet');
+const pots=parts('Decor Vases');
+assert.equal(pots.length,3);
+for(const item of pots){
+ const box=bounds([item]);
+ assert.ok(Math.abs(box.min.y-cabinet.max.y)<.004,'Dresser surface');
+ assert.ok(box.min.x>=cabinet.min.x&&box.max.x<=cabinet.max.x&&
+  box.min.z>=cabinet.min.z&&box.max.z<=cabinet.max.z,'Decor overhang');
+}
 const bedroom=parts('Bedroom 2 Bed');
 assert.deepEqual(bedroom.map(n=>primitive(n).getMaterial().getName()),['Walnut bed frame','Cotton ticking']);
 assert.ok(Math.abs(bounds(bedroom).min.y-120*.0254)<.001);
