@@ -253,7 +253,9 @@ const interior=(()=>{
                 mat.albedoTexture.anisotropicFilteringLevel=4;
                 mat.bumpTexture.anisotropicFilteringLevel=4;
             }
-            if(mat.name==="Hearth brick")mat.albedoColor.set(.75,.70,.66);
+            if(mat.name==="Hearth brick")mat.albedoColor.set(.66,.53,.42);
+            if(mat.name==="Fireplace clay")mat.albedoColor.multiplyInPlace(new B.Color3(.67,.69,.56));
+            if(mat.name==="Stained fir")mat.albedoColor.multiplyInPlace(new B.Color3(1.47,1.89,1.75));
             if(mat.name==="Ivory voile"){
                 mat.albedoColor.set(2.25,1.89,1.43);
                 mat.bumpTexture=mat.bumpTexture?.clone()||null;
@@ -298,7 +300,8 @@ const interior=(()=>{
                 mat.albedoTexture.anisotropicFilteringLevel=4;
             }
             if(mat.name==="Citrus centerpiece")mat.albedoColor.set(.86,.78,.69);
-            if(mat.name==="Oak dresser")mat.albedoColor.set(.96,.89,.83);
+            if(mat.name==="Oak dresser")mat.albedoColor.set(1.08,.94,.81);
+            if(mat.name==="Oak drawer fronts")mat.albedoColor.multiplyInPlace(new B.Color3(1.48,1.28,1.18));
             if(["Carriage lantern","Bell sconce","Front load washer"].includes(mat.name)){
                 mat.environmentIntensity=1.36;
                 mat.roughness=.82;

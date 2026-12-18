@@ -26,6 +26,19 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
    assert.deepEqual(info,{studio:!touch,plugin:!touch,seams:true,pores:true,quartz:true,mosaic:true,linen:true});
    assert.deepEqual(await p.evaluate(()=>[+$("bearing").value,+$("elevation").value,renderTools.liveSun()]),[157.5,40,!touch]);
    assert.equal(loads.length,touch?0:1);
+   const matched=await p.evaluate(()=>{
+    const previous=$('verticals').checked;
+    const states=[];
+    for(const upright of [true,false]){
+     $('verticals').checked=upright;
+     presentation.visit(9);$('matchLens').click();
+     states.push($('verticals').checked);
+     $('matchLens').click();states.push($('verticals').checked);
+    }
+    $('verticals').checked=previous;presentation.visit(2);
+    return states;
+   });
+   assert.deepEqual(matched,[false,true,false,false],'Aerial match and perspective restoration');
    if(!touch){
     const {data,info:shape}=await sharp(await loads[0].body()).raw().toBuffer({resolveWithObject:true});
     assert.deepEqual([shape.width,shape.height,shape.channels],[96,1632,4]);

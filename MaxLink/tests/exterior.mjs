@@ -133,6 +133,19 @@ assert.ok(suv.getNormalScale()<.5);
 console.log('PASS · orchard positions, vehicle assembly, bodywork mask and library copy');
 const lights=data.objects.filter(o=>o.label.startsWith('Outdoor lamp'));
 assert.equal(lights.length,8);
+for(const label of ['Outdoor lamp','Outdoor lamp 2']){
+ const parts=lights.find(o=>o.label===label).props.map(i=>props[i]);
+ assert.equal(parts.length,2);
+ const [cage,panes]=parts.map(p=>p.getMesh().listPrimitives()[0]);
+ assert.deepEqual(parts[0].getWorldMatrix(),parts[1].getWorldMatrix());
+ assert.equal(cage.getMaterial().getName(),'Carriage lantern');
+ assert.equal(panes.getMaterial().getName(),'Lantern panes');
+ assert.equal(panes.getMaterial().getAlphaMode(),'BLEND');
+ assert.ok(panes.getMaterial().getBaseColorFactor()[3]<.15);
+ assert.equal(cage.getAttribute('TEXCOORD_0').getMin([])[0],.25);
+ assert.equal(cage.getAttribute('TEXCOORD_0').getMax([])[0],.75);
+}
+assert.deepEqual(data.translation.cameras.flatMap((v,i)=>v.twoPoint===false?[i]:[]),[9]);
 const cladding=nodes.filter(n=>/^(Shell|Joinery) siding$/.test(n.getName()));
 function distance(ray,list){
  let nearest=Infinity;

@@ -48,9 +48,9 @@ for(const [id,{name,sha256,placements}] of Object.entries(catalog)){
  const bytes=fs.readFileSync(path);
  if(hash(bytes)!==sha256||fs.lstatSync(path).isSymbolicLink())throw Error('Unapproved prop '+id);
  const src=await io.readBinary(bytes),[mesh]=src.getRoot().listMeshes();
- // The wall lamps in Bedroom 2 were rebuilt to match the elevation.
+ // The guest reading lights and the entry lanterns have custom scene geometry.
  // Retain the original approved asset exclusively for the library download.
- if(id==='swing'){
+ if(id==='swing'||id==='lantern'){
   libraryOnly.set(id,{src,mesh});
   continue;
  }

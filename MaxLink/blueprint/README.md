@@ -80,6 +80,12 @@ The public model uses a generated atlas of broad leaves, narrow leaves, pine nee
 
 The soft contact pass follows the low vertices of open furniture frames. It clusters points within 25 mm of each mesh base, places a small contact under each foot and keeps a wider, lighter shadow beneath the whole piece. These are approximate floor contacts. The layer does not solve occlusion against arbitrary shelves or sloped surfaces.
 
+### Comparing with the measured views
+
+Select **Site overview** and **Match Max camera** to see the full fence and roof in the aerial projection. **Restore view** brings back the previous two-point perspective setting. The ground-level views keep the user’s vertical correction choice.
+
+The two porch lights use custom bronze frames, tapered panes and emissive bulbs. Each light remains one editable object with separate finishes. The original generated lantern is available in the asset library. The siding profile, ceiling grooves, corner window and distant canopy shading are desktop approximations for this house. The east horizon opens behind the surveyed redbuds. Tree shadows beyond the main shadow map use soft footprints projected along the live sun direction.
+
 ### Checking the light in Blueprint
 
 The automatic meter eases across the porch, stair hall, upstairs bedroom and recessed sink. With Cinematic enabled the open garden receives more exposure at dusk than the sheltered porch. The Exposure slider adds compensation. Manual photographic mode bypasses both the meter and its preset offsets. Try f/4, 1/60 s and ISO 200 as a starting point.

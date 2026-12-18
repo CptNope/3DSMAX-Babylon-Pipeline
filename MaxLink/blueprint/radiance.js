@@ -98,7 +98,12 @@ if(mlBounce.x>0.5){
         (1.-smoothstep(wing-.14,wing+.14,q.x))*smoothstep(-5.05,-4.6,q.x);
     float downstairs=1.-smoothstep(2.8,3.15,q.y);
     float lounge=(1.-smoothstep(-1.6,.2,p.x))*downstairs*(1.-smoothstep(4.2,5.15,north));
-    float kitchen=smoothstep(.75,2.4,p.x)*downstairs*(1.-smoothstep(5.55,6.9,north));
+    // The sink bay faces diagonally. Its sill runs from (126.2,269.8)
+    // to (171.8,224.2) in the inch-based plan.
+    float bay=downstairs*smoothstep(2.16,2.55,q.x)*smoothstep(4.73,5.1,north)*
+        (1.-smoothstep(6.92,7.27,north))*(1.-smoothstep(10.12,10.42,q.x+north));
+    room=max(room,bay);
+    float kitchen=max(bay,smoothstep(.75,2.4,p.x)*downstairs*(1.-smoothstep(5.55,6.9,north)));
     float bath=smoothstep(.3,1.6,p.x)*(1.-downstairs)*(1.-smoothstep(7.55,8.6,north));
     float shade=1.-smoothstep(.12,.65,sky);
     vec3 day=mix(vec3(1.01,.82,.65),vec3(.69,.46,.28),lounge);
@@ -133,6 +138,14 @@ if(mlBounce.x>0.5){
     if(mlSun.w>0.)gain+=vec3(.11,.09,.08)*smoothstep(.48,.88,openSpace);
     gain+=vec3(.51,.35,.19)*warmReturn*(1.-night);
     gain+=lamp*vec3(.86,.61,.35)*mix(1.,1.7,night);
+    float recess=max(bay,kitchen*smoothstep(3.9,4.95,north))*(1.-night);
+    gain*=mix(vec3(1.),vec3(.89,.73,.54),recess);
+    // Warmer floor return and a softer ceiling line in the lounge and den.
+    float den=downstairs*(1.-smoothstep(.1,1.25,p.x))*smoothstep(4.82,5.3,north)*(1.-smoothstep(8.42,9.12,north));
+    gain*=mix(vec3(1.),vec3(.93,.81,.64),den*(1.-night));
+    gain*=mix(vec3(1.),vec3(1.03,.94,.80),lounge*(1.-night));
+    float plaster=room*(1.-night)*smoothstep(.41,.79,surfaceAlbedo.g);
+    gain+=vec3(.45,.35,.21)*plaster*smoothstep(2.18,2.72,p.y-3.05*(1.-downstairs));
     // The fixed paper pendant scatters light onto the table at dusk.
     vec2 table=p.xz-vec2(4.313,-1.722);
     float pool=exp(-1.8*dot(table,table)-1.2*(p.y-.82)*(p.y-.82));
@@ -140,7 +153,7 @@ if(mlBounce.x>0.5){
     float porch=local*smoothstep(-2.5,-1.88,north)*(1.-smoothstep(-.12,.18,north))*(1.-smoothstep(2.6,2.88,q.y));
     vec3 outside=mix(vec3(1.),vec3(1.12,1.06,1.17),night);
     outside*=1.-porch*(.19+.40*night)*mix(shade,1.,night);
-    outside+=porch*lamp*vec3(.78,.56,.28);
+    outside+=porch*lamp*vec3(.37,.29,.20);
     // Narrow downlight lobes at the two mantels and the porch lanterns.
     vec3 delta=vec3(abs(p.x+4.64),p.y-1.91,min(abs(p.z+1.76),abs(p.z+3.25)));
     if(p.y>3.)delta=vec3(abs(p.z+11.94),p.y-4.96,abs(abs(p.x)-.77));
@@ -158,10 +171,27 @@ if(mlBounce.x>0.5){
     float facing=max(0.,dot(normalW,mlSun.xyz));
     vec3 daylight=mix(vec3(.35,.32,.28)+vec3(.91,.78,.62)*facing,vec3(1.15),indoors);
     outside*=1.+(1.-night)*exterior*daylight;
-    outside*=1.-night*exterior*.20;
+    outside*=1.-night*exterior*.09;
     // A low, warm sky to the east lights the upper gable and balcony.
     float facade=smoothstep(-.5,.35,p.y)*(1.-smoothstep(.26,.78,abs(normalW.y)));
     outside+=night*facade*(.12+.74*max(0.,normalW.x))*vec3(1.,.62,.53);
+    // The fixed bake spreads the light beyond the lantern hood. Keep the
+    // wall wash near the bulb with a narrow penumbra above the metal cap.
+    if(porch>0. && night>.5){
+        float distanceToLamp=length(vec2(abs(p.x)-.7112,p.y-1.91));
+        float narrow=exp(-19.*distanceToLamp*distanceToLamp);
+        float wall=1.-smoothstep(.05,.25,p.z);
+        outside*=mix(vec3(1.),vec3(.69,.86,1.08),porch);
+        outside*=1.-.51*wall*exp(-3.2*distanceToLamp*distanceToLamp);
+        outside+=wall*narrow*vec3(.87,.53,.27)*(1.-smoothstep(2.03,2.21,p.y));
+        // Fine grooves on the exposed veranda ceiling, filtered at distance.
+        if(normalW.y<-.85 && p.y>2.64){
+            float board=p.z/.089;
+            float aa=max(.001,fwidth(board));
+            float seam=1.-smoothstep(.011-aa,.011+aa,abs(fract(board)-.5));
+            outside*=.81-.25*seam*(1.-smoothstep(.14,.67,aa));
+        }
+    }
     // The PBR shader already computes specular radiance. Use the IOR
     // to change the apparent coverage of our thin alpha-blended panes.
     if(mlBounce.z>.5){
@@ -181,9 +211,12 @@ if(mlBounce.x>0.5){
             finalColor.rgb+=image*min(1.7,reflectance/max(.09,finalColor.a))*(1.-.45*haze);
         }
         #endif
+        // Keep the lower panes clear along the kitchen garden sightline.
+        float clearView=bay*(1.-smoothstep(1.42,2.04,p.y));
+        haze*=1.-.74*clearView;
         finalColor.rgb+=vec3(2.56,2.34,2.07)*haze;
         if(mlIndirect>0.)finalColor.rgb+=vec3(5.2,4.2,3.1)*haze*min(mlIndirect,1.);
-        finalColor.a=mix(finalColor.a,.22,haze);
+        finalColor.a=mix(finalColor.a,.22,haze)*(1.-.42*clearView*indoors*(1.-night));
         finalColor.a+=fresnel*(1.-finalColor.a)*.72;
         // The main bath window lies opposite the shower. The screen
         // reflects its aperture even when the window is off camera.
@@ -206,7 +239,11 @@ if(mlBounce.x>0.5){
         float fresnel=pow(1.-clamp(dot(eye,normalW),0.,1.),4.);
         float lobe=pow(max(0.,dot(ray,mlSun.xyz)),13.);
         float seam=smoothstep(.009,.075,surfaceAlbedo.r);
-        float reflection=(mix(.36,.21,night)+.23*fresnel)*(.34+.66*seam);
+        // Broad sky sheen across the folded sheet and a warm reflected
+        // horizon. Keep seam contrast at oblique viewing angles.
+        float broad=smoothstep(.18,.82,eye.y);
+        float reflection=(mix(.41,.25,night)+.24*fresnel+broad*mix(.75,.30,night))*(.34+.66*seam);
+        skyColor*=mix(vec3(1.),vec3(1.14,1.04,.94),broad);
         finalColor.rgb+=skyColor*reflection+vec3(1.,.89,.75)*lobe*.21*mlSun.w;
     }
     if(mlFinish== -3.){
@@ -274,7 +311,10 @@ if(mlBounce.x>0.5){
             float back=max(0.,dot(normalize(p-vEyePosition.xyz),mlSun.xyz));
             float tip=mlNoise(p.xz*3.+p.y);
             float tree=step(2.5,mlFinish);
-            finalColor.rgb*=mix(vec3(.76,.83,.72),vec3(.28,.34,.28),tree)+vec3(.29,.22,.14)*tip;
+            float crown=smoothstep(.3,5.1,p.y);
+            float dapple=mlNoise(p.xz*.89+vec2(.29,.37)*p.y);
+            finalColor.rgb*=mix(vec3(.76,.83,.72),vec3(.24,.29,.21),tree)+vec3(.29,.22,.14)*tip;
+            finalColor.rgb*=mix(1.,.46+.45*crown+.31*dapple,tree);
             finalColor.rgb+=surfaceAlbedo*vec3(.96,1.05,.52)*(.22+.40*back*back)*(1.-night);
             finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night)*(1.-.68*tree);
         }else if(mlPlant<2.5){
@@ -407,7 +447,8 @@ if(mlSlab.z>0.){
         // Bright sky through the upper storey's light curtains. Preserve
         // the outside view and let the actual voile render in front.
         float upper=smoothstep(3.,3.8,vPositionW.y);
-        through=mix(through,vec3(1.,.97,.91),daylight*(.045+upper*.35));
+        float topLight=smoothstep(1.4,2.,vPositionW.y)*smoothstep(3.,4.,vPositionW.x);
+        through=mix(through,vec3(1.,.95,.83),daylight*(.035+upper*.51+topLight*.23));
     }else{
         // Tempered shower glass picks up broader highlights than clear panes.
         cover=min(.85,cover+.09);
@@ -455,7 +496,7 @@ if(mlSlab.z>0.){
             buffer.updateFloat4("mlBounce",on?1:0,pass==="evening"?1:0,glass,polish);
             buffer.updateFloat("mlIndirect",indirect.level());
             buffer.updateFloat("mlArea",indirect.area()*(visual.preset()==="evening" ? .17 : .068));
-            buffer.updateFloat("mlFinish",name==="Painted pickets"?-5:name==="Broom finish concrete"?-4:
+            buffer.updateFloat("mlFinish",name==="Clapboard"?-6:name==="Painted pickets"?-5:name==="Broom finish concrete"?-4:
                 name==="Azure SUV"?-3:name==="Zinc roof"?-1:name==="Asphalt"?-2:name==="Orchard leaves"||name==="Foliage"?3:name==="Fiddle leaf fig"?2:
                 name==="Hearth brick"||name==="Fireplace clay"||name==="brick_wall_001"?1:0);
             if(map){
@@ -471,6 +512,12 @@ if(mlSlab.z>0.){
             return kind==="fragment"?{CUSTOM_FRAGMENT_DEFINITIONS:definitions,
                 CUSTOM_FRAGMENT_UPDATE_ALBEDO:`
                 if(mlBounce.x>.5 && mlBounce.z>.5)surfaceAlbedo*=.095;
+                // The monochrome siding map encodes the shadow under each lap.
+                // Attenuate that profile on the sheltered porch at grazing angles.
+                if(mlBounce.x>.5 && mlFinish==-6. && vPositionW.z>-.04){
+                    float cover=1.-smoothstep(2.55,2.91,vPositionW.y);
+                    surfaceAlbedo=mix(surfaceAlbedo,vAlbedoColor.rgb*.89,.78*cover);
+                }
                 if(mlBounce.x>.5 && mlOptics.y>0.){
                     vec3 warp=mlLocal.xyz+.0012*sin(mlLocal.yzx*36.);
                     float weave=mlWeave(warp*(1000./mlOptics.y));

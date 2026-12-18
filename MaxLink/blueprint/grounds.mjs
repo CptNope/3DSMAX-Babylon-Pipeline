@@ -55,7 +55,7 @@ export function grounds(doc,objects,{mesh,add,place,atlas,sprays,finish,rod,box,
   for(let i=0;i<(pine?68:17);i++){
    const t=i/(pine?68:17),a=i*2.399+rng()*.32;
    const h=pine?10+86*t:(low?31:40)+(low?56:47)*t;
-   const outline=pine?41*(1-t)**.82:slender?30*Math.sin(.39+2.62*t)**.68:
+   const outline=pine?42*(1-t)**.73:slender?30*Math.sin(.39+2.62*t)**.68:
     (broad?36:34)*Math.sqrt(1-(t-.23)**2)*(1-.63*t**5);
    // A continuous skirt on conifers, broken lobes around broadleaf crowns.
    const lobe=1+.12*Math.sin(3*a+.04*h)+.08*Math.cos(5*a-.08*h);
@@ -73,11 +73,11 @@ export function grounds(doc,objects,{mesh,add,place,atlas,sprays,finish,rod,box,
    // lower skirt. Broadleaf clusters radiate out from each terminal fork.
    for(let j=0;j<(pine?9:20);j++){
     const f=pine?.12+.102*j:.33+.69*rng(),b=a+(rng()-.5)*1.4;
-    const size=pine?6+24*(1-t):13+12*rng();
+    const size=pine?7+25*(1-t):(13+12*rng())*(kind==='Redbud' ? .72 : 1);
     const spread=pine?.32:.65;
     spray(end[0]*f+(rng()-.5)*size*spread,h+size*(rng()-.42)*.51,
       end[2]*f+(rng()-.5)*size*spread,b+j*1.18,size,
-      pine?size*.75:slender?size: size*.76,pine?size*.56:15*(rng()-.5));
+      pine?size*.69:slender?size: size*.76,pine?size*.56:15*(rng()-.5));
    }
   }
   const crown=doc.createPrimitive().setMaterial(leaf);

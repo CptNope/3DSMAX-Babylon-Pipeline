@@ -3,6 +3,7 @@
 import {leafAtlas,treeAtlas} from './planting.mjs';
 import {grounds} from './grounds.mjs';
 import fs from 'node:fs';
+import sharp from 'sharp';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as MikkTSpace from 'three/examples/jsm/libs/mikktspace.module.js';
@@ -218,11 +219,48 @@ export async function detail(doc,objects,placed){
  scene.addChild(doc.createNode('Joinery soffit').setMesh(mesh(mat('Painted casings'),
     box(475,1.5,9,45.5,110,84.5),box(9,1.5,368,278.5,110,-104),
     box(12,1.5,80,-186,110,40))));
+ // The entry lights share the surveyed wall plate and a centered pivot.
+ // Separate clear tapered panes from the bronze cage. Only the bulb emits.
+ const bronze=finish('Carriage lantern',0xffffff,.36,.31);
+ const clear=finish('Lantern panes',0xfff6e9,.14).setAlphaMode('BLEND')
+   .setDoubleSided(true).setBaseColorFactor([1,.94,.84,.085]);
+ const centerZ=1.55,sections=6;
+ const body=[
+   rod([0,-1.6,-5],[0,-1.6,-4.25],2.13,1.86,24),
+   curve([[0,-1.6,-4.5],[0,-2.2,-3],[0,-3.2,.5],[0,-2.2,centerZ]],.38),
+   round(1.03,.62,1.15,0,-1.95,centerZ),
+   round(2.34,1.1,1.02,0,-1.03,centerZ,sections),
+   round(2.51,2.51,.32,0,-.47,centerZ,sections),
+   round(3.59,3.59,.35,0,5.27,centerZ,sections),
+   round(.84,3.61,1.89,0,6.36,centerZ,sections),
+   round(.87,.87,.32,0,7.38,centerZ),
+   round(.11,.46,1.06,0,8,centerZ),
+   round(.76,.88,1.93,0,.54,centerZ)
+ ];
+ for(let j=0;j<sections;j++){
+  const a=2*Math.PI*j/sections;
+  body.push(rod([2.37*Math.sin(a),-.4,centerZ+2.37*Math.cos(a)],
+    [3.18*Math.sin(a),5.24,centerZ+3.18*Math.cos(a)],.117,.133,6));
+ }
+ const globe=new T.SphereGeometry(1,18,12).scale(1.17,1.5,1.17).translate(0,2.82,centerZ);
+ const cage=mesh(bronze,...body,globe);
+ const pane=mesh(clear,new T.CylinderGeometry(3.1,2.3,5.63,sections,1,true).translate(0,2.42,centerZ));
+ // Use two constant swatches so the existing diffuser extraction and
+ // day/night controls work on this fixture as well as the garage lights.
+ const pixels=Buffer.alloc(64*16*3);
+ for(let j=0;j<64*16;j++)pixels.set(j%64<32?[46,35,27]:[255,238,195],j*3);
+ bronze.setBaseColorTexture(doc.createTexture('Lantern bronze and opal').setMimeType('image/png')
+    .setImage(await sharp(pixels,{raw:{width:64,height:16,channels:3}}).png().toBuffer()));
+ const lampUV=cage.listPrimitives()[0].getAttribute('TEXCOORD_0');
+ for(let i=0;i<lampUV.getCount();i++)
+  lampUV.setElement(i,[i<lampUV.getCount()-globe.index.count ? .25 : .75,.5]);
+ for(const [name,x] of [['Outdoor lamp',-28],['Outdoor lamp 2',28]])
+  place(name,x,-5.68,71.35,0,cage,pane);
  // Steam-bent open backs and pale drop-in seats.
  const rail=new T.Shape();
  rail.absarc(0,0,10.25,.14,Math.PI-.14,false);
  rail.absarc(0,0,9.48,Math.PI-.14,.14,true);rail.closePath();
- const back=new T.ExtrudeGeometry(rail,{depth:3.3,bevelThickness:.12,bevelSize:.12,bevelSegments:2,curveSegments:20})
+ const back=new T.ExtrudeGeometry(rail,{depth:2.8,bevelThickness:.12,bevelSize:.12,bevelSegments:2,curveSegments:20})
   .rotateX(-half).translate(0,27.55,-.7);
  const chair=[back,box(17.9,1.8,17.7,0,15.75,0,.8)];
  for(const s of [-1,1]){
@@ -237,13 +275,13 @@ export async function detail(doc,objects,placed){
  const welt=new T.TubeGeometry(new T.CatmullRomCurve3(path,true),72,.083,5,true);
  const frame=mesh(nut,...chair),seat=mesh(cream,box(18,2.35,17.8,0,17.65,0,1.1),welt);
  for(let i=0;i<5;i++){
-  const t=i*Math.PI*.4+.12,reach=[33,34,32,37,35][i];
+  const t=i*Math.PI*.4+.12,reach=[32,33,31,35,34][i];
   place('Dining Chair'+(i?' '+(i+1):''),158.4+reach*Math.cos(t),67.6+reach*Math.sin(t),0,
    t-half+[.06,-.08,.035,-.16,.15][i],frame,seat);
  }
  const legs=[];
  for(const s of [-1,1])for(const z of [-1,1])legs.push(rod([s*14.6,0,z*14.6],[s*11.4,28,z*11.4],.8,1.4));
- place('Dining Table',158.4,67.6,0,0,mesh(golden,round(25.65,25.65,1.6,0,28.35,0,80)),mesh(nut,...legs));
+ place('Dining Table',158.4,67.6,0,0,mesh(golden,round(23.8,23.8,1.32,0,28.35,0,80)),mesh(nut,...legs));
  const stack=[box(40,1.8,25.6,0,18.35,0,.22),box(39.4,.45,25,0,17.32,0,.09),
    box(39.6,1.35,25.2,0,4.4,0,.18)];
  for(const x of [-18.6,18.6])for(const z of [-11.4,11.4])stack.push(box(2.6,17.4,2.6,x,8.7,z,.14));

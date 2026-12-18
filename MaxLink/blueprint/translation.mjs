@@ -92,13 +92,15 @@ export async function translateHouse(doc,data){
   const raw={width:info.width,height:info.height,channels:3};
   const mask=doc.createTexture(name+' diffuser').setMimeType('image/png')
    .setImage(await sharp(data,{raw}).resize(256,256).png().toBuffer());
-  mat.setEmissiveTexture(mask).setEmissiveFactor([.32,.23,.13]).setNormalScale(.45);
+  mat.setEmissiveTexture(mask).setEmissiveFactor([.32,.23,.13]);
+  if(mat.getNormalTexture())mat.setNormalScale(.45);
  }
  await paint(doc,car,profiles.find(p=>p.name==='Azure SUV'));
  // The clapboard map is a generated siding profile, not a color map.
  const siding=materials.find(m=>m.getName()==='Clapboard');
  siding.setBaseColorFactor([...profiles.find(r=>r.name==='Clapboard').linearRGB,1]);
- const cameras=approved.cameras;
+ // Match the unshifted aerial reference and the Cycles survey projection.
+ const cameras=approved.cameras.map((v,i)=>data.review.views[i]?.name==='Site overview'?{...v,twoPoint:false}:v);
  if(cameras.length!==data.review.views.length||cameras.some(c=>!(c.horizontal>1&&c.horizontal<160)))throw Error('Camera mismatch');
  data.translation={count:report.converted,channels:report.materials.map(({name,applied,kept})=>({name,applied,kept})),cameras};
 }

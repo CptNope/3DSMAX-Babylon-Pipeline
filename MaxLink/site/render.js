@@ -111,6 +111,12 @@ const renderTools=(()=>{
         presentation.visit(i);
         const camera=scene.activeCamera;
         prior={i,camera,fov:camera.fov,pose:presentation.currentPose("Previous")};
+        // Aerial survey cameras may call for natural perspective. Restore
+        // the user's own vertical correction when leaving the matched shot.
+        if(v.twoPoint===false){
+            prior.upright=$("verticals").checked;
+            $("verticals").checked=false;
+        }
         const a=V.FromArray(v.eye),dir=V.FromArray(v.forward).normalize();
         const distance=camera===orbit?V.Distance(orbit.target,a):3;
         const aimed={mode:camera===orbit?"orbit":"walk",target:a.add(dir.scale(distance)).asArray(),eye:v.eye};
@@ -128,6 +134,7 @@ const renderTools=(()=>{
         if(!prior)return;
         const old=prior;prior=null;
         old.camera.fov=old.fov;
+        if(old.upright!==undefined)$("verticals").checked=old.upright;
         if(restore)presentation.apply(old.pose);
         $("matchLens").textContent="Match Max camera";feedback("");
     }

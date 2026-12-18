@@ -4,7 +4,7 @@
 const landscape=(()=>{
     let skyMap,shadeMap;
     // Broad ground occlusion, separate from the sharp direct shadow map.
-    // The 96 m field covers the lawn. Repaint only after a tree or car edit.
+    // The 96 m field covers the lawn. Update on edits or sun changes.
     function groundShade(){
         const size=512,scale=size/96;
         shadeMap=new B.DynamicTexture("Ground shade",{width:size,height:size},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
@@ -26,7 +26,9 @@ const landscape=(()=>{
             const now=performance.now();
             if(now-last<240)return;
             last=now;
-            const parts=[],key=[];
+            const light=sun.direction;
+            const direct=renderTools.liveSun()&&light.y<-.08;
+            const parts=[],key=[direct,...(direct?light.asArray():[])];
             for(const mesh of scene.meshes){
                 const name=mesh.material?.name;
                 if((name!=="Orchard bark"&&name!=="Azure SUV")||!mesh.isVisible||!mesh.isEnabled())continue;
@@ -49,6 +51,15 @@ const landscape=(()=>{
                 }else{
                     const r=Math.hypot(m[0],m[2])*.0254*52;
                     const strength=Math.exp(-Math.max(0,m[13]-level)*1.6);
+                    // Extend soft canopy shadows beyond the main shadow
+                    // map. Fade out the approximation in the inner garden.
+                    if(direct){
+                        const h=Math.hypot(m[4],m[5],m[6])*1.5;
+                        const dx=h*light.x/(-light.y),dz=h*light.z/(-light.y);
+                        const fade=clamp((Math.hypot(x,z+6)-10)/7);
+                        const k=fade*clamp(-light.y*4);
+                        patch(x+dx,z+dz,r*1.15+.38*Math.hypot(dx,dz),r*.97,Math.atan2(dz,dx),.78*k);
+                    }
                     patch(x,z,r,r,0,.57*strength);
                     patch(x,z,.32*r,.32*r,0,.7*strength);
                 }
@@ -119,9 +130,10 @@ const landscape=(()=>{
                     const shade=clamp((value-.49)*1.4+(value-(bands[index+width*3]??value))*.72);
                     for(let k=0;k<3;k++){
                         // Warm eastern horizon fading into the cooler twilight dome.
-                        const dusk=evening?clamp((h-.14*Math.cos(tau*i/width)-.05*Math.sin(tau*i/width))*1.3):blend;
-                        const base=lerp(horizon[k],top[k],dusk);
-                        const edge=white[k]-shade*(grey?145:80);
+                        const dusk=evening?clamp((h-.22*Math.cos(tau*i/width)-.05*Math.sin(tau*i/width))*1.3):blend;
+                        const east=evening?Math.max(0,Math.cos(tau*i/width))**4*(1-dusk):0;
+                        const base=lerp(horizon[k],top[k],dusk)+east*(k===0?6:32);
+                        const edge=white[k]-shade*(grey?145:80)+east*42;
                         data[off+k]=lerp(base,edge,coverage)+haze*(warm?1-.27*k:1);
                     }
                     data[off+3]=255;
@@ -170,7 +182,9 @@ const landscape=(()=>{
         const m=new B.Mesh("Woodland edge",scene),p=[],uv=[],tri=[];
         for(let i=0;i<=160;i++){
             const a=tau*i/160,x=Math.cos(a)*53,z=Math.sin(a)*53-2,k=i*2;
-            p.push(x,-2,z,x,14,z);uv.push(i/160,1,i/160,0);
+            // The east meadow opens up behind the surveyed row of redbuds.
+            const clearing=clamp((Math.cos(a)-.72)/.24);
+            p.push(x,-2,z,x,14-10.8*clearing,z);uv.push(i/160,1,i/160,0);
             if(i<160)tri.push(k,k+1,k+2,k+1,k+3,k+2);
         }
         m.setVerticesData("position",p);m.setVerticesData("uv",uv);m.setIndices(tri);

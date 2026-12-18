@@ -54,13 +54,15 @@ const photo=(()=>{
  // Separate the tone curve calibration from user EV compensation. The
  // cover transition is smoothed together with the interior meter by client.js.
  function calibration(cover,cam,automatic){
-  if(!renderTools.cinematic())return renderTools.studio()?.22:0;
+  if(!renderTools.studio())return 0;
   // At height, ground fills more of the frame than sky. Meter by angle
   // as well as height so looking back up at the sky leaves it unchanged.
   const clamp=x=>Math.max(0,Math.min(1,x));
   const height=automatic?clamp((cam.position.y-6)/7):0;
   const ground=height?height*clamp((-cam.getForwardRay().direction.y-.08)/.32):0;
-  if(visual.preset()==="evening")return .83-.39*cover+.62*ground;
+  const evening=visual.preset()==="evening";
+  if(!renderTools.cinematic())return .22+(evening ? .35*ground : 0);
+  if(evening)return .83-.39*cover+.84*ground;
   return visual.preset()==="day"?.16-.13*cover+.68*ground:-.06;
  }
  return {defaults,controls,init,read,write,manual,stops,soften,adapt,calibration};
