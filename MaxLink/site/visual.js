@@ -53,6 +53,26 @@ const visual=(()=>{
     const touch=matchMedia("(pointer: coarse)");
     const desktop=()=>engine.webGLVersion>=2&&!touch.matches&&current?.device!=="Quest";
     let contactCamera=null,fullContact=false,filtered=false;
+    // Babylon's stock SSAO2 reconstructs a symmetric frustum from the FOV.
+    // Architectural vertical correction shears clip W by view Y. Invert that
+    // projection at the signed view-space depth stored by the geometry pass.
+    // Include subpixel shifts from Cinematic accumulation in both axes.
+    const contactName="MaxLink contact";
+    function contactShader(name,type,source){
+        if(type!=="fragment")return source;
+        return source.replace("vec3 origin=vViewRay*vDepthFactor;",`
+            vec3 origin=vViewRay*vDepthFactor;
+            #ifndef ORTHOGRAPHIC_CAMERA
+                vec2 screen=2.0*vUV-1.0;
+                float viewZ=origin.z;
+                float viewY=viewZ*(screen.y*projection[2].w-projection[2].y)
+                    /(projection[1].y-screen.y*projection[1].w);
+                float clipW=projection[1].w*viewY+projection[2].w*viewZ;
+                origin.xy=vec2((screen.x*clipW-projection[2].x*viewZ)/projection[0].x,viewY);
+            #endif
+        `).replace("sampleSphere[(i+int(random.y*16.0)) % 16]",
+                    "sampleSphere[(i+int(random.y*float(SAMPLES))) % SAMPLES]");
+    }
     function contacts(on,smooth=false){
         const camera=on||smooth?scene.activeCamera:null,full=on&&renderTools.cinematic();
         if(contactCamera===camera&&fullContact===full&&filtered===smooth&&!!contact===on)return;
@@ -70,13 +90,17 @@ const visual=(()=>{
             return;
         }
         const cameras=[camera];
-        contact=new B.SSAO2RenderingPipeline("MaxLink contact",scene,{ssaoRatio:full?1:.75,blurRatio:1},cameras,true);
+        // The pipeline renames its effect wrapper to "ssao" on attachment.
+        // Register before construction for both the initial and resized pass.
+        for(const id of [contactName,"ssao"])
+            B.FxaaPostProcess.RegisterShaderCodeProcessing(id,{processCodeAfterIncludes:contactShader});
+        contact=new B.SSAO2RenderingPipeline(contactName,scene,{ssaoRatio:full?1:.75,blurRatio:1},cameras,true);
         contact.radius=.25;contact.totalStrength=1.05;contact.base=.015;
         if(full){
             contact.radius=.18;contact.totalStrength=.58;contact.base=.012;
         }
         if(smooth)contact.textureSamples=Math.min(2,engine.getCaps().maxMSAASamples||1);
-        contact.samples=full?24:12;contact.bilateralSamples=full?12:8;contact.maxZ=full?28:11;
+        contact.samples=full?24:16;contact.bilateralSamples=full?12:8;contact.maxZ=full?28:11;
         aa=cameras.map(c=>new B.FxaaPostProcess("Contact antialias",1,c));
     }
     function releaseProbe(){

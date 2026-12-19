@@ -45,5 +45,6 @@ jobs:
           curl --fail --retry 5 --retry-connrefused --silent "$url" -o /dev/null
           node tests/exterior.mjs ../camera-site/blueprint/tour
           node tests/startup.cjs "$url"
+          node tests/contact-shadows.cjs "$url"
           node tests/lighting-boundaries.cjs
           npm run test:blueprint-visual -- "$url"
