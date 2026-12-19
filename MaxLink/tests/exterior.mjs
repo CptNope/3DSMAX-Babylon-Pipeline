@@ -225,3 +225,64 @@ const steel=nodes.filter(n=>n.getName()==='Joinery metal');
 assert(distance(ray(-6,462.5,405,[0,-1,0]),steel)<18*inch,'Flue cap');
 assert(distance(ray(-1.5,467,375,[0,-1,0]),steel)>20*inch,'Square flue corner');
 console.log('PASS · west hip, rear sloped panel, porch returns and round flue');
+
+// Sweep every sunroom bay, including the narrow piers. The trim must
+// stop short of the siding, and the courses must wrap onto the return.
+const sunroom=nodes.filter(n=>n.getName()==='Shell sunroom siding');
+assert.equal(sunroom.length,1);
+const panels=mesh('Shell sunroom siding');
+assert.equal(panels.getMaterial(),mesh('Shell siding').getMaterial());
+assert(data.audit.layers['Walls and siding'].includes(nodes.indexOf(sunroom[0])));
+for(let i=0;i<panels.getAttribute('POSITION').getCount();i++){
+ const h=panels.getAttribute('POSITION').getElement(i,[])[1]/inch;
+ assert(Math.abs(panels.getAttribute('TEXCOORD_0').getElement(i,[])[1]*48+h)<.001);
+}
+for(const h of [9,23,32,104,108]){
+ for(let n=204;n<477;n+=3){
+  const r=ray(-215,n,h,[1,0,0]),d=distance(r,sunroom);
+  assert(Math.abs(d/inch-35.9)<.01&&d<distance(r,trimNodes),'West siding '+[n,h]);
+ }
+ const r=ray(-157,511,h,[0,0,1]);
+ assert(distance(r,sunroom)<distance(r,trimNodes),'North return '+h);
+}
+for(const n of [212,247,284,319,356,391,428,463]){
+ assert.equal(distance(ray(-215,n,68,[1,0,0]),sunroom),Infinity,'Blocked sash '+n);
+}
+// The shed should have no exposed roof underside or line of sight
+// through the wedge at the lower 5:12 pitch.
+for(const x of [-185,-174,-162,-151,-143,-126,-110,-100]){
+ const surface=119.3+(x+190)*30.7/92;
+ // At the outer end only, the soffit should hide the underside of the metal.
+ const lower=115+1/6+(x+150)*5/12;
+ if(x< -151.5){
+  const r=ray(x,487,110,[0,1,0]);
+  assert(distance(r,trimNodes)<distance(r,roofNodes),'Sunroom soffit '+x);
+ }
+ if(x>=-150){
+  for(let h=lower+.25;h<surface-.3;h+=.5)
+   assert(distance(ray(x,494,h,[0,0,1]),trimNodes)<5*inch,'Roof return '+[x,h]);
+ }
+}
+const pipe=ray(-215,481,48,[1,0,0]);
+assert(distance(pipe,steel)+2*inch<distance(pipe,trimNodes),'Downspout buried in corner board');
+assert(distance(ray(-186.6,494,109.81,[0,0,1]),steel)<12*inch,'Disconnected bend');
+assert(distance(ray(-186.6,494,105,[0,0,1]),steel)>15*inch,'Boxed gutter bend');
+// Test the full garage, including the short rear returns that could
+// otherwise leave a bright dot at the end of a standing seam.
+const caps=new Set();
+for(const name of ['Joinery siding','Shell siding','Joinery trim','Shell plaster']){
+ const pos=mesh(name).getAttribute('POSITION');
+ for(let i=0;i<pos.getCount();i++){
+  const [x,h,z]=pos.getElement(i,[]).map(v=>v/inch);
+  // The upper house eaves also project over the first 12 inches.
+  if(-z<=492||-z>=784||x< -150||x>166||h>220)continue;
+  assert(h<181-Math.abs(x-8)*5/12,'Garage penetration '+[name,x,-z,h]);
+  if(Math.abs(h-119.35)<.01)caps.add(name+Math.sign(x));
+ }
+}
+assert.equal(caps.size,4);
+for(const n of [229.5,265.4,301.4,337.4,373.4,409.4,445.4]){
+ const r=ray(-215,n,60,[1,0,0]);
+ assert(distance(r,trimNodes)<36*inch,'Exposed siding between sashes '+n);
+}
+console.log('PASS · continuous sunroom siding, clear windows, roof intersection and gutter bend');

@@ -14,6 +14,10 @@ The [prop schedule](props/catalog.json) lists approved source hashes and placeme
 
 After validating the base snapshot, [furnish.mjs](furnish.mjs) replaces the original placeholders, compacts their vertex batches and shares repeated meshes. [details.mjs](details.mjs) builds the custom furniture and joinery, including a recessed basin and angled window frames from [measured spans](corner.json). The build validates the new GLB and compares every baked receiver’s transform, triangle indices, positions and normals before reusing the lightmaps. [Clapboard fitting](clapboard.mjs) trims 43 straight opening panels to the wall edges and sets 34 jambs slightly proud of the siding. The build checks those counts and the receiver layout, then blends up to five texels on either side of the former overlaps in the published daylight and evening maps. It preserves the source bakes. Lighting baked into fixed surfaces does not follow moved furniture. The stove surround and flue are approximations of the latest saved project.
 
+[Exterior repairs](roof.mjs) wrap the sunroom window aprons and heads with continuous clapboard. The corner boards cover the splayed frame edges. The garage and sunroom meet at a sloping end board with folded flashing. Twelve garage wall caps stop inside the zinc roof. These small adjustments retain the existing lightmap charts and vertex order. The sunroom courses share the siding material and use the neutral lightmap sample. The gutters use sloped offsets at eight downspouts.
+
+Run `node tests/exterior.mjs <built-tour-directory>` to check the exported geometry. It tests the sunroom window openings, siding alignment, roof junction, gutter clearance and both slopes of the garage.
+
 To prepare a newly reviewed textured model, run `node blueprint/prepare-prop.mjs INPUT.glb NAME OUTPUT.glb 5000 512`. Check the result from several sides and in the actual room. Update the source hash and schedule only after checking provenance and scale. This step is separate from publishing.
 
 ## Rendering and cameras

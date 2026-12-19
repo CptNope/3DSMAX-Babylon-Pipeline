@@ -12,6 +12,7 @@ import {grade} from './grounds.mjs';
 import {collection} from './collection.mjs';
 import {translateHouse} from './translation.mjs';
 import {fitClapboard,revealJambs,blendClapboard} from './clapboard.mjs';
+import {fitGarage} from './roof.mjs';
 import {exterior,paving} from './exterior.mjs';
 import {finishing} from './finishing.mjs';
 import {surfaces} from './surfaces.mjs';
@@ -42,6 +43,7 @@ const surface=name=>root.listNodes().find(n=>n.getName()===name).getMesh().listP
 const shell=surface('Shell siding');
 const seams=fitClapboard(shell,surface('Joinery siding'));
 revealJambs(shell,surface('Joinery trim'));
+fitGarage(doc);
 await paving(doc);
 const before=JSON.stringify(receivers(doc));
 data.objects=[...objects.values()];
