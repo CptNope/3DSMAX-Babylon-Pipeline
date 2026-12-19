@@ -1,7 +1,8 @@
 "use strict";
 const B = BABYLON, $ = id => document.getElementById(id), V = B.Vector3;
 const canvas=$("view"), alertBox=$("alert");
-function note(message=""){ alertBox.hidden=!message; alertBox.textContent=message;if(message)$("loading").hidden=true; }
+const startup=typeof blueprintStart!=="undefined"?blueprintStart:null;
+function note(message=""){ alertBox.hidden=!message; alertBox.textContent=message;if(message&&!startup?.failed())$("loading").hidden=true; }
 window.addEventListener("error", e=>note(e.message || "Could not initialize the viewer."));
 const engine=new B.Engine(canvas,true,{stencil:true},true);
 const scene=new B.Scene(engine);
@@ -380,7 +381,8 @@ async function load(data){
     if(navigating||!follow)return;
     if(surfaces)action=data.meshPatch?"Geometry updated":surfaces.length?"Finishes updated":"Transforms updated";
     else{
-        const staged=await B.SceneLoader.LoadAssetContainerAsync("./",data.file,scene,undefined,".glb");
+        const source=startup&&first?await startup.take(data):data.file;
+        const staged=await B.SceneLoader.LoadAssetContainerAsync("./",source,scene,undefined,".glb");
         if(navigating || !follow){staged.dispose();return;}
         if(!staged.meshes.some(m=>m.getTotalVertices()>0)){staged.dispose();throw Error("Empty scene.");}
         library.clear();
@@ -413,11 +415,11 @@ async function load(data){
     if(first&&data.showcase==="blueprint"&&data.bakedLight){
         // The second UV set arrives after the GLB. Don't reveal half-compiled
         // walls during that material change. Live lighting remains a fallback.
-        $("loading").textContent="Preparing lighting…";
+        ($("launchText")||$("loading")).textContent="Preparing lighting…";
         let stable=0;
         const reveal=()=>{
             clearTimeout(timeout);scene.onAfterRenderObservable.remove(observer);
-            if(current===data)$("loading").hidden=true;
+            if(current===data&&!startup?.failed())$("loading").hidden=true;
         };
         const timeout=setTimeout(reveal,12000);
         const observer=scene.onAfterRenderObservable.add(()=>{
@@ -437,6 +439,7 @@ async function read(name){
 }
 let polling=false;
 function deferPoll(){
+    if(startup?.failed())return true;
     if(library.dragging()||sceneObjects.dragging()||document.body.classList.contains("mapping")||renderTools.saving())return true;
     if(follow&&current&&!current.static&&inspection.hasDraft()){
         $("sync").textContent="Finish measurement to sync";
@@ -452,7 +455,7 @@ async function poll(){
     try{
         const [data,status]=await Promise.all([read("model.json"),read("status.json")]);
         if(deferPoll())return;
-        if(!current)$("loading").textContent="Opening "+data.title+"…";
+        if(!current&&!startup)$("loading").textContent="Opening "+data.title+"…";
         if(data.hash!==current?.hash||data.revision!==current?.revision){
             busy=true;
             try{await load(data);}finally{busy=false;}
@@ -464,7 +467,9 @@ async function poll(){
         if(!follow||navigating)return;
         $("sync").textContent=data.static?"Snapshot":status.error?"Check export":"Watching folder";
         note(status.error||"");
-    }catch(e){$("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
+    }catch(e){
+        if(startup){$("sync").textContent="Offline";startup.fail("Could not open Blueprint. "+String(e.message).slice(0,180));return;}
+        $("sync").textContent="Retrying…";note("Preview unavailable. "+e.message.slice(0,180));}
     finally{polling=false;}
 }
 function resizeViewer(){if(!renderTools.saving()&&!film.fixed()&&(!navigating||document.body.classList.contains('phone')))engine.resize();}

@@ -35,6 +35,44 @@ vec3 mlRoomCoord(vec3 p){
     vec3 endpoint=min(vec3(47.,23.,67.),floor(p)+step(cut,254.*fract(p)));
     return mix(endpoint,p,step(vec3(254.5),cut));
 }
+// A diagonal cannot be represented by one bilinear lookup. Discard the
+// corners across the partition, then renormalize the surviving bilinear
+// weights. Two hardware-filtered row samples suffice even at grazing angles.
+struct MLFootprint {vec2 first;vec2 second;float blend;};
+MLFootprint mlFootprint(vec3 p,vec3 q,int layer){
+    ivec2 cell=min(ivec2(floor(p.xz)),ivec2(46,66));
+    int row=68*layer;
+    vec3 plane=texelFetch(mlDiffuse,ivec2(192+cell.x,row+cell.y),0).rgb*255.;
+    vec2 regular=(q.xz+vec2(.5,.5+float(row)))/vec2(240.,1632.);
+    if(plane.r<.5)return MLFootprint(regular,regular,0.);
+    vec2 n=(plane.xy-128.)/127.;
+    float d=(plane.z-128.)/160.+.5*(n.x+n.y);
+    vec2 f=p.xz-vec2(cell);
+    vec4 side=step(vec4(d),vec4(0.,n.x,n.y,n.x+n.y));
+    vec4 same=1.-abs(side-step(d,dot(n,f)));
+    vec4 w=same*vec4(1.-f.x,f.x,1.-f.x,f.x)*vec4(1.-f.y,1.-f.y,f.y,f.y);
+    float a=w.x+w.y,b=w.z+w.w;
+    if(a+b<.00001)return MLFootprint(regular,regular,0.);
+    vec2 base=vec2(cell)+vec2(.5,float(row)+.5);
+    vec2 size=vec2(240.,1632.);
+    return MLFootprint((base+vec2(w.y/max(a,.00001),0.))/size,
+                       (base+vec2(w.w/max(b,.00001),1.))/size,b/(a+b));
+}
+vec3 mlRead(MLFootprint f,float strip){
+    vec2 offset=vec2(strip/5.,0.);
+    if(f.blend>=1.)return textureLod(mlDiffuse,f.second+offset,0.).rgb;
+    vec3 first=textureLod(mlDiffuse,f.first+offset,0.).rgb;
+    if(f.blend<=0.)return first;
+    return mix(first,textureLod(mlDiffuse,f.second+offset,0.).rgb,f.blend);
+}
+// Unpolarized dielectric slab, air on both sides. Sum internal returns
+// separately for each polarization before averaging.
+float mlSheet(float cosine,float eta){
+    float c=clamp(cosine,0.,1.);
+    float b=sqrt(max(0.,1.-(1.-c*c)/(eta*eta)));
+    float s=(c-eta*b)/(c+eta*b),p=(eta*c-b)/(eta*c+b);
+    return s*s/(1.+s*s)+p*p/(1.+p*p);
+}
 float mlHash(vec2 cell){
     vec3 p=fract(cell.xyx*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -213,8 +251,7 @@ if(mlBounce.x>0.5){
     // to change the apparent coverage of our thin alpha-blended panes.
     if(mlBounce.z>.5){
         vec3 eyeDir=normalize(vEyePosition.xyz-p);
-        float edge=1.-clamp(abs(dot(normalW,eyeDir)),0.,1.);
-        float fresnel=mlOptics.x+(1.-mlOptics.x)*pow(edge,5.);
+        float fresnel=mlSheet(abs(dot(normalW,eyeDir)),mlSlab.w);
         float haze=mlBounce.z<1.5 ? indoors*(1.-night) : 0.;
         if(mlBounce.z<1.5 && bath>.1)haze*=1.+.5*bath;
         // Alpha blending also attenuates the reflected light. Replace the
@@ -222,7 +259,7 @@ if(mlBounce.x>0.5){
         // the thin pane's reflectance. Limit the gain near the horizon.
         #ifdef REFLECTION
         if(mlOptics.z>.5){
-            float reflectance=fresnel*1.5/(1.+fresnel);
+            float reflectance=fresnel;
             vec3 image=reflectionOut.environmentRadiance.rgb;
             finalColor.rgb=max(vec3(0.),finalColor.rgb-finalRadianceScaled);
             finalColor.rgb+=image*min(1.7,reflectance/max(.09,finalColor.a))*(1.-.45*haze);
@@ -230,11 +267,11 @@ if(mlBounce.x>0.5){
         #endif
         // Keep the lower panes clear along the kitchen garden sightline.
         float clearView=bay*(1.-smoothstep(1.42,2.04,p.y));
-        haze*=1.-.74*clearView;
+        haze*=(1.-.74*clearView)*(1.-fresnel);
         finalColor.rgb+=vec3(2.56,2.34,2.07)*haze;
         if(mlIndirect>0.)finalColor.rgb+=vec3(5.2,4.2,3.1)*haze*min(mlIndirect,1.);
         finalColor.a=mix(finalColor.a,.22,haze)*(1.-.42*clearView*indoors*(1.-night));
-        finalColor.a+=fresnel*(1.-finalColor.a)*.72;
+        finalColor.a+=fresnel*(1.-finalColor.a)*.94;
         // The main bath window lies opposite the shower. The screen
         // reflects its aperture even when the window is off camera.
         if(mlBounce.z>1.5 && bath>.25){
@@ -396,13 +433,13 @@ if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
         smoothstep(-.14,.06,at.y)*(1.-smoothstep(5.8,6.,at.y));
     if(inner>0.){
         vec3 coord=clamp(vec3(at.x+6.,at.y,3.-at.z)*4.-.5,vec3(0.),vec3(47.,23.,67.));
-        coord=mlRoomCoord(coord);
-        float base=min(22.,floor(coord.y));
-        vec2 here=vec2((coord.x+.5)/192.,(coord.z+.5+base*68.)/1632.);
-        vec2 up=vec2(0.,1./24.);
-        vec3 flux=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
-        here.x+=.25;
-        vec3 moment=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base)*2.-1.;
+        vec3 q=mlRoomCoord(coord);
+        float base=min(22.,floor(q.y));
+        MLFootprint lo=mlFootprint(coord,q,int(base));
+        MLFootprint hi=mlFootprint(coord,q,int(base)+1);
+        float blend=q.y-base;
+        vec3 flux=mix(mlRead(lo,0.),mlRead(hi,0.),blend);
+        vec3 moment=mix(mlRead(lo,1.),mlRead(hi,1.),blend)*2.-1.;
         float oriented=clamp(1.+1.24*dot(normalW,moment),.25,2.1);
         vec3 diffuseGI=2.*flux*flux*oriented;
         // Compress the brightest probes around window reveals. Use a
@@ -419,8 +456,7 @@ if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
         finalColor.rgb+=albedo*energy*mlIndirect*inner;
         // Third strip stores signed square roots of the incoming area-light
         // vector. Project onto the receiving normal, then apply diffuse BRDF.
-        here.x+=.25;
-        vec3 rays=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
+        vec3 rays=mix(mlRead(lo,2.),mlRead(hi,2.),blend);
         rays=(255.*rays-128.)/127.;
         vec3 incident=32.*rays*abs(rays);
         float irradiance=max(0.,dot(incident,normalW));
@@ -467,8 +503,7 @@ if(mlSlab.z>0.){
     vec3 behind=textureLod(mlBehind,uv,0.).rgb;
     // Absorption in a thin sheet is subtle at normal incidence.
     vec3 tint=exp(-vec3(4.2,1.15,1.7)*depth);
-    float f=mlOptics.x+(1.-mlOptics.x)*pow(1.-cosine,5.);
-    float reflectance=2.*f/(1.+f);
+    float reflectance=mlSheet(cosine,mlSlab.w);
     float cover=clamp(reflectance+.55*finalColor.a,.04,.96);
     vec3 through=behind*tint;
     if(mlBounce.z<1.5){
@@ -491,6 +526,13 @@ if(mlSlab.z>0.){
     }
     finalColor.rgb=mix(through,finalColor.rgb,cover);
     finalColor.a=.84;
+    // The same camera projection is used for the mirror and the main
+    // image. Only coplanar pixels may use this reflection.
+    if(abs(dot(mlPanePlane.xyz,normalW))>.985&&abs(dot(vec4(vPositionW,1.),mlPanePlane))<.014){
+        vec3 reflected=textureLod(mlDiffuse,gl_FragCoord.xy*mlSlab.xy,.45).rgb;
+        finalColor.rgb=mix(through,reflected,reflectance);
+        finalColor.a=.9+.1*reflectance;
+    }
 }
 #endif
 `;
@@ -502,8 +544,8 @@ if(mlSlab.z>0.){
         getClassName(){return "HouseLight";}
         getUniforms(){
             return {ubo:[{name:"mlBounce",size:4,type:"vec4"},{name:"mlOptics",size:4,type:"vec4"},
-                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"},{name:"mlIndirect",size:1,type:"float"},{name:"mlFinish",size:1,type:"float"},{name:"mlSlab",size:4,type:"vec4"},{name:"mlSample",size:1,type:"float"},{name:"mlArea",size:1,type:"float"}],
-                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\nuniform float mlArea;\nuniform float mlSample;\nuniform vec4 mlSlab;\nuniform float mlFinish;\nuniform float mlIndirect;\n#endif\n"};
+                {name:"mlSun",size:4,type:"vec4"},{name:"mlPlant",size:1,type:"float"},{name:"mlIndirect",size:1,type:"float"},{name:"mlFinish",size:1,type:"float"},{name:"mlPanePlane",size:4,type:"vec4"},{name:"mlSlab",size:4,type:"vec4"},{name:"mlSample",size:1,type:"float"},{name:"mlArea",size:1,type:"float"}],
+                fragment:"#ifndef UNIFORMBUFFERS\nuniform vec4 mlBounce;\nuniform vec4 mlOptics;\nuniform vec4 mlSun;\nuniform float mlPlant;\nuniform float mlArea;\nuniform float mlSample;\nuniform vec4 mlPanePlane;\nuniform vec4 mlSlab;\nuniform float mlFinish;\nuniform float mlIndirect;\n#endif\n"};
         }
         getSamplers(samplers){samplers.push("mlVolume","mlDiffuse","mlBehind");}
         bindForSubMesh(buffer){
@@ -517,6 +559,8 @@ if(mlSlab.z>0.){
             const ior=this._material.indexOfRefraction||1.5;
             const captured=["MaxLink room","Blueprint live room"].includes(this._material.reflectionTexture?.name);
             const plate=glass&&optics.plate(),polished=optics.polish(name);
+            const pane=plate&&optics.pane(),plane=pane?.mirrorPlane;
+            buffer.updateFloat4("mlPanePlane",plane?.normal.x||0,plane?.normal.y||0,plane?.normal.z||0,plane?.d||0);
             buffer.updateFloat("mlSample",polished?.frames||0);
             buffer.updateFloat4("mlSlab",1/engine.getRenderWidth(),1/engine.getRenderHeight(),
                 plate?(glass===2 ? .010 : .006):polished?-polished.type:0,
@@ -537,7 +581,7 @@ if(mlSlab.z>0.){
                 name==="Hearth brick"||name==="Fireplace clay"||name==="brick_wall_001"?1:0);
             if(map){
                 buffer.setTexture("mlVolume",map);
-                buffer.setTexture("mlDiffuse",indirect.texture()||map);
+                buffer.setTexture("mlDiffuse",pane||indirect.texture()||map);
             }
         }
         getCustomCode(kind){

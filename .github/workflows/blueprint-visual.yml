@@ -43,4 +43,6 @@ jobs:
           trap 'kill "$server"' EXIT
           url=http://127.0.0.1:8977/blueprint/tour/
           curl --fail --retry 5 --retry-connrefused --silent "$url" -o /dev/null
+          node tests/startup.cjs "$url"
+          node tests/lighting-boundaries.cjs
           npm run test:blueprint-visual -- "$url"

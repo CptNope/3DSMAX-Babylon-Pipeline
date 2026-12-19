@@ -6,6 +6,7 @@ const optics=(()=>{
  const finishes=new Set(["Maple boards","wooden_floor_02","Warm quartz","marble_01",
   "Brushed steel refrigerator","Steel gas range","Azure SUV","Cabin glass","Privacy glass","Polished nickel"]);
  const glass=m=>["Window glass","Review glass","Shower screen"].includes(m.name);
+ let paneMirror,paneChecked=false,paneReady=false;
  let mirror,plane,matched=false,mirrorReady=false;
  let cube,plate,taa,owner,revision=0,failed=false,frames=0,stable=0;
  let view="",lighting="",count=0,dirty=true,plateReady=false,captures=0;
@@ -62,6 +63,43 @@ const optics=(()=>{
   mirror.resetRefreshCounter();
   return true;
  }
+ function clearPane(){
+  if(paneMirror){detach(paneMirror);paneMirror.dispose();paneMirror=null;}
+  paneChecked=paneReady=false;
+ }
+ // Joinery batches several windows into one mesh. Pick actual triangles,
+ // preferring the centre of the frame, and capture only one flat sheet.
+ function reflectPane(cam,w,h){
+  paneChecked=true;
+  const scale=engine.getHardwareScalingLevel();
+  for(const [x,y] of [[.5,.5],[.3,.46],[.7,.46],[.5,.28],[.5,.72],[.17,.4],[.83,.4]]){
+   const ray=scene.createPickingRay(x*w*scale,y*h*scale,B.Matrix.IdentityReadOnly,cam);
+   ray.length=9;
+   const hit=scene.pickWithRay(ray,m=>m.isEnabled()&&m.isVisible&&m.material&&
+    (glass(m.material)||m.checkCollisions&&m.material.alpha===1));
+   if(!hit?.hit||!glass(hit.pickedMesh.material))continue;
+   const n=hit.getNormal(true,false),point=hit.pickedPoint;
+   if(!n||Math.abs(n.y)>.25||Math.abs(V.Dot(n,ray.direction))<.05)continue;
+   if(V.Dot(n,ray.direction)<0)n.scaleInPlace(-1);
+   if(!paneMirror){
+    const ratio=Math.min(.85,1024/Math.max(w,h));
+    paneMirror=new B.MirrorTexture("Blueprint pane reflection",
+     {width:Math.round(w*ratio),height:Math.round(h*ratio)},scene,true,0,B.Texture.TRILINEAR_SAMPLINGMODE);
+    paneMirror.wrapU=paneMirror.wrapV=B.Texture.CLAMP_ADDRESSMODE;
+    paneMirror.refreshRate=0;scene.customRenderTargets.push(paneMirror);
+   }
+   paneMirror.mirrorPlane=B.Plane.FromPositionAndNormal(point,n);
+   paneMirror.renderList=scene.meshes.filter(opaque);
+   paneMirror.onAfterUnbindObservable.addOnce(()=>{paneReady=true;});
+   paneMirror.resetRefreshCounter();
+   return true;
+  }
+  return false;
+ }
+ function opaque(m){
+  return m.isEnabled()&&m.isVisible&&m.getTotalVertices()>0&&m.material?.alpha===1&&
+   !glass(m.material)&&!m.material.subSurface?.isRefractionEnabled&&m.name!=="Vanity reflection";
+ }
  function clearPlate(){
   if(plate){detach(plate);plate.dispose();plate=null;}
   plateReady=false;
@@ -74,7 +112,7 @@ const optics=(()=>{
   frames=0;
  }
  function release(){
-  clearHistory();clearPlate();clearRoom();clearMirror();
+  clearHistory();clearPlate();clearRoom();clearMirror();clearPane();
   owner=null;view="";stable=0;done=true;
  }
  // Compare actual transforms and material factors, including edits made by
@@ -135,8 +173,7 @@ const optics=(()=>{
     {width:Math.round(width*f),height:Math.round(height*f)},scene,false,true,0,false,B.Texture.BILINEAR_SAMPLINGMODE);
    plate.wrapU=plate.wrapV=B.Texture.CLAMP_ADDRESSMODE;
    plate.refreshRate=0;
-   plate.renderListPredicate=m=>m.isEnabled()&&m.isVisible&&m.getTotalVertices()>0&&
-    m.material?.alpha===1&&!glass(m.material)&&!m.material.subSurface?.isRefractionEnabled&&m.name!=="Vanity reflection";
+   plate.renderListPredicate=opaque;
    scene.customRenderTargets.push(plate);
   }
   plate.onAfterUnbindObservable.addOnce(()=>{plateReady=true;});
@@ -165,13 +202,14 @@ const optics=(()=>{
   }
   if(plate&&(!panes||plate.cameraWidth!==w||plate.cameraHeight!==h))clearPlate();
   if(!room)clearRoom();
+  if(paneMirror&&(!room||!panes||w!==lastWidth||h!==lastHeight))clearPane();
   if(mirror&&(!room||w!==lastWidth||h!==lastHeight))clearMirror();
   lastWidth=w;lastHeight=h;
   const edit=changed()||lighting!==light;
   if(edit||cube&&V.DistanceSquared(eye,cube.position)>.36)dirty=true;
   const waiting=renderTools.reduced()||!indirect.settled()||$("bakedLight")?.textContent.startsWith("Loading");
   if(edit||lens!==view||waiting||panes!==lastPanes){
-   lastPanes=panes;lighting=light;view=lens;frames=0;stable=0;plateReady=false;done=false;matched=mirrorReady=false;
+   lastPanes=panes;lighting=light;view=lens;frames=0;stable=0;plateReady=false;done=false;matched=mirrorReady=paneChecked=paneReady=false;
   }
   if(taa)taa.factor=1;
   if(waiting||stable++<2){
@@ -183,6 +221,7 @@ const optics=(()=>{
    reflect(eye);plateReady=false;frames=0;done=false;status("Updating reflections");return;
   }
   if(room&&!matched&&polished(cam,w,h)){status("Reflecting surfaces");return;}
+  if(room&&panes&&!paneChecked&&reflectPane(cam,w,h)){status("Reflecting glass");return;}
   if(panes&&!plateReady){
    transmit(w,h);plate.cameraWidth=w;plate.cameraHeight=h;
    status("Updating glass");return;
@@ -228,6 +267,7 @@ const optics=(()=>{
  }
  return {install,invalidate:()=>{revision++;},roomStatus:()=>roomLabel||"Pause for live reflections",
   polish:name=>mirrorReady&&plane?.name===name&&!scene.clipPlane?{...plane,mirror,frames}:null,
+  pane:()=>paneReady&&!scene.clipPlane?paneMirror:null,
   plate:()=>plateReady&&!scene.clipPlane?plate:null,settled:()=>!renderTools.cinematic()||failed||done,
-  state:()=>({frames,captures,receivers:receivers.size,plane:mirrorReady?plane.name:null,plateReady,failed})};
+  state:()=>({frames,pane:paneReady?paneMirror.mirrorPlane.asArray():null,captures,receivers:receivers.size,plane:mirrorReady?plane.name:null,plateReady,failed})};
 })();

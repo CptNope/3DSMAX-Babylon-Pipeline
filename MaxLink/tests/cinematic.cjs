@@ -63,7 +63,7 @@ const sharp=require("sharp");
     });
     assert(await page.evaluate(()=>{
      const context=indirect.texture().getContext();
-     if(context.canvas.width!==192)return false;
+     if(context.canvas.width!==240)return false;
      const cuts=context.getImageData(144,0,48,1632).data;
      return [0,1,2].every(axis=>cuts.some((v,i)=>i%4===axis&&v<255));
     }),"The live atlas needs wall crossings on all three axes");

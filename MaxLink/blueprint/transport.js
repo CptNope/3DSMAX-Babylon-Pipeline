@@ -26,6 +26,34 @@ function raster(ax,ay,az,bx,by,bz,cx,cy,cz,w,h,write){
  }
 }
 
+// A vertical partition crossing a horizontal grid square splits its four
+// probes into two sets. Preserve the plane instead of snapping to grid axes.
+// Atlas +z points north (world -Z). Store a signed normal and the plane's
+// displacement from the square centre in units of one 25 cm link.
+function partition(i,x,z,boundary,surfaces,planes,j){
+ const edges=[6*i,6*(i-48),6*i+5,6*(i+1)+5];
+ const hits=[];
+ for(const edge of edges){
+  const s=surfaces[boundary[edge]];
+  if(!s||Math.abs(s.n[1])>.03||Math.min(Math.abs(s.n[0]),Math.abs(s.n[2]))<.015)continue;
+  const sign=s.n[0]<0?-1:1;
+  const u=s.n[0]*sign,v=-s.n[2]*sign;
+  const a=(s.point[0]-lower[0])*4-x-1,b=z-(s.point[2]-lower[2])*4;
+  const offset=u*a+v*b;
+  for(const h of hits){
+   // Do not extend an isolated jamb edge across an open doorway. Average
+   // opposite skins of a thin wall when links enter it from different sides.
+   if(u*h.u+v*h.v<.999||Math.abs(offset-h.offset)>.45||
+      Math.abs(a-h.a)+Math.abs(b-h.b)<.002)continue;
+   planes[j]=Math.round(128+127*u);
+   planes[j+1]=Math.round(128+127*v);
+   planes[j+2]=Math.round(128+80*(offset+h.offset));
+   return;
+  }
+  hits.push({a,b,u,v,offset});
+ }
+}
+
 function prepare(meshes,lights){
  const boundary=new Int32Array(count*6),distance=new Float32Array(boundary.length).fill(Infinity);
  const triangles=[],surfaces=[null];
@@ -45,7 +73,7 @@ function prepare(meshes,lights){
    const normal=[nx/len,ny/len,nz/len];
    for(const k of [a,b,c])triangles.push(points[k],points[k+1],points[k+2]);
    for(let axis=0;axis<3;axis++){
-    if(Math.abs(normal[axis])<.02)continue;
+    if(Math.abs(normal[axis])<.0001)continue;
     const u=(axis+1)%3,v=(axis+2)%3;
     const at=(j,k)=>(points[j+k]-lower[k])*4-.5;
     raster(at(a,u),at(a,v),at(a,axis),at(b,u),at(b,v),at(b,axis),at(c,u),at(c,v),at(c,axis),
@@ -102,7 +130,7 @@ function prepare(meshes,lights){
  // when multiplying by each sample's area A/N. Keep the vector integral
  // for the receiving normal in the shader and scalar flux for bounce.
  const lamps=new Float32Array(count),field=new Float32Array(count*3);
- const disk=new Uint8ClampedArray(count*4),cuts=new Uint8ClampedArray(count*4),N=12;
+ const disk=new Uint8ClampedArray(count*4),cuts=new Uint8ClampedArray(count*4),planes=new Uint8ClampedArray(count*4),N=12;
  for(const [[east,north,height],watts,radius=.18] of lights){
   const origin=[east,height,-north].map((x,k)=>(x-lower[k])*4);
   const end=origin.map(Math.floor);
@@ -150,9 +178,11 @@ function prepare(meshes,lights){
    const slot=6*i+(axis===2?5:axis*2);
    cuts[j+axis]=boundary[slot]?Math.round(254*clamp(distance[slot],0,1)):255;
   }
-  cuts[j+3]=255;
+  cuts[j+3]=planes[j+3]=255;
+  const x=i%48,z=Math.floor(i/48)%68;
+  if(x<47&&z>0)partition(i,x,z,boundary,surfaces,planes,j);
  }
- return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky,disk,cuts};
+ return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky,disk,cuts,planes};
 }
 
 // Rebuild a small depth image facing the current sun. This pass is separate
@@ -243,5 +273,5 @@ if(typeof module!=="undefined")module.exports={prepare,solve};
 else self.onmessage=({data})=>{
  if(data.meshes)cache=prepare(data.meshes,data.lights);
  const pixels=solve(cache,data);
- self.postMessage({id:data.id,pixels,disk:cache.disk,cuts:cache.cuts},[pixels.buffer]);
+ self.postMessage({id:data.id,pixels,disk:cache.disk,cuts:cache.cuts,planes:cache.planes},[pixels.buffer]);
 };

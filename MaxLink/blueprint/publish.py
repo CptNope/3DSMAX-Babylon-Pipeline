@@ -72,7 +72,7 @@ def publish_blueprint(root, runtime, vendor):
         shutil.copyfile(root / "vendor" / name, tour / "vendor" / name)
     for name in runtime:
         shutil.copyfile(root / name, tour / name)
-    for name in ("model.json", "house.js", "openings.js", "landscape.js", "interior.js", "radiance.js", "indirect.js", "camera.js", "optics.js", "transport.js", "fixtures.json", "light.png", "evening.webp", "light-uv.bin"):
+    for name in ("model.json", "startup.js", "house.js", "openings.js", "landscape.js", "interior.js", "radiance.js", "indirect.js", "camera.js", "optics.js", "transport.js", "fixtures.json", "light.png", "evening.webp", "light-uv.bin"):
         shutil.copyfile(source(name), tour / name)
     shutil.copyfile(HERE.parent / "lightmaps" / "baked-light.js", tour / "baked-light.js")
     (tour / "status.json").write_text("{}", encoding="utf8")
@@ -142,6 +142,14 @@ def publish_blueprint(root, runtime, vendor):
         path.write_text(text, encoding="utf8")
 
     customize("index.html", [
+        ('<div id="loading" role="status">Loading 3D viewer…</div>',
+         '<div id="loading" role="status"><span id="launchText">Downloading Blueprint…</span>'
+         '<progress id="launchProgress" aria-label="Model download"></progress>'
+         '<div id="launchActions"><button id="launchRetry" hidden>Retry</button>'
+         '<a id="launchLight" href="#render=review">Use lighter graphics</a>'
+         '<span id="launchMode" hidden>Lighter graphics selected</span>'
+         '<a href="../../overview/tour.mp4" target="_blank" rel="noopener">Watch video</a></div></div>'
+         '<script src="startup.js"></script>'),
         ('<script defer src="viewer.js">', '<script defer src="camera.js"></script><script defer src="optics.js"></script><script defer src="indirect.js"></script><script defer src="radiance.js"></script><script defer src="viewer.js">'),
         ('<small id="renderSource">', source("camera.html").read_text(encoding="utf8")+'<small id="renderSource">'),
         ("MaxLink / Scene review", "Blueprint House | MaxLink"),
@@ -231,6 +239,13 @@ body:not(.presenting) #workLink{margin-right:0}
 #bouncePanel input[type=range]{flex:1;min-width:38px;width:auto}
 #bouncePanel output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
 body.presenting #view:focus{outline:none}
+#loading{z-index:20;text-align:center;padding:20px;color:#244545}
+#launchText{max-width:30em;overflow-wrap:anywhere}
+#launchProgress{width:min(280px,70vw);height:8px;accent-color:var(--teal)}
+#launchActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;align-items:center;font-size:14px}
+#launchActions a{color:#095e5d;text-decoration:underline;text-underline-offset:3px;padding:10px 0}
+#launchRetry{background:#095e5d;color:white;padding:8px 16px}
+#loading:has(#launchRetry:not([hidden]))::before{display:none}
 @media(max-width:550px){body.presenting #firmLabel{display:none}#workLink{margin-right:auto}}
 """)
     subprocess.run(["node", str(HERE / "furnish.mjs"), str(tour)], check=True)
@@ -242,6 +257,7 @@ body.presenting #view:focus{outline:none}
             enriched["bakedLight"]["hash"] != enriched["hash"] or
             any("uri" in item for key in ("buffers", "images") for item in doc.get(key, []))):
         raise ValueError("Invalid furnished model")
+    customize("startup.js", [("MODEL_REVISION", enriched["hash"][:16])])
     enriched["audit"] = {"layers": review_layers(doc, enriched["objects"])}
     (tour / "model.json").write_text(json.dumps(enriched, ensure_ascii=False), encoding="utf8")
     library = output / "library"
