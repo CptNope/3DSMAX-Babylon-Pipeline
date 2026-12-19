@@ -3,11 +3,15 @@
 (()=>{
     const currentVersion=1;
     async function bytes(file,expected){
-        const response=await fetch(file,{cache:"no-cache"});
-        if(!response.ok)throw Error("Lightmap unavailable");
-        const data=await response.arrayBuffer();
-        if(data.byteLength!==expected)throw Error("Incorrect lightmap length");
-        return data;
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),40000);
+        try{
+            const response=await fetch(file,{cache:"no-cache",signal:controller.signal});
+            if(!response.ok)throw Error("Lightmap unavailable");
+            const data=await response.arrayBuffer();
+            if(data.byteLength!==expected)throw Error("Incorrect lightmap length");
+            return data;
+        }finally{clearTimeout(timer);}
     }
     async function load(owner,model){
         const info=model.bakedLight;
@@ -124,6 +128,8 @@
     const obs=scene.onBeforeRenderObservable.add(()=>{
         if(!active||!current||busy)return;
         scene.onBeforeRenderObservable.remove(obs);
-        load(active,current).catch(e=>console.warn("Using live light only.",e.message));
+        attachingBake=true;
+        load(active,current).catch(e=>console.warn("Using live light only.",e.message))
+            .finally(()=>{attachingBake=false;});
     });
 })();

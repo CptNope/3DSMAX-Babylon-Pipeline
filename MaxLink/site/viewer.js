@@ -371,6 +371,8 @@ async function tryPatch(data){
     }
     return surfaces;
 }
+// The lighting attachment can pause drawing while its initial maps download.
+let attachingBake=false;
 async function load(data){
     if(!/^(?:[0-9a-f]{64}|scene)\.glb$/.test(data.file))throw Error("Invalid scene reference.");
     const first=!current || projectKey(data)!==projectKey(current);
@@ -418,13 +420,15 @@ async function load(data){
         ($("launchText")||$("loading")).textContent="Preparing lighting…";
         let stable=0;
         const reveal=()=>{
-            clearTimeout(timeout);scene.onAfterRenderObservable.remove(observer);
+            scene.onAfterRenderObservable.remove(observer);
             if(current===data&&!startup?.failed())$("loading").hidden=true;
         };
-        const timeout=setTimeout(reveal,12000);
         const observer=scene.onAfterRenderObservable.add(()=>{
             if(current!==data){reveal();return;}
-            if($("bakedLight")&&scene.isReady())stable++;
+            // A wall-clock deadline can expire while the browser is still
+            // compiling the replacement shaders. Wait for consecutive frames
+            // after the attachment succeeds or falls back to live lighting.
+            stable=!attachingBake&&scene.isReady()?stable+1:0;
             if(stable>=3)reveal();
         });
     }else $("loading").hidden=true;
@@ -475,7 +479,12 @@ async function poll(){
 function resizeViewer(){if(!renderTools.saving()&&!film.fixed()&&(!navigating||document.body.classList.contains('phone')))engine.resize();}
 window.addEventListener("resize",resizeViewer);
 new ResizeObserver(resizeViewer).observe(canvas);
-engine.runRenderLoop(()=>{presentation.tick();film.tick();window.updateImmersive?.();scene.render();});
+engine.runRenderLoop(()=>{
+    // During initial load avoid compiling a full unlit frame on every tick
+    // while waiting for the second UV set. Never pause a live scene or XR.
+    if(startup&&attachingBake&&!navigating&&!$("loading").hidden)return;
+    presentation.tick();film.tick();window.updateImmersive?.();scene.render();
+});
 library.init();
 presentation.init();
 inspection.init();

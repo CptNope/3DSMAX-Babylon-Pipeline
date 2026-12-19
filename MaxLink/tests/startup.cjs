@@ -18,10 +18,20 @@ const {chromium}=require("playwright-core"),assert=require("node:assert/strict")
   await p.click("#launchLight");
   await p.locator("#launchMode").waitFor();
   assert.match(p.url(),/view=2/);
+  let sendLight;
+  const lamp=new Promise(resolve=>sendLight=resolve);
+  const requested=p.waitForRequest('**/light.png');
+  await p.route("**/light.png",async route=>{await lamp;await route.continue();});
   release();
+  await requested;
+  // Keep the lightmap pending beyond the previous unconditional reveal.
+  await p.waitForTimeout(12500);
+  assert(await p.locator("#loading").isVisible(),"Revealed unfinished walls");
+  sendLight();
   await p.locator("#loading").waitFor({state:"hidden"});
   assert(await p.evaluate(()=>current?.objects&&!renderTools.studio()&&!$("shade").checked&&!$("room").checked));
+  assert(await p.locator("#bakedLight").count());
   assert.equal(requests,2);assert.deepEqual(errors,[]);
-  console.log("PASS interrupted download, retry, light mode and preserved view");
+  console.log("PASS interrupted download, retry, light mode, delayed lighting and preserved view");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
