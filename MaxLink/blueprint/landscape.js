@@ -93,7 +93,7 @@ const landscape=(()=>{
     // seamlessly. Reuse the density field when the lighting changes.
     function atmosphere(mat){
         const width=matchMedia("(pointer: coarse)").matches?1024:2048,height=width/2;
-        const tex=new B.DynamicTexture("Meadow sky",{width,height},scene,false);
+        const tex=new B.DynamicTexture("Meadow sky",{width,height},scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
         tex.wrapV=0;mat.albedoTexture=tex;skyMap=tex;
         const ctx=tex.getContext(),img=ctx.createImageData(width,height),data=img.data;
         const bands=new Float32Array(width*height/2),azimuth=new Float32Array(width);

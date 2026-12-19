@@ -128,6 +128,12 @@ const assert=require('node:assert/strict'),sharp=require('sharp');
      return valid&&!scene.reflectionProbes.includes(probe);
     }),'Camera changes must release the previous room');
     await captured();
+    // Crossing the living-room pane is shorter than a usual probe refresh.
+    await p.evaluate(()=>{walk.position.set(-2.76,1.55,.09);visual.invalidate();});
+    await captured();
+    await p.evaluate(()=>{walk.position.z=-.21;});
+    await p.waitForFunction(()=>scene.reflectionProbes.some(m=>Math.abs(m.position.z+.21)<.001));
+    await captured();
     await p.evaluate(()=>{
      $('room').checked=false;
      $('room').dispatchEvent(new Event('change'));

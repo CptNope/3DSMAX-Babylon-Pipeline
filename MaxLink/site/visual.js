@@ -52,22 +52,30 @@ const visual=(()=>{
     const receivers=new Map();
     const touch=matchMedia("(pointer: coarse)");
     const desktop=()=>engine.webGLVersion>=2&&!touch.matches&&current?.device!=="Quest";
-    let contactCamera=null,fullContact=false;
-    function contacts(on){
-        const camera=on?scene.activeCamera:null,full=on&&renderTools.cinematic();
-        if(contactCamera===camera&&fullContact===full)return;
-        if(contact){
-            for(const pass of aa)pass.dispose();
-            aa=[];contact.dispose(true);contact=null;
+    let contactCamera=null,fullContact=false,filtered=false;
+    function contacts(on,smooth=false){
+        const camera=on||smooth?scene.activeCamera:null,full=on&&renderTools.cinematic();
+        if(contactCamera===camera&&fullContact===full&&filtered===smooth&&!!contact===on)return;
+        for(const pass of aa)pass.dispose();
+        aa=[];contact?.dispose(true);contact=null;
+        contactCamera=camera;fullContact=full;filtered=smooth;
+        if(!on){
+            // Studio orbit and contact-off walkthroughs used to lose edge
+            // filtering. Keep multisampling on the first color pass too.
+            if(smooth){
+                const pass=new B.FxaaPostProcess("Walkthrough antialias",1,camera);
+                pass.samples=Math.min(4,engine.getCaps().maxMSAASamples||1);
+                aa.push(pass);
+            }
+            return;
         }
-        contactCamera=camera;fullContact=full;
-        if(!on)return;
         const cameras=[camera];
         contact=new B.SSAO2RenderingPipeline("MaxLink contact",scene,{ssaoRatio:full?1:.75,blurRatio:1},cameras,true);
         contact.radius=.25;contact.totalStrength=1.05;contact.base=.015;
         if(full){
             contact.radius=.18;contact.totalStrength=.58;contact.base=.012;
         }
+        if(smooth)contact.textureSamples=Math.min(2,engine.getCaps().maxMSAASamples||1);
         contact.samples=full?24:12;contact.bilateralSamples=full?12:8;contact.maxZ=full?28:11;
         aa=cameras.map(c=>new B.FxaaPostProcess("Contact antialias",1,c));
     }
@@ -111,6 +119,16 @@ const visual=(()=>{
     function invalidate(){
         releaseProbe();anchor=null;stableAt=0;failed=false;
     }
+    // A few centimetres through a thin window can change the room even
+    // when the usual probe travel threshold has not been reached.
+    function crossedSurface(from,to){
+        const delta=to.subtract(from),distance=delta.length();
+        if(distance<.01)return false;
+        return !!scene.pickWithRay(new B.Ray(from,delta.normalize(),distance),m=>
+            m.isEnabled()&&m.isVisible&&m.checkCollisions&&
+            (m.material?.alpha===1||m.material?.metadata?.gltf?.extras?.maxLinkGlass==="light"||
+             m.material===swatches.get("glass")),true)?.hit;
+    }
     function enhance(){
         const can=desktop(),moving=navigating||study.visible()||audit.running()||!$("toolOptions").hidden;
         const on=can&&!moving&&!scene.forceWireframe&&style()==="hdr"&&!!environment&&!!active&&!busy&&
@@ -120,7 +138,7 @@ const visual=(()=>{
         const wants=inside&&$("room").checked&&!live;
         let status="";
         try{
-            contacts(on&&(inside||renderTools.cinematic())&&$("contact").checked);
+            contacts(on&&(inside||renderTools.cinematic())&&$("contact").checked,on&&renderTools.studio()&&current.showcase==="blueprint");
             if(!wants){
                 if(probe||anchor)invalidate();
                 if(!can)status="Desktop effects paused on this device.";
@@ -129,19 +147,14 @@ const visual=(()=>{
             }else{
                 const eye=walk.position,now=performance.now();
                 if(probe&&V.DistanceSquared(probe.position,eye)>12.25)invalidate();
-                if(!anchor||V.DistanceSquared(anchor,eye)>.04){
+                if(!anchor||V.DistanceSquared(anchor,eye)>(renderTools.studio()?.0025:.04)){
                     anchor=eye.clone();stableAt=now;failed=false;
                 }
                 if(!failed&&now-stableAt>450&&!film.running()&&!presentation.running()&&scene.isReady()){
                     // Check once per pause, even for a short turn through a
                     // doorway. A wall between the eyes invalidates the cube.
                     stableAt=Infinity;
-                    if(probe&&renderTools.studio()){
-                        const delta=eye.subtract(probe.position),distance=delta.length();
-                        if(distance>.4&&scene.pickWithRay(new B.Ray(probe.position,delta.normalize(),distance-.05),
-                            m=>m.isEnabled()&&m.isVisible&&m.checkCollisions&&m.material?.alpha===1,true)?.hit)
-                            releaseProbe();
-                    }
+                    if(probe&&renderTools.studio()&&crossedSurface(probe.position,eye))releaseProbe();
                     if(!probe)failed=!captureRoom(eye);
                 }
                 status=probe?"Room captured. Move 3.5 m to update.":failed?"No eligible reflective surfaces.":"Pause walking to capture this room.";
@@ -362,5 +375,5 @@ const visual=(()=>{
         sun.intensity=Number($("sun").value);
         set(style());remember();
     }
-    return {init,set,loaded,restore,edges,write,restoreSettings,studio,invalidate,preset,illuminate,chooseLight};
+    return {init,set,loaded,restore,edges,write,restoreSettings,studio,invalidate,crossedSurface,preset,illuminate,chooseLight};
 })();

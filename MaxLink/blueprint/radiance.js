@@ -24,6 +24,17 @@ float mlDirectional=-1.;
 uniform sampler2D mlVolume;
 uniform sampler2D mlDiffuse;
 uniform sampler2D mlBehind;
+// Match the transport worker's open links when interpolating at a surface.
+// Keep the full trilinear filter in open air, including open doorways.
+vec3 mlRoomCoord(vec3 p){
+    ivec3 a=ivec3(floor(p)),b=ivec3(floor(p+.5));
+    vec3 cut=255.*vec3(
+        texelFetch(mlDiffuse,ivec2(144+a.x,68*b.y+b.z),0).r,
+        texelFetch(mlDiffuse,ivec2(144+b.x,68*a.y+b.z),0).g,
+        texelFetch(mlDiffuse,ivec2(144+b.x,68*b.y+a.z),0).b);
+    vec3 endpoint=min(vec3(47.,23.,67.),floor(p)+step(cut,254.*fract(p)));
+    return mix(endpoint,p,step(vec3(254.5),cut));
+}
 float mlHash(vec2 cell){
     vec3 p=fract(cell.xyx*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -37,12 +48,15 @@ float mlNoise(vec2 uv){
 }
 // Same longitude and latitude as the sky dome in house.js. Borrow the
 // transmission sampler on opaque exterior finishes only. Three taps soften
-// the cloud edge without a full-resolution mip chain or a second cube.
+// the cloud edge. Measure the ray footprint before longitude wrapping,
+// so the panorama seam does not select the coarsest mip.
 vec3 mlSky(vec3 ray,float spread){
     vec2 st=vec2(atan(ray.z,ray.x)*.15915494,.5+asin(clamp(ray.y,0.,1.))*.31830989);
     vec2 offset=vec2(.78,.43)*spread;
-    vec3 color=.5*textureLod(mlBehind,st,0.).rgb+
-        .25*(textureLod(mlBehind,st+offset,0.).rgb+textureLod(mlBehind,st-offset,0.).rgb);
+    float footprint=max(length(dFdx(ray)),length(dFdy(ray)));
+    float lod=max(0.,log2(max(1.,326.*footprint)));
+    vec3 color=.5*textureLod(mlBehind,st,lod).rgb+
+        .25*(textureLod(mlBehind,st+offset,lod).rgb+textureLod(mlBehind,st-offset,lod).rgb);
     return color*color;
 }
 float mlWeave(vec3 pos){
@@ -335,8 +349,10 @@ if(mlBounce.x>0.5){
             finalColor.rgb+=vec3(.016,.022,.009)*tip*(1.-night)*(1.-.68*tree);
         }else if(mlPlant<2.5){
             vec2 bark=vec2(mlLocal.x+mlLocal.z,mlLocal.y)*vec2(62.,3.);
-            float furrow=mlNoise(bark+mlNoise(bark*.28)*1.9);
-            finalColor.rgb*=.43+.77*furrow+.19*mlNoise(bark*4.);
+            vec2 groove=bark+mlNoise(bark*.28)*1.9;
+            float furrow=mix(mlNoise(groove),.5,smoothstep(.36,1.,length(fwidth(groove))));
+            float detail=mix(mlNoise(bark*4.),.5,smoothstep(.09,.25,length(fwidth(bark))));
+            finalColor.rgb*=.43+.77*furrow+.19*detail;
             finalColor.rgb*=.58+.42*smoothstep(-.77,-.27,p.y);
         }else{
             float lawnTone=mlNoise(p.xz*.56);
@@ -380,11 +396,12 @@ if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
         smoothstep(-.14,.06,at.y)*(1.-smoothstep(5.8,6.,at.y));
     if(inner>0.){
         vec3 coord=clamp(vec3(at.x+6.,at.y,3.-at.z)*4.-.5,vec3(0.),vec3(47.,23.,67.));
+        coord=mlRoomCoord(coord);
         float base=min(22.,floor(coord.y));
-        vec2 here=vec2((coord.x+.5)/144.,(coord.z+.5+base*68.)/1632.);
+        vec2 here=vec2((coord.x+.5)/192.,(coord.z+.5+base*68.)/1632.);
         vec2 up=vec2(0.,1./24.);
         vec3 flux=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
-        here.x+=1./3.;
+        here.x+=.25;
         vec3 moment=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base)*2.-1.;
         float oriented=clamp(1.+1.24*dot(normalW,moment),.25,2.1);
         vec3 diffuseGI=2.*flux*flux*oriented;
@@ -402,7 +419,7 @@ if((mlIndirect>0. || mlArea>0.) && mlBounce.z<.5 && mlPlant<.5){
         finalColor.rgb+=albedo*energy*mlIndirect*inner;
         // Third strip stores signed square roots of the incoming area-light
         // vector. Project onto the receiving normal, then apply diffuse BRDF.
-        here.x+=1./3.;
+        here.x+=.25;
         vec3 rays=mix(textureLod(mlDiffuse,here,0.).rgb,textureLod(mlDiffuse,here+up,0.).rgb,coord.y-base);
         rays=(255.*rays-128.)/127.;
         vec3 incident=32.*rays*abs(rays);

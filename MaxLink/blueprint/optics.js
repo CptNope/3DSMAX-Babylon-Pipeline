@@ -178,6 +178,7 @@ const optics=(()=>{
    status(renderTools.reduced()?"Waiting for full resolution":waiting?"Waiting for light":"Live view");return;
   }
   if(!done&&!frames&&!scene.isReady()){status("Preparing surfaces");return;}
+  if(room&&cube&&!dirty&&!matched&&visual.crossedSurface(cube.position,eye))dirty=true;
   if(room&&dirty){
    reflect(eye);plateReady=false;frames=0;done=false;status("Updating reflections");return;
   }

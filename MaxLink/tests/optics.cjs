@@ -76,6 +76,13 @@ const sharp=require("sharp");
   const native=await page.evaluate(()=>[engine.getRenderWidth(),engine.getRenderHeight()]);
   assert.deepEqual([meta.width,meta.height],native.map(n=>n*2));
   console.log("PASS 32-sample 2× still export",meta.width,meta.height);
+  // Check both sides of one window without changing named cameras.
+  await page.evaluate(()=>{$("refine").value="0";walk.position.set(-2.76,1.55,.09);});
+  const outside=await rest();
+  await page.evaluate(()=>{walk.position.z=-.21;});
+  const inside=await rest();
+  assert(inside.captures>outside.captures&&inside.plateReady,"Crossing a window must refresh the room");
+  assert(await page.evaluate(()=>scene.reflectionProbes.some(p=>Math.abs(p.position.z+.21)<.001)));
   await page.evaluate(()=>{$("room").click();$("refine").value="0";});
   const off=await rest();
   assert(!off.frames&&!off.receivers&&!off.plane);

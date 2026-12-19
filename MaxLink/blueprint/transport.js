@@ -102,7 +102,7 @@ function prepare(meshes,lights){
  // when multiplying by each sample's area A/N. Keep the vector integral
  // for the receiving normal in the shader and scalar flux for bounce.
  const lamps=new Float32Array(count),field=new Float32Array(count*3);
- const disk=new Uint8ClampedArray(count*4),N=12;
+ const disk=new Uint8ClampedArray(count*4),cuts=new Uint8ClampedArray(count*4),N=12;
  for(const [[east,north,height],watts,radius=.18] of lights){
   const origin=[east,height,-north].map((x,k)=>(x-lower[k])*4);
   const end=origin.map(Math.floor);
@@ -144,8 +144,15 @@ function prepare(meshes,lights){
    disk[j+c]=128+Math.sign(v)*127*Math.sqrt(Math.min(1,Math.abs(v)/32));
   }
   disk[j+3]=255;
+  // Encode where each forward atlas link meets a wall. Rows run north
+  // (-world Z). Values 0..254 are fractions of one link, 255 means clear.
+  for(let axis=0;axis<3;axis++){
+   const slot=6*i+(axis===2?5:axis*2);
+   cuts[j+axis]=boundary[slot]?Math.round(254*clamp(distance[slot],0,1)):255;
+  }
+  cuts[j+3]=255;
  }
- return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky,disk};
+ return {triangles:Float32Array.from(triangles),boundary,surfaces,links,lamps,sky,disk,cuts};
 }
 
 // Rebuild a small depth image facing the current sun. This pass is separate
@@ -236,5 +243,5 @@ if(typeof module!=="undefined")module.exports={prepare,solve};
 else self.onmessage=({data})=>{
  if(data.meshes)cache=prepare(data.meshes,data.lights);
  const pixels=solve(cache,data);
- self.postMessage({id:data.id,pixels,disk:cache.disk},[pixels.buffer]);
+ self.postMessage({id:data.id,pixels,disk:cache.disk,cuts:cache.cuts},[pixels.buffer]);
 };

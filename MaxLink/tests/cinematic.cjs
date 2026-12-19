@@ -8,7 +8,7 @@ const sharp=require("sharp");
   for(const touch of [false,true]){
    const page=await browser.newPage({viewport:{width:touch?390:1280,height:810},hasTouch:touch,reducedMotion:"reduce"});
    const errors=[],jobs=[];
-   page.on("request",r=>{if(/\/(transport\.js|fixtures\.json)$/.test(r.url()))jobs.push(r.url());});
+   page.on("request",r=>{if(/\/(transport\.js|fixtures\.json)$/.test(new URL(r.url()).pathname))jobs.push(r.url());});
    page.setDefaultTimeout(120000);
    page.on("pageerror",e=>errors.push(e.message));
    page.on("console",m=>{if(m.type()==="error")errors.push(m.text().slice(0,180));});
@@ -61,6 +61,12 @@ const sharp=require("sharp");
       sum+=pixels[4*(x+96*(z+68*y))]**2;
      return sum;
     });
+    assert(await page.evaluate(()=>{
+     const context=indirect.texture().getContext();
+     if(context.canvas.width!==192)return false;
+     const cuts=context.getImageData(144,0,48,1632).data;
+     return [0,1,2].every(axis=>cuts.some((v,i)=>i%4===axis&&v<255));
+    }),"The live atlas needs wall crossings on all three axes");
     const east=await energy();
     await adjust(0);
     const off=await shot();

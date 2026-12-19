@@ -71,3 +71,23 @@ test("disk flux falls with distance, stops at a partition and emits downwards",(
  assert.equal(beam(-.5,.5),0);
  assert.equal(cache.disk.length,48*1632*4);
 });
+
+test("probe interpolation respects off-center walls, doorways, ceilings and reversed north rows",()=>{
+ const cut=(scene,x,y,z,axis)=>{
+  const i=Math.floor((x+6)*4)+48*(67-Math.floor((z+14)*4)+68*Math.floor(y*4));
+  return scene.cuts[4*i+axis];
+ };
+ const black=[0,0,0];
+ // A thin wall at +5 cm falls 70% across the link from -12.5 to +12.5 cm.
+ // A 1 m doorway has a lintel but no occluder below it.
+ const section=(z,Z,h)=>plane([.05,h,z,.05,6,z,.05,6,Z,.05,h,Z],black);
+ const a=prepare([section(-14,-6,0),section(-6,-5,2),section(-5,3,0),
+  plane([-6,3,-14,6,3,-14,6,3,3,-6,3,3],black),
+  plane([-6,0,-2.05,6,0,-2.05,6,6,-2.05,-6,6,-2.05],black)],[]);
+ assert.equal(cut(a,-.125,1,-6.5,0),178);
+ assert.equal(cut(a,-.125,1,-5.5,0),255);
+ assert.equal(cut(a,-.125,2.5,-5.5,0),178);
+ assert.equal(cut(a,1,2.875,-5.5,1),127);
+ assert.equal(cut(a,1,1,-1.875,2),178);
+ assert.equal(cut(a,1,1,-2.125,2),255);
+});

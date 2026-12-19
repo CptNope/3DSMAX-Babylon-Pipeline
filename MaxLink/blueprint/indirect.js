@@ -3,7 +3,7 @@
 // keeps the visibility links between changes of light direction or power.
 const indirect=(()=>{
  const B=BABYLON;
- let generation=0,worker,map,context,image,disks,fixtures,failed=false,loading=false;
+ let generation=0,worker,map,context,image,disks,cuts,fixtures,failed=false,loading=false;
  let activeKey="",pending=null,inFlight=false,version=0,readyKey="",applied=false;
  let lastCheck=-Infinity,layout=null,sentLayout=null,changeAt=0,watch=[],revision=0;
  const status=text=>{if($("bounceStatus").textContent!==text)$("bounceStatus").textContent=text;};
@@ -80,19 +80,24 @@ const indirect=(()=>{
    const response=await fetch("fixtures.json");
    if(!response.ok)throw Error("Fixture data unavailable");
    fixtures=await response.json();
-   worker=new Worker("transport.js");
+   // The fourth atlas strip changes the worker message format.
+   worker=new Worker("transport.js?v=2");
    worker.onerror=e=>{e.preventDefault();fallback(e.message);};
    worker.onmessageerror=()=>fallback("Unreadable lighting result");
    worker.onmessage=({data})=>{
     inFlight=false;
     if(activeKey&&(data.id===version||pending&&sentLayout===layout)){
      if(!map){
-      map=new B.DynamicTexture("Live diffuse field",{width:144,height:1632},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
+      map=new B.DynamicTexture("Live diffuse field",{width:192,height:1632},scene,false,B.Texture.BILINEAR_SAMPLINGMODE);
       map.gammaSpace=false;map.anisotropicFilteringLevel=1;map.wrapU=map.wrapV=0;
-      context=map.getContext();image=context.createImageData(96,1632);disks=context.createImageData(48,1632);
+      context=map.getContext();image=context.createImageData(96,1632);
+      disks=context.createImageData(48,1632);cuts=context.createImageData(48,1632);
      }
      image.data.set(data.pixels);context.putImageData(image,0,0);
-     disks.data.set(data.disk);context.putImageData(disks,96,0);map.update(false);generation++;
+     if(!data.cuts){fallback("Lighting worker version mismatch");return;}
+     disks.data.set(data.disk);context.putImageData(disks,96,0);
+     cuts.data.set(data.cuts);context.putImageData(cuts,144,0);
+     map.update(false);generation++;
      applied=true;readyKey=data.id===version?activeKey:"";
      if(readyKey)status("Live · two diffuse bounces");
     }
